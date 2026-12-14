@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { assignablePeople, SUB_SELECT, type Sub } from "@/lib/data";
@@ -21,7 +22,9 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const teams = (teamRows ?? []) as unknown as { id: string; name: string; manager: { full_name: string } }[];
   if (!teams.length) return <><h1>Teams</h1><div className="card empty" style={{ marginTop: 20 }}>No teams yet.</div></>;
 
-  const asked = ((await searchParams).t ?? "").split(",").filter((id) => teams.some((t) => t.id === id)).slice(0, 3);
+  // The address wins; otherwise the teams last picked on this computer.
+  const wanted = (await searchParams).t ?? (await cookies()).get("acupro_teams")?.value ?? "";
+  const asked = wanted.split(",").filter((id) => teams.some((t) => t.id === id)).slice(0, 3);
   const shown = asked.length ? asked : firmwide ? [teams[0].id] : teams.slice(0, 3).map((t) => t.id);
 
   const [{ data: projRows }, { data: subRows }, people, { data: groups }] = await Promise.all([

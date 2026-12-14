@@ -167,3 +167,9 @@ select.in{height:44px}
 .segl{height:36px;padding:0 14px;border-radius:7px;color:var(--mut);font-weight:500;font-size:14px;display:inline-flex;align-items:center}
 .segl:hover{color:var(--ink)}
 .segl.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(22,24,29,.12)}
+
+.menu .mrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.menu .mrow label{flex:1}
+.menu .only{border:0;background:none;color:var(--blue);font:inherit;font-size:12px;font-weight:500;padding:4px 8px;border-radius:6px;cursor:pointer;opacity:0}
+.menu .mrow:hover .only,.menu .only:focus-visible{opacity:1}
+.menu .only:hover{background:var(--soft)}

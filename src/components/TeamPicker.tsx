@@ -2,6 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Remember the choice on this computer, so Teams opens the same way next time.
+// Only team ids are stored; the server checks them against the teams this person may see.
+function remember(ids: string[]) {
+  document.cookie = `acupro_teams=${ids.join(",")}; path=/; max-age=31536000; samesite=lax`;
+}
+
 // Dropdown to choose which teams to look at. Up to three are shown side by side.
 export default function TeamPicker({ teams, selected }: { teams: { id: string; name: string }[]; selected: string[] }) {
   const router = useRouter();
@@ -13,7 +19,11 @@ export default function TeamPicker({ teams, selected }: { teams: { id: string; n
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
-  const go = (ids: string[]) => { setSel(ids); router.push(`/teams?t=${ids.join(",")}`); };
+  const go = (ids: string[]) => {
+    setSel(ids);
+    remember(ids);
+    router.push(`/teams?t=${ids.join(",")}`);
+  };
   const toggle = (id: string) => {
     const next = sel.includes(id) ? sel.filter((x) => x !== id) : sel.length < 3 ? [...sel, id] : sel;
     if (next.length) go(next);
@@ -27,10 +37,13 @@ export default function TeamPicker({ teams, selected }: { teams: { id: string; n
       {open && (
         <div className="menu" role="group" aria-label="Teams">
           {teams.map((t) => (
-            <label key={t.id} title={!sel.includes(t.id) && sel.length >= 3 ? "Up to 3 teams at once" : undefined}>
-              <input type="checkbox" checked={sel.includes(t.id)} disabled={!sel.includes(t.id) && sel.length >= 3} onChange={() => toggle(t.id)} />
-              {t.name}
-            </label>
+            <div key={t.id} className="mrow">
+              <label title={!sel.includes(t.id) && sel.length >= 3 ? "Up to 3 teams at once" : undefined}>
+                <input type="checkbox" checked={sel.includes(t.id)} disabled={!sel.includes(t.id) && sel.length >= 3} onChange={() => toggle(t.id)} />
+                {t.name}
+              </label>
+              <button className="only" onClick={() => { go([t.id]); setOpen(false); }} aria-label={`Show only ${t.name}`}>Only</button>
+            </div>
           ))}
           <div className="sm" style={{ padding: "6px 10px" }}>Pick up to 3 to see side by side.</div>
         </div>

@@ -104,9 +104,10 @@ select pg_temp.expect((select status from public.subprojects where code = '20015
 -- ------------------------------------------------------------ manager: Arjun (Team A)
 select pg_temp.as_user('arjun@acupro.in');
 select pg_temp.expect(not exists (select 1 from public.subprojects s join public.projects p on p.id = s.project_id
-  where p.team_id <> '22222222-0000-0000-0000-00000000000a'), 'manager sees only his team''s subprojects');
+  where p.team_id not in ('22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000d')), 'manager sees only the teams he leads (A and D)');
+select pg_temp.expect(exists (select 1 from public.subprojects where code like '20027-%'), 'manager with two teams sees his second team''s work');
 select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%') >= 8, 'manager sees all of his team''s work');
-select pg_temp.expect(not exists (select 1 from public.activity_log where team_id <> '22222222-0000-0000-0000-00000000000a'),
+select pg_temp.expect(not exists (select 1 from public.activity_log where team_id not in ('22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000d')),
   'manager sees only his team''s log');
 select pg_temp.expect(exists (select 1 from public.activity_log where summary like 'Submitted 20015-007%'), 'manager sees the member''s submission in the log');
 select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-001'), auth.uid(), null)$$,
@@ -127,7 +128,7 @@ select pg_temp.expect((select approval from public.subprojects where name = 'For
 
 -- ------------------------------------------------------------ partner: Vikram
 select pg_temp.as_user('vikram@acupro.in');
-select pg_temp.expect((select count(distinct p.team_id) from public.subprojects s join public.projects p on p.id = s.project_id) = 3,
+select pg_temp.expect((select count(distinct p.team_id) from public.subprojects s join public.projects p on p.id = s.project_id) = (select count(*) from public.teams),
   'partner sees every team');
 select public.decide_project('44444444-0000-0000-0000-000000020030', true);
 select pg_temp.expect((select status from public.projects where code = 20030) = 'active', 'partner approves a project');

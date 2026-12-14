@@ -8,12 +8,14 @@ import Decide from "@/components/Decide";
 export default async function Approvals() {
   const me = await requireMe(["partner", "manager"]);
   const db = await supabaseServer();
-  const [{ data: projects }, { data: subs }] = await Promise.all([
+  const [{ data: projects }, { data: subs }, { data: teamRows }] = await Promise.all([
     me.role === "partner"
       ? db.from("projects").select("id, code, name, created_by, team:teams(name), client:client_groups(name), maker:profiles!projects_created_by_fkey(full_name)").eq("status", "pending").order("code")
       : Promise.resolve({ data: [] }),
     db.from("subprojects").select(SUB_SELECT + ", created_by").eq("approval", "pending").order("due"),
+    db.from("teams").select("id, name"),
   ]);
+  const teamName = (id: string) => (teamRows ?? []).find((t) => t.id === id)?.name ?? "";
   type P = { id: string; code: number; name: string; created_by: string; team: { name: string }; client: { name: string }; maker: { full_name: string } };
   const ps = (projects ?? []) as unknown as P[];
   const ss = ((subs ?? []) as unknown as (Sub & { created_by: string })[]).filter((s) => s.created_by !== me.id);
@@ -43,7 +45,7 @@ export default async function Approvals() {
             {ss.length === 0 && <div className="empty">No subprojects waiting.</div>}
             {ss.map((s) => (
               <div className="sub" key={s.id}>
-                <span style={{ flex: "1 1 260px" }}><strong>{s.name}</strong><span className="sm" style={{ display: "block" }}>{s.code} · {s.project.client.name} · due {fd(s.due)} · {s.doer.full_name} → {s.reviewer.full_name}</span></span>
+                <span style={{ flex: "1 1 260px" }}><strong>{s.name}</strong><span className="sm" style={{ display: "block" }}>{s.code} · {s.project.client.name} · {teamName(s.project.team_id)} · due {fd(s.due)} · {s.doer.full_name} → {s.reviewer.full_name}</span></span>
                 <Decide kind="sub" id={s.id} />
               </div>
             ))}
