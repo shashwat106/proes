@@ -4,7 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
 import TeamPicker from "@/components/TeamPicker";
 import SubList from "@/components/SubList";
-import RequestSub from "@/components/RequestSub";
+import AddRow from "@/components/AddRow";
 import NewProject from "@/components/NewProject";
 
 type Project = { id: string; code: number; name: string; status: string; team_id: string; client: { name: string } };
@@ -17,14 +17,14 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const firmwide = me.role === "partner" || me.role === "admin";
   const member = me.role === "member";
 
-  let q = db.from("teams").select("id, name, manager:profiles!teams_manager_id_fkey(full_name)").order("name");
+  let q = db.from("teams").select("id, name, manager_id, manager:profiles!teams_manager_id_fkey(full_name)").order("name");
   if (me.role === "manager") q = q.eq("manager_id", me.id);
   if (member) {
     const { data: mt } = await db.from("team_members").select("team_id").eq("user_id", me.id);
     q = q.in("id", (mt ?? []).map((m) => m.team_id));
   }
   const { data: teamRows } = await q;
-  const teams = (teamRows ?? []) as unknown as { id: string; name: string; manager: { full_name: string } }[];
+  const teams = (teamRows ?? []) as unknown as { id: string; name: string; manager_id: string; manager: { full_name: string } }[];
   if (!teams.length) return <><h1>Teams</h1><div className="card empty" style={{ marginTop: 20 }}>No teams yet.</div></>;
 
   // The address wins; otherwise the teams last picked on this computer.
@@ -42,7 +42,8 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const subs = (subRows ?? []) as unknown as Sub[];
   const bossOf: string[] | "all" = me.role === "partner" ? "all" : me.role === "manager" ? shown : [];
   // Team members pick doer and reviewer only from the project's own team.
-  const byTeam = member ? await teamPeople(shown) : undefined;
+  const teamPpl = me.role === "admin" ? {} : await teamPeople(shown);
+  const byTeam = member ? teamPpl : undefined;
   const canCreate = me.role === "partner" || me.role === "manager";
   const n = shown.length;
 
@@ -80,9 +81,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                       <div className="inset">
                           <SubList subs={ps} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} empty={member ? "Nothing of yours here yet." : "No subprojects yet."} />
                           {me.role !== "admin" && (
-                            <div style={{ padding: "10px 16px", borderTop: "1px solid var(--soft)" }}>
-                              <RequestSub me={me.id} projects={[p]} people={people} peopleByTeam={byTeam} fixedProject={p.id} label="+ Subproject" />
-                            </div>
+                            <AddRow me={me.id} projectId={p.id} people={teamPpl[p.team_id] ?? []} manager={team.manager_id} />
                           )}
                       </div>
                     </details>

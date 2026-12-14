@@ -172,3 +172,15 @@ select.in{height:44px}
 .menu .only{border:0;background:none;color:var(--blue);font:inherit;font-size:12px;font-weight:500;padding:4px 8px;border-radius:6px;cursor:pointer;opacity:0}
 .menu .mrow:hover .only,.menu .only:focus-visible{opacity:1}
 .menu .only:hover{background:var(--soft)}
+
+/* Sheet-style row for adding subprojects */
+.addrow{border-top:1px solid var(--soft);background:#FBFBFA;border-radius:0 0 10px 10px}
+.addrow .cells{display:grid;grid-template-columns:minmax(160px,1fr) 104px 128px 140px 140px 64px}
+.cell{height:42px;min-width:0;border:0;border-right:1px solid var(--soft);border-radius:0;padding:0 12px;font:inherit;font-size:14px;background:transparent;color:var(--ink)}
+.cell:last-child{border-right:0}
+.cell::placeholder{color:#8A8F99}
+.cell:focus{outline:2px solid var(--blue);outline-offset:-2px;background:#fff}
+.cell.add{color:var(--blue);font-weight:600;cursor:pointer}
+.cell.add:hover{background:#fff}
+.compact .addrow .cells{grid-template-columns:1fr 1fr}.compact .addrow .cells .cell:first-child{grid-column:1/-1}.compact .cell{border-bottom:1px solid var(--soft)}
+@media(max-width:760px){.addrow .cells{grid-template-columns:1fr 1fr}.addrow .cells .cell:first-child{grid-column:1/-1}.cell{border-bottom:1px solid var(--soft)}}
