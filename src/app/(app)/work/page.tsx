@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { assignablePeople, SUB_SELECT, type Sub } from "@/lib/data";
+import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
 import { isLate, isoInDays } from "@/lib/labels";
 import SubList from "@/components/SubList";
 import RequestSub from "@/components/RequestSub";
@@ -43,12 +43,17 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     ? await db.from("projects").select("id, code, name, team_id").eq("status", "active").order("code")
     : { data: [] };
 
+  // Team members may only pick people from the project's own team.
+  const byTeam = me.role === "member"
+    ? await teamPeople([...new Set([...all.map((s) => s.project.team_id), ...(teamProjects ?? []).map((p) => p.team_id)])])
+    : undefined;
+
   return (
     <>
       <div className="head">
         <div><div className="lab">{me.full_name}</div><h1>My work</h1></div>
         {me.role === "member" && (teamProjects?.length ?? 0) > 0 && (
-          <RequestSub me={me.id} projects={teamProjects ?? []} people={people} />
+          <RequestSub me={me.id} projects={teamProjects ?? []} people={people} peopleByTeam={byTeam} />
         )}
       </div>
       <div className="meta">
@@ -70,7 +75,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
           <section key={title} className="stack" style={{ gap: 8 }}>
             <h2 style={{ fontSize: 14, fontWeight: 600, color: title === "Overdue" ? "var(--red)" : "var(--mut)" }}>{title}{byProject ? ` · ${list.length}` : ""}</h2>
             <div className="card">
-              <SubList subs={list} me={me.id} people={people} bossOf={[]} mode="work" hideClient={byProject} empty="Nothing here." />
+              <SubList subs={list} me={me.id} people={people} peopleByTeam={byTeam} bossOf={[]} mode="work" hideClient={byProject} empty="Nothing here." />
             </div>
           </section>
         ))}

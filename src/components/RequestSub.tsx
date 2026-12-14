@@ -7,17 +7,30 @@ import { createSubproject } from "@/app/actions";
 // Add a subproject to a project. For a team member it becomes a request the manager approves;
 // for the manager or a partner it is added straight away. The database decides which.
 export default function RequestSub({
-  me, projects, people, fixedProject, label = "+ Request subproject",
+  me, projects, people, peopleByTeam, fixedProject, label = "+ Request subproject",
 }: {
-  me: string; projects: { id: string; code: number; name: string }[]; people: Person[];
-  fixedProject?: string; label?: string;
+  me: string; projects: { id: string; code: number; name: string; team_id?: string }[]; people: Person[];
+  peopleByTeam?: Record<string, Person[]>; fixedProject?: string; label?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, start] = useTransition();
   const [err, setErr] = useState("");
-  const [f, setF] = useState({ project: fixedProject ?? projects[0]?.id ?? "", name: "", category: "statutory", due: "", doer: me, reviewer: people.find((p) => p.id !== me)?.id ?? "" });
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  // A team member picks only from the chosen project's team.
+  const optionsFor = (projectId: string) => {
+    const team = projects.find((p) => p.id === projectId)?.team_id;
+    return peopleByTeam && team ? peopleByTeam[team] ?? [] : people;
+  };
+  const defaults = (projectId: string) => {
+    const opts = optionsFor(projectId);
+    const doer = opts.some((p) => p.id === me) ? me : opts[0]?.id ?? "";
+    return { doer, reviewer: opts.find((p) => p.id !== doer)?.id ?? "" };
+  };
+  const first = fixedProject ?? projects[0]?.id ?? "";
+  const [f, setF] = useState({ project: first, name: "", category: "statutory", due: "", ...defaults(first) });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setF(k === "project" ? { ...f, project: e.target.value, ...defaults(e.target.value) } : { ...f, [k]: e.target.value });
+  const opts = optionsFor(f.project);
 
   const save = () =>
     start(async () => {
@@ -46,8 +59,8 @@ export default function RequestSub({
                   <select id="rc" className="in" value={f.category} onChange={set("category")}>
                     <option value="statutory">Statutory</option><option value="non_statutory">Non-statutory</option><option value="meeting">Meeting action</option>
                   </select></div>
-                <div><label htmlFor="rdo">Doer</label><select id="rdo" className="in" value={f.doer} onChange={set("doer")}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
-                <div><label htmlFor="rre">Reviewer</label><select id="rre" className="in" value={f.reviewer} onChange={set("reviewer")}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
+                <div><label htmlFor="rdo">Doer</label><select id="rdo" className="in" value={f.doer} onChange={set("doer")}>{opts.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
+                <div><label htmlFor="rre">Reviewer</label><select id="rre" className="in" value={f.reviewer} onChange={set("reviewer")}>{opts.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
               </div>
               {err && <p className="err" role="alert">{err}</p>}
               <div className="bar"><button className="btn" disabled={busy} onClick={save}>{fixedProject ? "Add" : "Send for approval"}</button></div>

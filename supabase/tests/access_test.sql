@@ -82,6 +82,14 @@ select pg_temp.expect((select count(*) from public.subprojects where code in ('2
   and reviewer_id = (select id from public.profiles where email = 'kabir@acupro.in')) = 2, 'member can bulk-change the reviewer on her own work');
 select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-002'), pg_temp.sid('20015-006')], null,
   (select id from public.profiles where email = 'arjun@acupro.in'))$$, 'member bulk change that includes someone else''s work is refused');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-002'), null,
+  (select id from public.profiles where email = 'sana@acupro.in'))$$, 'member cannot give her work to someone in another team');
+select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Test item', 'statutory', current_date + 10,
+  auth.uid(), (select id from public.profiles where email = 'meera@acupro.in'))$$, 'member cannot request work reviewed by another team''s manager');
+select pg_temp.expect((select count(*) from public.team_people(array['22222222-0000-0000-0000-00000000000a'::uuid])) = 3,
+  'member sees her own team''s people (Arjun, Kabir, Riya)');
+select pg_temp.expect((select count(*) from public.team_people(array['22222222-0000-0000-0000-00000000000b'::uuid])) = 0,
+  'member cannot list another team''s people');
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'comment', null, null, 'hello')$$,
   'member cannot comment on another team''s work');
 select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Form 27Q, Q1', 'statutory', '2027-07-31', auth.uid(),
@@ -106,6 +114,9 @@ select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-00
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'not_applicable', null, null, 'x')$$,
   'manager cannot close another team''s work');
 select pg_temp.blocked($$select public.decide_project('44444444-0000-0000-0000-000000020030', true)$$, 'manager cannot approve projects');
+select public.reassign_subproject(pg_temp.sid('20015-006'), null, (select id from public.profiles where email = 'sana@acupro.in'));
+select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-006') = (select id from public.profiles where email = 'sana@acupro.in'),
+  'the own-team limit applies to members only (manager can still borrow from another team)');
 -- bulk change is all-or-nothing: 20015-005 has Riya as reviewer, so making her doer fails and 20015-006 must not change
 select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-006'), pg_temp.sid('20015-005')],
   (select id from public.profiles where email = 'riya@acupro.in'), null)$$, 'bulk change with one bad row is refused');

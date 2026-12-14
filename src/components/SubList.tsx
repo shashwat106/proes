@@ -10,9 +10,9 @@ import SubDialog from "./SubDialog";
 // Rows of subprojects. `bossOf` says which teams the viewer manages (or "all" for partners),
 // which decides whether the bulk doer/reviewer change is offered. The database checks it again.
 export default function SubList({
-  subs, me, people, bossOf, mode = "team", empty = "Nothing here.", hideClient = false,
+  subs, me, people, peopleByTeam, bossOf, mode = "team", empty = "Nothing here.", hideClient = false,
 }: {
-  subs: Sub[]; me: string; people: Person[]; bossOf: string[] | "all";
+  subs: Sub[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; bossOf: string[] | "all";
   mode?: "team" | "work"; empty?: string; hideClient?: boolean;
 }) {
   const router = useRouter();
@@ -28,6 +28,15 @@ export default function SubList({
   const pickable = (s: Sub) => !["closed", "not_applicable"].includes(s.status) && (mode === "work" || isBoss(s));
   const picks = subs.filter(pickable);
   const selectable = picks.length > 0;
+
+  // With per-team lists (team members), offer only people who are in the team of every selected item.
+  const peopleFor = (teams: string[]) =>
+    !peopleByTeam ? people
+      : teams.reduce<Person[] | null>((acc, t) => {
+          const list = peopleByTeam[t] ?? [];
+          return acc === null ? list : acc.filter((p) => list.some((q) => q.id === p.id));
+        }, null) ?? [];
+  const bulkPeople = peopleFor([...new Set(subs.filter((s) => sel.includes(s.id)).map((s) => s.project.team_id))]);
 
   const applyBulk = () =>
     start(async () => {
@@ -80,14 +89,14 @@ export default function SubList({
       {sel.length > 0 && (
         <div className="bulk">
           <strong>{sel.length} selected</strong>
-          <label>Doer <select className="in" value={doer} onChange={(e) => setDoer(e.target.value)}><option value="">Keep</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
-          <label>Reviewer <select className="in" value={rev} onChange={(e) => setRev(e.target.value)}><option value="">Keep</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+          <label>Doer <select className="in" value={doer} onChange={(e) => setDoer(e.target.value)}><option value="">Keep</option>{bulkPeople.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+          <label>Reviewer <select className="in" value={rev} onChange={(e) => setRev(e.target.value)}><option value="">Keep</option>{bulkPeople.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
           <button className="btn s" disabled={busy || (!doer && !rev)} onClick={applyBulk}>Change</button>
           <button className="btn q s" onClick={() => setSel([])}>Clear</button>
           {msg && <span className="sm">{msg}</span>}
         </div>
       )}
-      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} people={people} onClose={() => setOpen(null)} />}
+      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} people={peopleFor([open.project.team_id])} onClose={() => setOpen(null)} />}
     </>
   );
 }
