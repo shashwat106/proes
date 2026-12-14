@@ -1,0 +1,34 @@
+export type Status = "not_started" | "in_progress" | "submitted" | "sent_back" | "closed" | "not_applicable";
+export type Category = "statutory" | "non_statutory" | "meeting";
+
+export const TAG: Record<Status, [string, string]> = {
+  not_started: ["To do", ""],
+  in_progress: ["In progress", "p"],
+  submitted: ["Submitted", "s"],
+  sent_back: ["Sent back", "b"],
+  closed: ["Closed", "d"],
+  not_applicable: ["N/A", "n"],
+};
+
+export const CATEGORY: Record<Category, string> = {
+  statutory: "Statutory",
+  non_statutory: "Non-statutory",
+  meeting: "Meeting action",
+};
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const fd = (iso: string) => `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]}`;
+
+export const todayIso = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+export const isoInDays = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+export const isLate = (s: { due: string; status: Status }) =>
+  !["closed", "not_applicable", "submitted"].includes(s.status) && s.due < todayIso();
+
+export const firstName = (n: string) => n.split(" ")[0];

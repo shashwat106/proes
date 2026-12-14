@@ -1,0 +1,137 @@
+-- Access tests: act as each person and check what the database lets them see and do.
+-- Run: npm run test:access   (everything runs in one transaction and is rolled back)
+begin;
+
+create function pg_temp.as_user(email text) returns void language plpgsql as $$
+declare uid uuid;
+begin
+  reset role;
+  select id into uid from public.profiles p where p.email = as_user.email;
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  set local role authenticated;
+end $$;
+
+create function pg_temp.expect(ok boolean, what text) returns void language plpgsql as $$
+begin
+  if ok then raise notice 'PASS  %', what; else raise exception 'FAIL  %', what; end if;
+end $$;
+
+create function pg_temp.blocked(stmt text, what text) returns void language plpgsql as $$
+begin
+  begin
+    execute stmt;
+  exception when others then
+    raise notice 'PASS  % (blocked: %)', what, sqlerrm;
+    return;
+  end;
+  raise exception 'FAIL  % (was allowed)', what;
+end $$;
+
+-- Looks up a subproject id as the database owner, so forbidden actions are tried with a real id.
+create function pg_temp.sid(c text) returns uuid language sql security definer as $$
+  select id from public.subprojects where code = c
+$$;
+
+grant execute on all functions in schema pg_temp to authenticated;
+
+-- Put the rows these tests rely on back to their seed state (inside this rolled-back transaction),
+-- so the tests pass whatever was clicked in the local app.
+update public.subprojects s set status = v.st::public.sub_status, approval = 'approved',
+       doer_id = (select id from public.profiles where email = v.d), reviewer_id = (select id from public.profiles where email = v.r)
+from (values ('20015-002', 'not_started', 'riya@acupro.in', 'arjun@acupro.in'),
+             ('20015-003', 'submitted',   'riya@acupro.in', 'arjun@acupro.in'),
+             ('20015-005', 'not_started', 'kabir@acupro.in', 'riya@acupro.in'),
+             ('20015-006', 'not_started', 'kabir@acupro.in', 'arjun@acupro.in'),
+             ('20015-007', 'in_progress', 'riya@acupro.in', 'kabir@acupro.in'),
+             ('20019-001', 'in_progress', 'sana@acupro.in', 'meera@acupro.in'),
+             ('20019-002', 'not_started', 'sana@acupro.in', 'meera@acupro.in')) as v(code, st, d, r)
+where s.code = v.code;
+update public.projects set status = 'pending', decided_by = null where code = 20030;
+update public.profiles set active = true, role = 'member' where email = 'tara@acupro.in';
+update public.subprojects set approval = 'rejected', name = name || ' (old test)' where name = 'Form 27Q, Q1';
+
+-- ------------------------------------------------------------ member: Riya (Team A)
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect((select count(*) from public.subprojects where doer_id <> auth.uid() and reviewer_id <> auth.uid()) = 0,
+  'member sees no subproject that is not hers');
+select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%' or code like '20021-%') >= 8, 'member sees her own subprojects');
+select pg_temp.expect(not exists (select 1 from public.subprojects where code like '20019-%' or code like '20024-%'),
+  'member sees nothing from Team B or Team C');
+select pg_temp.expect((select count(*) from public.activity_log) = 0, 'member cannot read the activity log');
+select pg_temp.expect(not exists (select 1 from public.projects where code = 20019), 'member cannot see another team''s project');
+select pg_temp.blocked($$update public.subprojects set status = 'closed'$$, 'member cannot edit rows directly');
+select pg_temp.blocked($$delete from public.subprojects$$, 'member cannot delete');
+select pg_temp.blocked($$insert into public.activity_log (action, summary) values ('x', 'fake')$$, 'member cannot write the log');
+select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20015-003'), 'approve')$$,
+  'member cannot approve her own submission');
+select pg_temp.blocked($$select public.set_user_level(auth.uid(), 'partner', true)$$, 'member cannot promote herself');
+select pg_temp.blocked($$select public.decide_project('44444444-0000-0000-0000-000000020030', true)$$, 'member cannot approve projects');
+-- allowed
+select public.act_on_subproject((select id from public.subprojects where code = '20015-007'), 'submit', 'AA1', '14-06-2027', 'Filed late, interest paid');
+select pg_temp.expect((select status from public.subprojects where code = '20015-007') = 'submitted', 'member submits her own filing');
+select public.reassign_subproject((select id from public.subprojects where code = '20015-002'), null,
+  (select id from public.profiles where email = 'kabir@acupro.in'));
+select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-002') = (select id from public.profiles where email = 'kabir@acupro.in'),
+  'member changes the reviewer on her own subproject');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-006'), auth.uid(), null)$$,
+  'member cannot take over someone else''s subproject');
+select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'comment', null, null, 'hello')$$,
+  'member cannot comment on another team''s work');
+select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Form 27Q, Q1', 'statutory', '2027-07-31', auth.uid(),
+  (select id from public.profiles where email = 'arjun@acupro.in'));
+select pg_temp.expect((select approval from public.subprojects where name = 'Form 27Q, Q1') = 'pending', 'member''s new subproject waits for approval');
+
+-- ------------------------------------------------------------ reviewer: Kabir
+select pg_temp.as_user('kabir@acupro.in');
+select public.act_on_subproject((select id from public.subprojects where code = '20015-007'), 'approve');
+select pg_temp.expect((select status from public.subprojects where code = '20015-007') = 'closed', 'reviewer approves and closes');
+
+-- ------------------------------------------------------------ manager: Arjun (Team A)
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.expect(not exists (select 1 from public.subprojects s join public.projects p on p.id = s.project_id
+  where p.team_id <> '22222222-0000-0000-0000-00000000000a'), 'manager sees only his team''s subprojects');
+select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%') >= 8, 'manager sees all of his team''s work');
+select pg_temp.expect(not exists (select 1 from public.activity_log where team_id <> '22222222-0000-0000-0000-00000000000a'),
+  'manager sees only his team''s log');
+select pg_temp.expect(exists (select 1 from public.activity_log where summary like 'Submitted 20015-007%'), 'manager sees the member''s submission in the log');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-001'), auth.uid(), null)$$,
+  'manager cannot reassign another team''s work');
+select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'not_applicable', null, null, 'x')$$,
+  'manager cannot close another team''s work');
+select pg_temp.blocked($$select public.decide_project('44444444-0000-0000-0000-000000020030', true)$$, 'manager cannot approve projects');
+-- bulk change is all-or-nothing: 20015-005 has Riya as reviewer, so making her doer fails and 20015-006 must not change
+select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-006'), pg_temp.sid('20015-005')],
+  (select id from public.profiles where email = 'riya@acupro.in'), null)$$, 'bulk change with one bad row is refused');
+select pg_temp.expect((select doer_id from public.subprojects where code = '20015-006') = (select id from public.profiles where email = 'kabir@acupro.in'),
+  'nothing changed after the refused bulk change');
+select public.decide_subproject((select id from public.subprojects where name = 'Form 27Q, Q1'), true);
+select pg_temp.expect((select approval from public.subprojects where name = 'Form 27Q, Q1') = 'approved', 'manager approves the member''s request');
+
+-- ------------------------------------------------------------ partner: Vikram
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect((select count(distinct p.team_id) from public.subprojects s join public.projects p on p.id = s.project_id) = 3,
+  'partner sees every team');
+select public.decide_project('44444444-0000-0000-0000-000000020030', true);
+select pg_temp.expect((select status from public.projects where code = 20030) = 'active', 'partner approves a project');
+
+-- ------------------------------------------------------------ admin: Neha
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.expect((select count(*) from public.activity_log) > 0, 'admin reads the whole log');
+select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20019-002'), 'start')$$,
+  'admin does no client work');
+select pg_temp.blocked($$select public.create_project('x', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a')$$,
+  'admin cannot create projects');
+select public.set_user_level((select id from public.profiles where email = 'tara@acupro.in'), 'member', false);
+select pg_temp.blocked($$update public.activity_log set summary = 'edited'$$, 'nobody can edit the log');
+
+-- ------------------------------------------------------------ switched-off account
+select pg_temp.as_user('tara@acupro.in');
+select pg_temp.expect((select count(*) from public.subprojects) = 0, 'switched-off account sees nothing');
+
+-- ------------------------------------------------------------ outsider sign-up
+reset role;
+select pg_temp.blocked($$insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'someone@gmail.com', 'authenticated', 'authenticated')$$,
+  'non-firm Google account cannot sign up');
+
+rollback;

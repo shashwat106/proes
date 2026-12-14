@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
+// Every page depends on who is signed in, so nothing is prerendered or cached between users.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  poweredByHeader: false,
 };
 
 export default nextConfig;

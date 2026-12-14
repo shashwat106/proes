@@ -1,0 +1,114 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { supabaseServer } from "@/lib/supabase/server";
+import type { Role } from "@/lib/session";
+
+// Every action calls a database function that checks the caller's level itself.
+// Nothing here trusts the browser: these are thin pass-throughs with the user's own session.
+
+type Result = { ok: true } | { ok: false; error: string };
+const fail = (e: { message?: string } | null): Result => ({ ok: false, error: e?.message ?? "Something went wrong." });
+
+async function rpc(fn: string, args: Record<string, unknown>): Promise<Result> {
+  const db = await supabaseServer();
+  const { error } = await db.rpc(fn, args);
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function actOnSubproject(id: string, action: string, ack: string, filed: string, comment: string) {
+  return rpc("act_on_subproject", { _sub: id, _action: action, _ack: ack, _filed: filed, _comment: comment });
+}
+
+export async function reassignSubproject(id: string, doer: string | null, reviewer: string | null) {
+  return rpc("reassign_subproject", { _sub: id, _doer: doer, _reviewer: reviewer });
+}
+
+export async function reassignMany(ids: string[], doer: string | null, reviewer: string | null) {
+  // One database transaction: if any subproject can't change, none of them do.
+  return rpc("reassign_many", { _subs: ids, _doer: doer, _reviewer: reviewer });
+}
+
+export async function createSubproject(project: string, name: string, category: string, due: string, doer: string, reviewer: string) {
+  if (!name.trim() || !due) return { ok: false, error: "Add a name and a due date." } as Result;
+  return rpc("create_subproject", { _project: project, _name: name, _category: category, _due: due, _doer: doer, _reviewer: reviewer });
+}
+
+export async function decideSubproject(id: string, approve: boolean) {
+  return rpc("decide_subproject", { _sub: id, _approve: approve });
+}
+
+export async function createProject(name: string, clientGroup: string, team: string) {
+  if (!name.trim()) return { ok: false, error: "Add a project name." } as Result;
+  return rpc("create_project", { _name: name, _client_group: clientGroup, _team: team });
+}
+
+export async function decideProject(id: string, approve: boolean, reason: string) {
+  return rpc("decide_project", { _project: id, _approve: approve, _reason: reason });
+}
+
+export async function setUserLevel(id: string, role: Role | null, active: boolean) {
+  return rpc("set_user_level", { _user: id, _role: role, _active: active });
+}
+
+export async function saveTeam(id: string | null, name: string, manager: string, members: string[]) {
+  if (!name.trim()) return { ok: false, error: "Give the team a name." } as Result;
+  return rpc("save_team", { _team: id, _name: name, _manager: manager, _members: members });
+}
+
+export async function recordAttachment(sub: string, name: string, path: string) {
+  return rpc("record_attachment", { _sub: sub, _name: name, _path: path });
+}
+
+// Details for the pop-up: comments and files, read with the user's own access.
+export async function subprojectDetail(id: string) {
+  const db = await supabaseServer();
+  const [c, a] = await Promise.all([
+    db.from("comments").select("body, created_at, author:profiles!comments_author_id_fkey(full_name)").eq("subproject_id", id).order("created_at"),
+    db.from("attachments").select("id, name, storage_path").eq("subproject_id", id).order("created_at"),
+  ]);
+  const files = await Promise.all(
+    (a.data ?? []).map(async (f) => {
+      const { data } = await db.storage.from("proof").createSignedUrl(f.storage_path, 300);
+      return { id: f.id as number, name: f.name as string, url: data?.signedUrl ?? null };
+    }),
+  );
+  const comments = (c.data ?? []).map((x) => ({
+    body: x.body as string,
+    at: x.created_at as string,
+    who: ((x.author as unknown as { full_name: string } | null)?.full_name ?? "") as string,
+  }));
+  return { comments, files };
+}
+
+export async function signInWithGoogle() {
+  const db = await supabaseServer();
+  const origin = (await headers()).get("origin") ?? "http://127.0.0.1:3000";
+  const { data, error } = await db.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${origin}/auth/callback`, queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data.url) redirect("/login?error=google");
+  redirect(data.url);
+}
+
+// Local testing only. Switched off unless ALLOW_TEST_LOGINS=1 (never set it in production).
+export async function signInWithPassword(_: unknown, form: FormData) {
+  if (process.env.ALLOW_TEST_LOGINS !== "1") return { error: "Test logins are switched off." };
+  const db = await supabaseServer();
+  const { error } = await db.auth.signInWithPassword({
+    email: String(form.get("email") ?? ""),
+    password: String(form.get("password") ?? ""),
+  });
+  if (error) return { error: "Email or password is wrong." };
+  redirect("/");
+}
+
+export async function signOut() {
+  const db = await supabaseServer();
+  await db.auth.signOut();
+  redirect("/login");
+}

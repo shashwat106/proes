@@ -1,0 +1,87 @@
+"use client";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import type { Person, Sub } from "@/lib/data";
+import { fd, firstName, isLate } from "@/lib/labels";
+import { reassignMany } from "@/app/actions";
+import Tag from "./Tag";
+import SubDialog from "./SubDialog";
+
+// Rows of subprojects. `bossOf` says which teams the viewer manages (or "all" for partners),
+// which decides whether the bulk doer/reviewer change is offered. The database checks it again.
+export default function SubList({
+  subs, me, people, bossOf, mode = "team", empty = "Nothing here.",
+}: {
+  subs: Sub[]; me: string; people: Person[]; bossOf: string[] | "all";
+  mode?: "team" | "work"; empty?: string;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState<Sub | null>(null);
+  const [sel, setSel] = useState<string[]>([]);
+  const [doer, setDoer] = useState("");
+  const [rev, setRev] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, start] = useTransition();
+  const isBoss = (s: Sub) => bossOf === "all" || bossOf.includes(s.project.team_id);
+  const selectable = mode === "team" && subs.some(isBoss);
+
+  const applyBulk = () =>
+    start(async () => {
+      const r = await reassignMany(sel, doer || null, rev || null);
+      if (!r.ok) return setMsg(r.error);
+      setMsg(`Changed ${sel.length} subproject${sel.length > 1 ? "s" : ""}.`);
+      setSel([]); setDoer(""); setRev("");
+      router.refresh();
+    });
+
+  if (!subs.length) return <div className="empty">{empty}</div>;
+  return (
+    <>
+      {selectable && (
+        <label className="selall">
+          <input type="checkbox" className="ck" checked={sel.length === subs.filter(isBoss).length}
+            onChange={(e) => setSel(e.target.checked ? subs.filter(isBoss).map((s) => s.id) : [])} />
+          Select all to change doer or reviewer
+        </label>
+      )}
+      {subs.map((s) => {
+        const late = isLate(s);
+        return (
+          <div className="sub" key={s.id}>
+            {selectable && (isBoss(s)
+              ? <input type="checkbox" className="ck" aria-label={`Select ${s.code}`} checked={sel.includes(s.id)}
+                  onChange={(e) => setSel(e.target.checked ? [...sel, s.id] : sel.filter((x) => x !== s.id))} />
+              : <span style={{ width: 16 }} />)}
+            {mode === "work" && <span className={`dot ${s.status === "in_progress" ? "on" : ""}`} aria-hidden="true" />}
+            <span style={{ flex: "1 1 200px", minWidth: 0 }}>
+              <button className="lnkrow" onClick={() => setOpen(s)}>{s.name}</button>
+              <span className="sm" style={{ display: "block" }}>
+                {mode === "work" ? `${s.project.client.name} · ` : ""}<span style={{ color: mode === "work" ? "var(--blue)" : undefined }}>{s.code}</span>
+              </span>
+            </span>
+            {mode === "team" && <span className={late ? "red" : "sm"} style={{ width: 84 }}>{late ? "Overdue" : `Due ${fd(s.due)}`}</span>}
+            {mode === "team" && (
+              <span className="pair" title={`Doer ${s.doer.full_name} · Reviewer ${s.reviewer.full_name}`}>
+                <span style={{ color: "var(--ink)", fontWeight: 500 }}>{firstName(s.doer.full_name)}</span>
+                <span className="arr" aria-label="reviewed by">→</span>
+                <span style={{ color: "var(--ink)", fontWeight: 500 }}>{firstName(s.reviewer.full_name)}</span>
+              </span>
+            )}
+            {mode === "team" && <span style={{ width: 110 }}>{s.approval === "pending" ? <span className="pending">Awaiting approval</span> : <Tag status={s.status} />}</span>}
+          </div>
+        );
+      })}
+      {sel.length > 0 && (
+        <div className="bulk">
+          <strong>{sel.length} selected</strong>
+          <label>Doer <select className="in" value={doer} onChange={(e) => setDoer(e.target.value)}><option value="">Keep</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+          <label>Reviewer <select className="in" value={rev} onChange={(e) => setRev(e.target.value)}><option value="">Keep</option>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+          <button className="btn s" disabled={busy || (!doer && !rev)} onClick={applyBulk}>Change</button>
+          <button className="btn q s" onClick={() => setSel([])}>Clear</button>
+          {msg && <span className="sm">{msg}</span>}
+        </div>
+      )}
+      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} people={people} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
