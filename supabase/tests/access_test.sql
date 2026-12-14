@@ -47,7 +47,6 @@ from (values ('20015-002', 'not_started', 'riya@acupro.in', 'arjun@acupro.in'),
              ('20019-001', 'in_progress', 'sana@acupro.in', 'meera@acupro.in'),
              ('20019-002', 'not_started', 'sana@acupro.in', 'meera@acupro.in')) as v(code, st, d, r)
 where s.code = v.code;
-update public.projects set status = 'pending', decided_by = null where code = 20030;
 update public.profiles set active = true, role = 'member' where email = 'tara@acupro.in';
 update public.subprojects set approval = 'rejected', name = name || ' (old test)' where name = 'Form 27Q, Q1';
 
@@ -66,7 +65,8 @@ select pg_temp.blocked($$insert into public.activity_log (action, summary) value
 select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20015-003'), 'approve')$$,
   'member cannot approve her own submission');
 select pg_temp.blocked($$select public.set_user_level(auth.uid(), 'partner', true)$$, 'member cannot promote herself');
-select pg_temp.blocked($$select public.decide_project('44444444-0000-0000-0000-000000020030', true)$$, 'member cannot approve projects');
+select pg_temp.blocked($$select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a')$$,
+  'member cannot create projects');
 -- allowed
 select public.act_on_subproject((select id from public.subprojects where code = '20015-007'), 'submit', 'AA1', '14-06-2027', 'Filed late, interest paid');
 select pg_temp.expect((select status from public.subprojects where code = '20015-007') = 'submitted', 'member submits her own filing');
@@ -94,7 +94,7 @@ select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'
   'member cannot comment on another team''s work');
 select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Form 27Q, Q1', 'statutory', '2027-07-31', auth.uid(),
   (select id from public.profiles where email = 'arjun@acupro.in'));
-select pg_temp.expect((select approval from public.subprojects where name = 'Form 27Q, Q1') = 'pending', 'member''s new subproject waits for approval');
+select pg_temp.expect((select approval from public.subprojects where name = 'Form 27Q, Q1') = 'approved', 'member''s new subproject is live at once (no approvals)');
 
 -- ------------------------------------------------------------ reviewer: Kabir
 select pg_temp.as_user('kabir@acupro.in');
@@ -114,7 +114,8 @@ select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-00
   'manager cannot reassign another team''s work');
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'not_applicable', null, null, 'x')$$,
   'manager cannot close another team''s work');
-select pg_temp.blocked($$select public.decide_project('44444444-0000-0000-0000-000000020030', true)$$, 'manager cannot approve projects');
+select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a');
+select pg_temp.expect((select status from public.projects where name = 'Test project') = 'active', 'manager''s new project is active at once (no approvals)');
 select public.reassign_subproject(pg_temp.sid('20015-006'), null, (select id from public.profiles where email = 'sana@acupro.in'));
 select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-006') = (select id from public.profiles where email = 'sana@acupro.in'),
   'the own-team limit applies to members only (manager can still borrow from another team)');
@@ -123,15 +124,12 @@ select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-00
   (select id from public.profiles where email = 'riya@acupro.in'), null)$$, 'bulk change with one bad row is refused');
 select pg_temp.expect((select doer_id from public.subprojects where code = '20015-006') = (select id from public.profiles where email = 'kabir@acupro.in'),
   'nothing changed after the refused bulk change');
-select public.decide_subproject((select id from public.subprojects where name = 'Form 27Q, Q1'), true);
-select pg_temp.expect((select approval from public.subprojects where name = 'Form 27Q, Q1') = 'approved', 'manager approves the member''s request');
 
 -- ------------------------------------------------------------ partner: Vikram
 select pg_temp.as_user('vikram@acupro.in');
 select pg_temp.expect((select count(distinct p.team_id) from public.subprojects s join public.projects p on p.id = s.project_id) = (select count(*) from public.teams),
   'partner sees every team');
-select public.decide_project('44444444-0000-0000-0000-000000020030', true);
-select pg_temp.expect((select status from public.projects where code = 20030) = 'active', 'partner approves a project');
+select pg_temp.expect(not exists (select 1 from pg_proc where proname in ('decide_project', 'decide_subproject')), 'no approval functions exist');
 
 -- ------------------------------------------------------------ admin: Neha
 select pg_temp.as_user('neha@acupro.in');

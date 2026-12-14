@@ -32,7 +32,6 @@ export default function NewProject({ teams, groups }: { teams: { id: string; nam
                 <div><label htmlFor="pt">Team</label>
                   <select id="pt" className="in" value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
               )}
-              <p className="sm">A manager&apos;s project waits for a partner to approve it. A partner&apos;s project starts straight away.</p>
               {err && <p className="err" role="alert">{err}</p>}
               <div className="bar"><button className="btn" disabled={busy} onClick={save}>Create</button></div>
             </div>

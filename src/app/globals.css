@@ -115,9 +115,8 @@ tbody tr:last-child td{border-bottom:0}
 .stats .bad{border-color:#F3D0CC;background:#FEF3F2}.stats .bad dd{color:var(--red)}
 .cmbox{position:relative}
 .cmbox .in{padding-right:46px}
-.clip{position:absolute;right:4px;top:4px;width:36px;height:36px;margin:0;border-radius:8px;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.clip{position:absolute;right:4px;top:4px;width:36px;height:36px;margin:0;padding:0;border:0;background:none;border-radius:8px;color:var(--mut);cursor:pointer;display:grid;place-items:center}
 .clip:hover{background:var(--soft);color:var(--blue)}
-.clip:focus-within{outline:2px solid var(--blue);outline-offset:1px}
 .clip input{position:absolute;width:1px;height:1px;opacity:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .who2{font-size:12px;color:#8A8F99;margin-top:2px}

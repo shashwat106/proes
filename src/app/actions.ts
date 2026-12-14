@@ -37,17 +37,9 @@ export async function createSubproject(project: string, name: string, category: 
   return rpc("create_subproject", { _project: project, _name: name, _category: category, _due: due, _doer: doer, _reviewer: reviewer });
 }
 
-export async function decideSubproject(id: string, approve: boolean) {
-  return rpc("decide_subproject", { _sub: id, _approve: approve });
-}
-
 export async function createProject(name: string, clientGroup: string, team: string) {
   if (!name.trim()) return { ok: false, error: "Add a project name." } as Result;
   return rpc("create_project", { _name: name, _client_group: clientGroup, _team: team });
-}
-
-export async function decideProject(id: string, approve: boolean, reason: string) {
-  return rpc("decide_project", { _project: id, _approve: approve, _reason: reason });
 }
 
 export async function setUserLevel(id: string, role: Role | null, active: boolean) {

@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import type { Person } from "@/lib/data";
 import { createSubproject } from "@/app/actions";
 
-// Add a subproject to a project. For a team member it becomes a request the manager approves;
-// for the manager or a partner it is added straight away. The database decides which.
+// Add a subproject to a project. It is live at once: there are no approvals.
+// Team members pick doer and reviewer from the project's own team (the database checks this).
 export default function RequestSub({
-  me, projects, people, peopleByTeam, fixedProject, label = "+ Request subproject",
+  me, projects, people, peopleByTeam, fixedProject, label = "+ Subproject",
 }: {
   me: string; projects: { id: string; code: number; name: string; team_id?: string }[]; people: Person[];
   peopleByTeam?: Record<string, Person[]>; fixedProject?: string; label?: string;
@@ -46,7 +46,7 @@ export default function RequestSub({
       {open && (
         <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="rq-t">
-            <div className="hd"><h2 id="rq-t">{fixedProject ? "Add subproject" : "Request a subproject"}</h2><button className="x" aria-label="Close" onClick={() => setOpen(false)}>×</button></div>
+            <div className="hd"><h2 id="rq-t">Add subproject</h2><button className="x" aria-label="Close" onClick={() => setOpen(false)}>×</button></div>
             <div className="bd stack" style={{ gap: 14 }}>
               {!fixedProject && (
                 <div><label htmlFor="rp">Project</label>
@@ -63,7 +63,7 @@ export default function RequestSub({
                 <div><label htmlFor="rre">Reviewer</label><select id="rre" className="in" value={f.reviewer} onChange={set("reviewer")}>{opts.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
               </div>
               {err && <p className="err" role="alert">{err}</p>}
-              <div className="bar"><button className="btn" disabled={busy} onClick={save}>{fixedProject ? "Add" : "Send for approval"}</button></div>
+              <div className="bar"><button className="btn" disabled={busy} onClick={save}>Add</button></div>
             </div>
           </div>
         </div>

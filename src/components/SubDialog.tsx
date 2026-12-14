@@ -35,13 +35,16 @@ export default function SubDialog({
   const reviewing = isRev && sub.status === "submitted";
   const closed = ["closed", "not_applicable"].includes(sub.status);
   const canAssign = !closed && (isDoer || isRev || boss);
-  const [filed, setFiled] = useState(sub.date_filed ?? (editable && sub.category === "statutory" ? todayDisp() : ""));
+  // Date filed starts as today for the doer; it can be changed or cleared.
+  const [filed, setFiled] = useState(sub.date_filed ?? (editable ? todayDisp() : ""));
   const [ack, setAck] = useState(sub.ack_no ?? "");
   const [cm, setCm] = useState("");
   const [assign, setAssign] = useState(false);
   const [doer, setDoer] = useState(sub.doer.id);
   const [rev, setRev] = useState(sub.reviewer.id);
   const pick = useRef<HTMLInputElement>(null);
+  const fileIn = useRef<HTMLInputElement>(null);
+  const primaryBtn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -87,11 +90,16 @@ export default function SubDialog({
         if (!r.ok) { setErr(r.error); return; }
       }
       setDetail(await subprojectDetail(sub.id));
+      if (fileIn.current) fileIn.current.value = "";
+      // Uploaded: the next Enter submits.
+      primaryBtn.current?.focus();
     });
 
   const primary = editable ? "submit" : reviewing ? "approve" : null;
   const onEnter = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && primary && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); run(primary); }
+    // Enter in a text field runs the main action. On a button (the paperclip included) Enter presses that button.
+    const t = e.target as HTMLInputElement;
+    if (e.key === "Enter" && primary && t.tagName === "INPUT" && t.type !== "file") { e.preventDefault(); run(primary); }
   };
   const note = detail?.comments.filter((c) => !AUTO.includes(c.body)).pop();
   const late = isLate(sub);
@@ -114,7 +122,6 @@ export default function SubDialog({
           <button className="x" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <div className="bd stack" style={{ gap: 14 }}>
-          {sub.approval === "pending" && <p className="pending" style={{ alignSelf: "flex-start" }}>Waiting for the manager to approve</p>}
           {assign && (
             <div className="grid" style={{ gap: 12 }}>
               <div><label htmlFor="sd">Doer</label>
@@ -154,18 +161,17 @@ export default function SubDialog({
           )}
           <div className="cmbox">
             <input className="in" aria-label="Comment" placeholder="Add a comment" autoComplete="off" value={cm} onChange={(e) => setCm(e.target.value)} />
-            <label className="clip" title="Attach files">
+            <button type="button" className="clip" title="Attach files" aria-label="Attach files" disabled={busy} onClick={() => fileIn.current?.click()}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9" /></svg>
-              <span className="sr">Attach files</span>
-              <input type="file" multiple onChange={(e) => upload(e.target.files)} />
-            </label>
+            </button>
+            <input ref={fileIn} type="file" multiple hidden tabIndex={-1} onChange={(e) => upload(e.target.files)} />
           </div>
           {err && <p className="err" role="alert">{err}</p>}
           <div className="bar" style={{ gap: 18 }}>
-            {editable && <button className="btn" disabled={busy} onClick={() => run("submit")}>Submit</button>}
+            {editable && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("submit")}>Submit</button>}
             {isDoer && sub.status === "not_started" && <button className="btn o" disabled={busy} onClick={() => run("start")}>Start work</button>}
             {(editable || (boss && !closed)) && <button className="btn q" disabled={busy} onClick={() => run("not_applicable")}>Not applicable</button>}
-            {reviewing && <button className="btn" disabled={busy} onClick={() => run("approve")}>Approve</button>}
+            {reviewing && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("approve")}>Approve</button>}
             {reviewing && <button className="btn o" disabled={busy} onClick={() => run("send_back")}>Send back</button>}
             {closed && (isRev || boss) && <button className="btn o" disabled={busy} onClick={() => run("reopen")}>Reopen</button>}
             {!editable && !reviewing && <button className="btn o" disabled={busy} onClick={() => run("comment")}>Add comment</button>}

@@ -11,8 +11,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const items: [string, string][] = [];
   if (me.role !== "admin") items.push(["/work", "My work"]);
-  if (me.role !== "member") items.push(["/teams", me.role === "manager" ? "My teams" : "Teams"]);
-  if (me.role === "partner" || me.role === "manager") items.push(["/approvals", "Approvals"]);
+  // Members and managers see the same screens; the database limits a member to their own work.
+  items.push(["/teams", me.role === "manager" || me.role === "member" ? "My teams" : "Teams"]);
   if (me.role !== "member") items.push(["/log", "Activity log"]);
   if (me.role === "admin") items.push(["/admin", "People & teams"]);
 

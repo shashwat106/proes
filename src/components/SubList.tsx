@@ -25,7 +25,8 @@ export default function SubList({
   const isBoss = (s: Sub) => bossOf === "all" || bossOf.includes(s.project.team_id);
   // In My work every row is the viewer's own (doer or reviewer), so they may change who works on it.
   // Closed work can't be reassigned, so it is never offered.
-  const pickable = (s: Sub) => !["closed", "not_applicable"].includes(s.status) && (mode === "work" || isBoss(s));
+  const mine = (s: Sub) => s.doer.id === me || s.reviewer.id === me;
+  const pickable = (s: Sub) => !["closed", "not_applicable"].includes(s.status) && (mode === "work" || isBoss(s) || mine(s));
   const picks = subs.filter(pickable);
   const selectable = picks.length > 0;
 
@@ -81,7 +82,7 @@ export default function SubList({
                 <span style={{ color: "var(--ink)", fontWeight: 500 }}>{firstName(s.reviewer.full_name)}</span>
               </span>
             )}
-            {mode === "team" && <span style={{ width: 110 }}>{s.approval === "pending" ? <span className="pending">Awaiting approval</span> : <Tag status={s.status} />}</span>}
+            {mode === "team" && <span style={{ width: 110 }}><Tag status={s.status} /></span>}
           </div>
         );
       })}
