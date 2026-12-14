@@ -57,7 +57,9 @@ select pg_temp.expect((select count(*) from public.subprojects where doer_id <> 
 select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%' or code like '20021-%') >= 8, 'member sees her own subprojects');
 select pg_temp.expect(not exists (select 1 from public.subprojects where code like '20019-%' or code like '20024-%'),
   'member sees nothing from Team B or Team C');
-select pg_temp.expect((select count(*) from public.activity_log) = 0, 'member cannot read the activity log');
+select pg_temp.expect(exists (select 1 from public.activity_log where team_id = '22222222-0000-0000-0000-00000000000a'), 'member reads her own team''s log');
+select pg_temp.expect(not exists (select 1 from public.activity_log where team_id is distinct from '22222222-0000-0000-0000-00000000000a'),
+  'member sees no other team''s log and no firm-wide entries');
 select pg_temp.expect(not exists (select 1 from public.projects where code = 20019), 'member cannot see another team''s project');
 select pg_temp.blocked($$update public.subprojects set status = 'closed'$$, 'member cannot edit rows directly');
 select pg_temp.blocked($$delete from public.subprojects$$, 'member cannot delete');
