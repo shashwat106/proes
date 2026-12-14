@@ -30,6 +30,9 @@ export default function AddRow({ me, projectId, people, manager }: { me: string;
   const [f, setF] = useState({ name: "", due: "", category: "statutory", doer: doer0, reviewer: rev0 });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const plusRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => { setOpen(false); setF({ ...f, name: "", due: "" }); setMsg(null); setTimeout(() => plusRef.current?.focus()); };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
   const add = () => {
@@ -49,13 +52,22 @@ export default function AddRow({ me, projectId, people, manager }: { me: string;
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") { e.preventDefault(); add(); }
-    if (e.key === "Escape") { setF({ ...f, name: "", due: "" }); setMsg(null); }
+    // Esc clears a half-typed row; on an empty row it closes the entry row.
+    if (e.key === "Escape") { if (f.name || f.due) { setF({ ...f, name: "", due: "" }); setMsg(null); } else close(); }
   };
+
+  if (!open) {
+    return (
+      <button ref={plusRef} className="addbtn" onClick={() => setOpen(true)}>
+        <span className="plus" aria-hidden="true">+</span> Add subproject
+      </button>
+    );
+  }
 
   return (
     <div className="addrow" onKeyDown={onKey}>
       <div className="cells">
-        <input ref={nameRef} className="cell" aria-label="New subproject name" placeholder="+ New subproject" autoComplete="off" value={f.name} onChange={set("name")} />
+        <input ref={nameRef} autoFocus className="cell" aria-label="New subproject name" placeholder="+ New subproject" autoComplete="off" value={f.name} onChange={set("name")} />
         <input className="cell" aria-label="Due date" placeholder="Due DD-MM" autoComplete="off" inputMode="numeric" value={f.due} onChange={set("due")} />
         <select className="cell" aria-label="Type" value={f.category} onChange={set("category")}>
           <option value="statutory">Statutory</option><option value="non_statutory">Non-statutory</option><option value="meeting">Meeting</option>
@@ -63,6 +75,7 @@ export default function AddRow({ me, projectId, people, manager }: { me: string;
         <select className="cell" aria-label="Doer" value={f.doer} onChange={set("doer")}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
         <select className="cell" aria-label="Reviewer" value={f.reviewer} onChange={set("reviewer")}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
         <button className="cell add" onClick={add} disabled={busy}>Add</button>
+        <button className="cell x2" onClick={close} aria-label="Close the new row" title="Close">&times;</button>
       </div>
       {(msg || f.name) && (
         <div className={msg && !msg.ok ? "err" : "sm"} role={msg && !msg.ok ? "alert" : "status"} style={{ padding: "6px 14px 8px", fontSize: 13 }}>

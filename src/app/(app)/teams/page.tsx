@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -11,7 +12,9 @@ type Project = { id: string; code: number; name: string; status: string; team_id
 
 // Team projects. Partners and admins can pick any teams (up to 3 side by side);
 // a manager sees the teams they lead. The database only returns what each level may see.
-export default async function Teams({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+const DONE = ["closed", "not_applicable"];
+
+export default async function Teams({ searchParams }: { searchParams: Promise<{ t?: string; show?: string }> }) {
   const me = await requireMe(["partner", "admin", "manager", "member"]);
   const db = await supabaseServer();
   const firmwide = me.role === "partner" || me.role === "admin";
@@ -28,7 +31,10 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   if (!teams.length) return <><h1>Teams</h1><div className="card empty" style={{ marginTop: 20 }}>No teams yet.</div></>;
 
   // The address wins; otherwise the teams last picked on this computer.
-  const wanted = (await searchParams).t ?? (await cookies()).get("acupro_teams")?.value ?? "";
+  const sp = await searchParams;
+  // Open work by default; completed (closed or not applicable) only when asked for.
+  const show = sp.show === "done" || sp.show === "all" ? sp.show : "open";
+  const wanted = sp.t ?? (await cookies()).get("acupro_teams")?.value ?? "";
   const asked = wanted.split(",").filter((id) => teams.some((t) => t.id === id)).slice(0, 3);
   const shown = asked.length ? asked : firmwide ? [teams[0].id] : teams.slice(0, 3).map((t) => t.id);
 
@@ -46,6 +52,14 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const byTeam = member ? teamPpl : undefined;
   const canCreate = me.role === "partner" || me.role === "manager";
   const n = shown.length;
+  const showHref = (v: string) => {
+    const q = new URLSearchParams();
+    if (sp.t) q.set("t", sp.t);
+    if (v !== "open") q.set("show", v);
+    const str = q.toString();
+    return str ? `/teams?${str}` : "/teams";
+  };
+  const visible = (s: Sub) => show === "all" || (show === "done") === DONE.includes(s.status);
 
   return (
     <>
@@ -57,6 +71,11 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
         </div>
       </div>
       <div className="meta">{me.role === "admin" ? "View only. Admins manage people and teams, not client work." : member ? "Your own work in each project. Click a subproject to fill it in or review it." : "Open a project to see its subprojects. Click a subproject to fill it in or review it."}</div>
+      <nav className="seg" aria-label="Show subprojects" style={{ marginBottom: 18 }}>
+        {([["open", "Open"], ["done", "Completed"], ["all", "All"]] as const).map(([v, l]) => (
+          <Link key={v} href={showHref(v)} className={`segl ${show === v ? "on" : ""}`} aria-current={show === v ? "true" : undefined}>{l}</Link>
+        ))}
+      </nav>
       <div className={`cols n${n}`}>
         {shown.map((tid) => {
           const team = teams.find((t) => t.id === tid)!;
@@ -79,7 +98,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                         <span className="sm">{`${open} open · ${ps.length} total`}</span>
                       </summary>
                       <div className="inset">
-                          <SubList subs={ps} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} empty={member ? "Nothing of yours here yet." : "No subprojects yet."} />
+                          <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} empty={show === "done" ? "Nothing completed yet." : show === "open" ? (ps.length ? "All done. Nothing open." : member ? "Nothing of yours here yet." : "No subprojects yet.") : member ? "Nothing of yours here yet." : "No subprojects yet."} />
                           {me.role !== "admin" && (
                             <AddRow me={me.id} projectId={p.id} people={teamPpl[p.team_id] ?? []} manager={team.manager_id} />
                           )}
