@@ -126,6 +126,10 @@ select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-00
   (select id from public.profiles where email = 'riya@acupro.in'), null)$$, 'bulk change with one bad row is refused');
 select pg_temp.expect((select doer_id from public.subprojects where code = '20015-006') = (select id from public.profiles where email = 'kabir@acupro.in'),
   'nothing changed after the refused bulk change');
+select public.act_on_subproject(pg_temp.sid('20015-006'), 'not_applicable', null, null, 'Not needed this quarter');
+select pg_temp.expect((select date_filed from public.subprojects where code = '20015-006') = 'NA', 'not applicable sets date filed to NA');
+select public.act_on_subproject(pg_temp.sid('20015-006'), 'reopen');
+select pg_temp.expect((select date_filed from public.subprojects where code = '20015-006') is null, 'reopening clears the NA date');
 
 -- ------------------------------------------------------------ partner: Vikram
 select pg_temp.as_user('vikram@acupro.in');
