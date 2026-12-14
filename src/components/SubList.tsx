@@ -10,10 +10,10 @@ import SubDialog from "./SubDialog";
 // Rows of subprojects. `bossOf` says which teams the viewer manages (or "all" for partners),
 // which decides whether the bulk doer/reviewer change is offered. The database checks it again.
 export default function SubList({
-  subs, me, people, bossOf, mode = "team", empty = "Nothing here.",
+  subs, me, people, bossOf, mode = "team", empty = "Nothing here.", hideClient = false,
 }: {
   subs: Sub[]; me: string; people: Person[]; bossOf: string[] | "all";
-  mode?: "team" | "work"; empty?: string;
+  mode?: "team" | "work"; empty?: string; hideClient?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Sub | null>(null);
@@ -23,7 +23,11 @@ export default function SubList({
   const [msg, setMsg] = useState("");
   const [busy, start] = useTransition();
   const isBoss = (s: Sub) => bossOf === "all" || bossOf.includes(s.project.team_id);
-  const selectable = mode === "team" && subs.some(isBoss);
+  // In My work every row is the viewer's own (doer or reviewer), so they may change who works on it.
+  // Closed work can't be reassigned, so it is never offered.
+  const pickable = (s: Sub) => !["closed", "not_applicable"].includes(s.status) && (mode === "work" || isBoss(s));
+  const picks = subs.filter(pickable);
+  const selectable = picks.length > 0;
 
   const applyBulk = () =>
     start(async () => {
@@ -39,8 +43,8 @@ export default function SubList({
     <>
       {selectable && (
         <label className="selall">
-          <input type="checkbox" className="ck" checked={sel.length === subs.filter(isBoss).length}
-            onChange={(e) => setSel(e.target.checked ? subs.filter(isBoss).map((s) => s.id) : [])} />
+          <input type="checkbox" className="ck" checked={sel.length === picks.length}
+            onChange={(e) => setSel(e.target.checked ? picks.map((s) => s.id) : [])} />
           Select all to change doer or reviewer
         </label>
       )}
@@ -48,7 +52,7 @@ export default function SubList({
         const late = isLate(s);
         return (
           <div className="sub" key={s.id}>
-            {selectable && (isBoss(s)
+            {selectable && (pickable(s)
               ? <input type="checkbox" className="ck" aria-label={`Select ${s.code}`} checked={sel.includes(s.id)}
                   onChange={(e) => setSel(e.target.checked ? [...sel, s.id] : sel.filter((x) => x !== s.id))} />
               : <span style={{ width: 16 }} />)}
@@ -56,7 +60,8 @@ export default function SubList({
             <span style={{ flex: "1 1 200px", minWidth: 0 }}>
               <button className="lnkrow" onClick={() => setOpen(s)}>{s.name}</button>
               <span className="sm" style={{ display: "block" }}>
-                {mode === "work" ? `${s.project.client.name} · ` : ""}<span style={{ color: mode === "work" ? "var(--blue)" : undefined }}>{s.code}</span>
+                {mode === "work" && !hideClient ? `${s.project.client.name} · ` : ""}<span style={{ color: mode === "work" ? "var(--blue)" : undefined }}>{s.code}</span>
+                {mode === "work" && <> · {firstName(s.doer.full_name)} → {firstName(s.reviewer.full_name)}</>}
               </span>
             </span>
             {mode === "team" && <span className={late ? "red" : "sm"} style={{ width: 84 }}>{late ? "Overdue" : `Due ${fd(s.due)}`}</span>}
@@ -71,6 +76,7 @@ export default function SubList({
           </div>
         );
       })}
+      {msg && !sel.length && <div className="sm" role="status" style={{ padding: "10px 16px" }}>{msg}</div>}
       {sel.length > 0 && (
         <div className="bulk">
           <strong>{sel.length} selected</strong>

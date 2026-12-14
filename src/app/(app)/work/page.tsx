@@ -7,9 +7,11 @@ import SubList from "@/components/SubList";
 import RequestSub from "@/components/RequestSub";
 
 // My work: only the subprojects where I am the doer or the reviewer, for every level.
-export default async function Work({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function Work({ searchParams }: { searchParams: Promise<{ tab?: string; by?: string }> }) {
   const me = await requireMe(["partner", "manager", "member"]);
-  const tab = (await searchParams).tab ?? "do";
+  const sp = await searchParams;
+  const tab = sp.tab ?? "do";
+  const byProject = sp.by === "project";
   const db = await supabaseServer();
   const { data } = await db.from("subprojects").select(SUB_SELECT)
     .or(`doer_id.eq.${me.id},reviewer_id.eq.${me.id}`).eq("approval", "approved").order("due");
@@ -20,8 +22,16 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
   const people = await assignablePeople();
 
   const in7 = isoInDays(7);
-  const groups: [string, Sub[]][] =
-    tab === "do"
+  const shown = tab === "do" ? todo : tab === "review" ? review : done;
+  // By project: one card per project, in project-code order, so a whole engagement can be handled together.
+  const byProj = new Map<string, Sub[]>();
+  for (const s of [...shown].sort((a, b) => a.code.localeCompare(b.code))) {
+    const k = `${s.project.code} · ${s.project.name} · ${s.project.client.name}`;
+    byProj.set(k, [...(byProj.get(k) ?? []), s]);
+  }
+  const groups: [string, Sub[]][] = byProject
+    ? [...byProj.entries()]
+    : tab === "do"
       ? [
           ["Overdue", todo.filter(isLate)],
           ["Next 7 days", todo.filter((s) => !isLate(s) && s.due <= in7)],
@@ -44,21 +54,28 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
       <div className="meta">
         {todo.length} to do · {review.length} to review · <span className="dot on" style={{ display: "inline-block", marginTop: 0, verticalAlign: "middle" }} /> started
       </div>
-      <div className="seg" role="tablist" style={{ marginBottom: 22 }}>
+      <div className="bar" style={{ justifyContent: "space-between", marginBottom: 22, flexWrap: "wrap", gap: 10 }}>
+      <div className="seg" role="tablist">
         {[["do", "To do"], ["review", `To review · ${review.length}`], ["done", "Submitted & closed"]].map(([k, l]) => (
-          <Link key={k} href={`/work?tab=${k}`} role="tab" aria-selected={tab === k} className={`segl ${tab === k ? "on" : ""}`}>{l}</Link>
+          <Link key={k} href={`/work?tab=${k}${byProject ? "&by=project" : ""}`} role="tab" aria-selected={tab === k} className={`segl ${tab === k ? "on" : ""}`}>{l}</Link>
         ))}
       </div>
+      <div className="seg" aria-label="Group by">
+        <Link href={`/work?tab=${tab}`} className={`segl ${byProject ? "" : "on"}`}>By date</Link>
+        <Link href={`/work?tab=${tab}&by=project`} className={`segl ${byProject ? "on" : ""}`}>By project</Link>
+      </div>
+      </div>
       <div className="stack">
-        {groups.filter(([, l]) => l.length || groups.length === 1).map(([title, list]) => (
+        {groups.filter(([, l]) => l.length || (!byProject && groups.length === 1)).map(([title, list]) => (
           <section key={title} className="stack" style={{ gap: 8 }}>
-            <h2 style={{ fontSize: 14, fontWeight: 600, color: title === "Overdue" ? "var(--red)" : "var(--mut)" }}>{title}</h2>
+            <h2 style={{ fontSize: 14, fontWeight: 600, color: title === "Overdue" ? "var(--red)" : "var(--mut)" }}>{title}{byProject ? ` · ${list.length}` : ""}</h2>
             <div className="card">
-              <SubList subs={list} me={me.id} people={people} bossOf={[]} mode="work" empty="Nothing here." />
+              <SubList subs={list} me={me.id} people={people} bossOf={[]} mode="work" hideClient={byProject} empty="Nothing here." />
             </div>
           </section>
         ))}
-        {tab === "do" && !todo.length && <div className="card empty">Nothing to do. Well done.</div>}
+        {byProject && !shown.length && <div className="card empty">Nothing here.</div>}
+        {tab === "do" && !byProject && !todo.length && <div className="card empty">Nothing to do. Well done.</div>}
       </div>
     </>
   );

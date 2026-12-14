@@ -76,6 +76,12 @@ select pg_temp.expect((select reviewer_id from public.subprojects where code = '
   'member changes the reviewer on her own subproject');
 select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-006'), auth.uid(), null)$$,
   'member cannot take over someone else''s subproject');
+select public.reassign_many(array[pg_temp.sid('20015-002'), pg_temp.sid('20015-007')], null,
+  (select id from public.profiles where email = 'kabir@acupro.in'));
+select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-002', '20015-007')
+  and reviewer_id = (select id from public.profiles where email = 'kabir@acupro.in')) = 2, 'member can bulk-change the reviewer on her own work');
+select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-002'), pg_temp.sid('20015-006')], null,
+  (select id from public.profiles where email = 'arjun@acupro.in'))$$, 'member bulk change that includes someone else''s work is refused');
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'comment', null, null, 'hello')$$,
   'member cannot comment on another team''s work');
 select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Form 27Q, Q1', 'statutory', '2027-07-31', auth.uid(),
