@@ -41,7 +41,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <Link href={firm && me.role === "admin" ? "/projects" : "/teams"} className="back">← {me.role === "admin" ? "Projects" : "My teams"}</Link>
       <div className="head" style={{ marginTop: 8 }}>
         <h1 style={{ margin: 0 }}>{p.name}</h1>
-        <span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : `${doneN} of ${subs.length} closed`}</span>
+        <span className="bar">
+          {firm && !closed && <Link className="btn o s" href="/projects/import">Import subprojects</Link>}
+          <span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : `${doneN} of ${subs.length} closed`}</span>
+        </span>
       </div>
       <div className="pmeta">
         <span><span className="num" style={{ color: "var(--blue)", fontWeight: 600 }}>{p.code}</span></span>

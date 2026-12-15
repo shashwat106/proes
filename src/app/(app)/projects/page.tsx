@@ -30,7 +30,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       <div className="head">
         <h1>Projects</h1>
         <div className="bar">
-          <Link className="btn o" href="/projects/import">Import from Excel</Link>
+          <Link className="btn o" href="/projects/import">Import subprojects</Link>
           <Link className="btn" href="/projects/new">+ Create project</Link>
         </div>
       </div>
