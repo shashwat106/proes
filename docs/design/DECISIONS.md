@@ -1,0 +1,88 @@
+# Design and product decisions (round 8)
+
+A copy, for this repo, of the decisions in the project's notes vault (kept outside the repo). Each decision has the same number as in the vault. The vault's copy wins if they ever differ. All were made by us (Amogh, Shashwat and Claude) on 2026-12-15. The firm has still to confirm them.
+
+Rules that come from these decisions are also in [INSTRUCTIONS.md](../../INSTRUCTIONS.md). The look is in [DESIGN.md](DESIGN.md).
+
+## 0009: build on Shashwat's app, not on an Excel copy
+
+- A screen that copied Excel (grid, name box, sheet tabs, status bar) was rejected on sight. Excel is no longer a reference.
+- We keep Excel's habits that people value: editing in place and moving with the keyboard. We drop its chrome.
+- The design builds on the earlier "round 4" demo and on this app as it stands.
+- Replaces decision 0008.
+
+## 0010: four work statuses
+
+- The statuses are **Not started**, **In progress**, **Submitted**, and **Reviewed and closed**. There are no others.
+- In the database they are `not_started`, `in_progress`, `submitted` and `closed`.
+- **Send back** returns work to In progress. The reviewer's comment says why.
+- **Not applicable** closes the work and sets date filed to `NA`.
+- Each status shows as a small coloured box:
+  - Not started: grey.
+  - In progress: blue.
+  - Submitted: amber.
+  - Reviewed and closed: sage green.
+- Late work is shown in red on the due date. Late is not a status.
+
+## 0011: team members see and change the team's work
+
+- Members see all of their team's work, not only their own.
+- Anyone in a team can change the name, due date, doer and reviewer of any open subproject in that team, one at a time or in bulk. Partners and the team's manager can too.
+- Members still pick people only from the project's own team.
+- Status actions keep their owners:
+  - The doer submits.
+  - The reviewer closes the work or sends it back.
+  - The doer or a boss marks it Not applicable.
+  - The reviewer or a boss reopens it.
+- Every change is logged with who made it.
+- The team page's filter has **Only work I do or review**.
+- This replaces the earlier rule (0003) that members see and change only their own work.
+- In the database, `supabase/migrations/20261215000600_team_wide_edits.sql` does this:
+  - It widens `can_see_subproject`.
+  - It adds `can_edit_subproject`, which `reassign_subproject`, `change_due` and the new `rename_subproject` and `change_due_many` use.
+
+## 0012: edit in place, and the work window
+
+### Team page
+
+- Each project has one tool line: Select all, a search within the project, Filter, and **+ Add subproject**. The add row opens at the top.
+- The number column shows only the subcode, because the project code is in the project's band.
+- Name, due date and doer → reviewer are changed in the row. **›** opens the work window.
+- To select rows:
+  - Shift-click selects a range.
+  - Ctrl or Cmd-click adds or removes one row.
+- The bulk bar changes doer, reviewer and due date.
+- In the add row, the due date is a date field that starts at today. One click opens the calendar.
+
+### Work window
+
+- At the top: the title, then the client and code, then the status box and the due date.
+- Doer and reviewer are pickers with icons, right in the window. They are not behind a "Change" link.
+- Only the latest comment shows, with the writer's first name.
+  - A history icon shows how many comments there are.
+  - Hovering over it or focusing it shows the full history.
+- Date filed uses the browser's date picker. It cannot be later than today.
+- The activity log records every change.
+
+## 0013: My work by project
+
+- My work has two views, **By week** (the board) and **By project**.
+- By project reuses the team page's sections, limited to my work.
+- The header is lean. There is no visible page title. One bar holds:
+  - On the left, **To do** and **To review** as underline tabs with count badges.
+  - On the right, the search (project view only) and a switch with two icons.
+- The bar's bottom border separates the header from the work below.
+- In the project view, the tab picks my role:
+  - **To do**: I'm the doer. Open work by default.
+  - **To review**: I'm the reviewer. Submitted work by default.
+- The Filter can change the statuses shown. Projects with nothing matching are hidden.
+
+## 0014: the sage and linen palette
+
+The colours come from a palette the user supplied (soft beige, linen, sage green and warm grey). The palette's own sage, `#97A68E`, is too light for white text, so the accent is a darker sage. The tokens are in [DESIGN.md](DESIGN.md).
+
+## Still open
+
+- **The firm's own branding.** The firm has not yet given us a logo, colours or typeface. This palette stands until they do.
+- **Firm sign-off.** The firm has to confirm three things: the four statuses, team-wide visibility and editing (0011), and the palette.
+- **Shashwat's database changes.** Shashwat should check the new migration and run `npm run test:access` locally. It was written on a machine without Docker, so it has not been run.
