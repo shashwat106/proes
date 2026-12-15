@@ -6,6 +6,7 @@ import { fd, firstName, isLate } from "@/lib/labels";
 import { reassignMany } from "@/app/actions";
 import Tag from "./Tag";
 import SubDialog from "./SubDialog";
+import DueDialog from "./DueDialog";
 
 // Rows of subprojects. `bossOf` says which teams the viewer manages (or "all" for partners),
 // which decides whether the bulk doer/reviewer change is offered. The database checks it again.
@@ -17,9 +18,9 @@ export default function SubList({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Sub | null>(null);
-  // Clicking the due date opens the pop-up with the date change already showing.
-  const [editing, setEditing] = useState(false);
-  const show = (s: Sub, edit = false) => { setEditing(edit); setOpen(s); };
+  // Clicking the due date opens a small pop-up with only the date.
+  const [dueFor, setDueFor] = useState<Sub | null>(null);
+  const show = (s: Sub) => setOpen(s);
   const canChange = (s: Sub) => !["closed", "not_applicable"].includes(s.status) && (isBoss(s) || s.doer.id === me || s.reviewer.id === me);
   const [sel, setSel] = useState<string[]>([]);
   const [doer, setDoer] = useState("");
@@ -79,7 +80,7 @@ export default function SubList({
               </span>
             </span>
             {mode === "team" && (canChange(s)
-              ? <button className={`duebtn ${late ? "red" : "sm"}`} style={{ width: 84 }} aria-label={`${late ? "Overdue" : `Due ${fd(s.due)}`}, change due date`} title="Change due date" onClick={() => show(s, true)}>{late ? "Overdue" : `Due ${fd(s.due)}`}</button>
+              ? <button className={`duebtn ${late ? "red" : "sm"}`} style={{ width: 84 }} aria-label={`${late ? "Overdue" : `Due ${fd(s.due)}`}, change due date`} title="Change due date" onClick={() => setDueFor(s)}>{late ? "Overdue" : `Due ${fd(s.due)}`}</button>
               : <span className={late ? "red" : "sm"} style={{ width: 84 }}>{late ? "Overdue" : `Due ${fd(s.due)}`}</span>)}
             {mode === "team" && (
               <span className="pair" title={`Doer ${s.doer.full_name} · Reviewer ${s.reviewer.full_name}`}>
@@ -103,7 +104,8 @@ export default function SubList({
           {msg && <span className="sm">{msg}</span>}
         </div>
       )}
-      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} people={peopleFor([open.project.team_id])} editing={editing} onClose={() => setOpen(null)} />}
+      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} people={peopleFor([open.project.team_id])} onChangeDue={() => { setDueFor(open); setOpen(null); }} onClose={() => setOpen(null)} />}
+      {dueFor && <DueDialog sub={dueFor} onClose={() => setDueFor(null)} />}
     </>
   );
 }

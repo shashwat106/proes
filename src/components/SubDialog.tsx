@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
 import { fd, isLate } from "@/lib/labels";
-import { actOnSubproject, changeDue, reassignSubproject, recordAttachment, subprojectDetail } from "@/app/actions";
+import { actOnSubproject, reassignSubproject, recordAttachment, subprojectDetail } from "@/app/actions";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Detail = Awaited<ReturnType<typeof subprojectDetail>>;
@@ -23,8 +23,8 @@ const tidyDate = (t: string) => {
 };
 
 export default function SubDialog({
-  sub, me, boss, people, editing = false, onClose,
-}: { sub: Sub; me: string; boss: boolean; people: Person[]; editing?: boolean; onClose: () => void }) {
+  sub, me, boss, people, onChangeDue, onClose,
+}: { sub: Sub; me: string; boss: boolean; people: Person[]; onChangeDue?: () => void; onClose: () => void }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [err, setErr] = useState("");
@@ -39,10 +39,9 @@ export default function SubDialog({
   const [filed, setFiled] = useState(sub.date_filed ?? (editable ? todayDisp() : ""));
   const [ack, setAck] = useState(sub.ack_no ?? "");
   const [cm, setCm] = useState("");
-  const [assign, setAssign] = useState(editing);
+  const [assign, setAssign] = useState(false);
   const [doer, setDoer] = useState(sub.doer.id);
   const [rev, setRev] = useState(sub.reviewer.id);
-  const [due, setDue] = useState(sub.due);
   const pick = useRef<HTMLInputElement>(null);
   const fileIn = useRef<HTMLInputElement>(null);
   const primaryBtn = useRef<HTMLButtonElement>(null);
@@ -71,14 +70,8 @@ export default function SubDialog({
   const saveAssign = () =>
     start(async () => {
       setErr("");
-      if (due !== sub.due) {
-        const d = await changeDue(sub.id, due);
-        if (!d.ok) return setErr(d.error);
-      }
-      if (doer !== sub.doer.id || rev !== sub.reviewer.id) {
-        const r = await reassignSubproject(sub.id, doer, rev);
-        if (!r.ok) return setErr(r.error);
-      }
+      const r = await reassignSubproject(sub.id, doer, rev);
+      if (!r.ok) return setErr(r.error);
       router.refresh();
       onClose();
     });
@@ -106,8 +99,6 @@ export default function SubDialog({
   const onEnter = (e: React.KeyboardEvent) => {
     // Enter in a text field runs the main action. On a button (the paperclip included) Enter presses that button.
     const t = e.target as HTMLInputElement;
-    // Enter in the due date field saves the date, not the filing.
-    if (e.key === "Enter" && t.id === "sdue") { e.preventDefault(); saveAssign(); return; }
     if (e.key === "Enter" && primary && t.tagName === "INPUT" && t.type !== "file") { e.preventDefault(); run(primary); }
   };
   const note = detail?.comments.filter((c) => !AUTO.includes(c.body)).pop();
@@ -122,7 +113,7 @@ export default function SubDialog({
             <div className="sm">
               <span style={{ color: "var(--blue)" }}>{sub.code}</span> ·{" "}
               <span className={late ? "red" : ""}>{late ? "Overdue, " : "Due "}{fd(sub.due)}</span>
-              {canAssign && !assign && <> · <button className="lnk" onClick={() => setAssign(true)}>Change date</button></>}
+              {canAssign && onChangeDue && <> · <button className="lnk" onClick={onChangeDue}>Change date</button></>}
             </div>
             <div className="who2">
               Doer {sub.doer.full_name} · Reviewer {sub.reviewer.full_name}
@@ -134,8 +125,6 @@ export default function SubDialog({
         <div className="bd stack" style={{ gap: 14 }}>
           {assign && (
             <div className="grid" style={{ gap: 12 }}>
-              <div><label htmlFor="sdue">Due date</label>
-                <input id="sdue" type="date" className="in" value={due} onChange={(e) => setDue(e.target.value)} /></div>
               <div><label htmlFor="sd">Doer</label>
                 <select id="sd" className="in" value={doer} onChange={(e) => setDoer(e.target.value)}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
               <div><label htmlFor="sr">Reviewer</label>
