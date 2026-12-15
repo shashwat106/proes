@@ -1,12 +1,13 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { requestClose } from "@/app/actions";
 
 // The line at the bottom of a project once every subproject is reviewed and closed.
 // Only the team's manager (or a partner) can send it; the database checks this again.
-export default function ProjectClose({ id, name, total, waiting, note, canSend }: {
-  id: string; name: string; total: number; waiting: boolean; note: string | null; canSend: boolean;
+export default function ProjectClose({ id, name, total, waiting, note, canSend, reviewHref }: {
+  id: string; name: string; total: number; waiting: boolean; note: string | null; canSend: boolean; reviewHref?: string;
 }) {
   const router = useRouter();
   const [ask, setAsk] = useState(false);
@@ -21,7 +22,13 @@ export default function ProjectClose({ id, name, total, waiting, note, canSend }
     });
 
   if (waiting) {
-    return <div className="closeln wait"><Tick />Sent to admin to close. Waiting for the admin to review it.</div>;
+    // The admin and partners act on it from To close; the team only waits.
+    return (
+      <div className="closeln wait">
+        <Tick /><span style={{ flex: "1 1 260px" }}>{reviewHref ? "The team has sent this project to close." : "Sent to admin to close. Waiting for the admin to review it."}</span>
+        {reviewHref && <Link className="btn s" href={reviewHref}>Review in To close</Link>}
+      </div>
+    );
   }
   return (
     <>
@@ -41,8 +48,8 @@ export default function ProjectClose({ id, name, total, waiting, note, canSend }
               <p style={{ margin: 0 }}>All {total} subprojects are reviewed and closed. The admin checks the project and closes it.</p>
               {err && <p className="err" role="alert">{err}</p>}
               <div className="bar">
-                <button className="btn o" onClick={() => setAsk(false)}>Cancel</button>
                 <button className="btn" autoFocus disabled={busy} onClick={send}>Send</button>
+                <button className="btn o" onClick={() => setAsk(false)}>Cancel</button>
               </div>
             </div>
           </div>

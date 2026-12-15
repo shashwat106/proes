@@ -43,7 +43,18 @@ export const weekEndIso = (weeks = 0) => {
 
 // Group numbers are stored from 5001 up and shown as G-001, G-002, ...
 export const groupNo = (code: number) => `G-${String(code - 5000).padStart(3, "0")}`;
-// 2027-03-31 → 31-03-2027, the way the firm writes dates.
+// A date the way rows show it everywhere: "11 Jul", with the year only when it is not this year ("31 Mar 2027").
+export const fdy = (iso: string | null) => (!iso ? "" : iso.slice(0, 4) === todayIso().slice(0, 4) ? fd(iso) : `${fd(iso)} ${iso.slice(0, 4)}`);
+// How far a project has got, as the team page shows it: "Closed", "Waiting to close" or "3 of 5 closed".
+export function projectState(p: { status: string; close_requested_at: string | null }, subs: { status: string; approval: string }[]) {
+  const live = subs.filter((s) => s.approval !== "rejected");
+  const done = live.filter((s) => s.status === "closed").length;
+  if (p.status === "closed") return { text: "Closed", tone: "" };
+  if (p.close_requested_at) return { text: "Waiting to close", tone: "wait" };
+  if (!live.length) return { text: "No subprojects", tone: "" };
+  return { text: `${done} of ${live.length} closed`, tone: live.length > 0 && done === live.length ? "okc" : "" };
+}
+// 2027-03-31 → 31-03-2027, the way the firm writes dates in its files (import only).
 export const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}` : "");
 export const inr = (n: number | null) => (n == null ? "" : `₹ ${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 

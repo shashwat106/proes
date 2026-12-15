@@ -81,8 +81,18 @@ Rules that come from these decisions are also in [INSTRUCTIONS.md](../../INSTRUC
 
 The colours come from a palette the user supplied (soft beige, linen, sage green and warm grey). The palette's own sage, `#97A68E`, is too light for white text, so the accent is a darker sage. The tokens are in [DESIGN.md](DESIGN.md).
 
+## 0015: admin screens use the member screens' template
+
+- The admin's screens (Projects, Groups, a group, To close, People & teams, Create project, Import) are built from the same parts as My work and the team page.
+- Views are underline tabs with count badges. Lists share one row style. A project's progress is words; status boxes are only for subproject statuses. Dates read "11 Jul", with the year when not this year.
+- Pop-up buttons: primary first, then Cancel, on the left.
+- People & teams: People and Teams tabs with search; Level edits in place; only the Access switch turns access off.
+- The close review asks for a note only after Send back.
+- Decided by us (Amogh and Claude) on 2026-12-15.
+
 ## Still open
 
 - **The firm's own branding.** The firm has not yet given us a logo, colours or typeface. This palette stands until they do.
+- **Partners and the admin menu.** Partners may open Projects, Groups and To close but have no menu links to them.
 - **Firm sign-off.** The firm has to confirm three things: the four statuses, team-wide visibility and editing (0011), and the palette.
 - **Shashwat's database changes.** Shashwat should check the new migration and run `npm run test:access` locally. It was written on a machine without Docker, so it has not been run.

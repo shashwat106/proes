@@ -3,39 +3,54 @@ import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { groupNo } from "@/lib/labels";
 import NewGroupButton from "@/components/NewGroupButton";
+import ProjectSearch from "@/components/ProjectSearch";
 
-type G = { id: string; code: number; name: string; category: string; projects: { status: string; close_requested_at: string | null }[] };
+type G = { id: string; code: number; name: string; category: string; projects: { status: string }[] };
 
-// Client groups: an automatic number, a name and a client category. Each row opens the group's projects.
-export default async function Groups() {
+// Client groups: number, name, category and project counts, in the same list style as Projects.
+// Search finds a group by name, number or category. Each name opens the group's projects.
+export default async function Groups({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireMe(["admin", "partner"]);
+  const sp = await searchParams;
   const db = await supabaseServer();
-  const { data } = await db.from("client_groups").select("id, code, name, category, projects(status, close_requested_at)").order("code");
-  const groups = (data ?? []) as unknown as G[];
+  const { data } = await db.from("client_groups").select("id, code, name, category, projects(status)").order("code");
+  const term = (sp.q ?? "").trim().toLowerCase();
+  const all = (data ?? []) as unknown as G[];
+  const groups = all.filter((g) => !term || `${g.name} ${groupNo(g.code)} ${g.category}`.toLowerCase().includes(term));
   return (
     <>
-      <div className="head" style={{ marginBottom: 20 }}><h1>Groups</h1><NewGroupButton /></div>
-      {groups.length === 0 ? <div className="card empty">No groups yet. Create one to start adding projects.</div> : (
-        <div className="card glist">
-          {groups.map((g) => {
-            const open = g.projects.filter((p) => p.status === "active").length;
-            const closed = g.projects.filter((p) => p.status === "closed").length;
-            return (
-              <Link key={g.id} href={`/groups/${g.id}`} className="grow">
-                <span className="gno">{groupNo(g.code)}</span>
-                <span className="gmain"><b>{g.name}</b><span className="sm">{g.category}</span></span>
-                <span className="gcount">
-                  {open + closed === 0 ? <span className="sm">No projects</span> : <>
-                    <span><b>{open}</b> active</span>
-                    {closed > 0 && <span className="sm">{closed} closed</span>}
-                  </>}
-                </span>
-                <svg className="gchev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-              </Link>
-            );
-          })}
+      <div className="head mb">
+        <h1>Groups</h1>
+        <div className="bar">
+          {all.length > 0 && <ProjectSearch label="Search groups" />}
+          <NewGroupButton />
         </div>
-      )}
+      </div>
+      <div className="card">
+        {all.length === 0 ? <div className="empty">No groups yet. Create one to start adding projects.</div>
+          : groups.length === 0 ? <div className="empty">No group matches &quot;{sp.q}&quot;.</div> : (
+            <div className="tblwrap">
+              <table className="tbl">
+                <thead><tr><th style={{ width: 84 }}>No.</th><th>Group</th><th className="hide">Client category</th><th className="r">Active</th><th className="r hide">Closed</th></tr></thead>
+                <tbody>
+                  {groups.map((g) => {
+                    const open = g.projects.filter((p) => p.status === "active").length;
+                    const closed = g.projects.filter((p) => p.status === "closed").length;
+                    return (
+                      <tr key={g.id}>
+                        <td className="num">{groupNo(g.code)}</td>
+                        <td><Link className="pl2" href={`/groups/${g.id}`}>{g.name}</Link></td>
+                        <td className="hide">{g.category}</td>
+                        <td className={`r ${open ? "" : "sm"}`}>{open}</td>
+                        <td className="r hide sm">{closed}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </div>
     </>
   );
 }

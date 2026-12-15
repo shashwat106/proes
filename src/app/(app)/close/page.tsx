@@ -18,7 +18,7 @@ export default async function ToClose() {
   }));
   return (
     <>
-      <h1 style={{ marginBottom: 20 }}>To close</h1>
+      <div className="head mb"><h1>To close</h1></div>
       <CloseReview list={list} />
     </>
   );

@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createProject } from "@/app/actions";
-import { FEE_BASIS, FEE_STATUS, dmy } from "@/lib/labels";
+import { FEE_BASIS, FEE_STATUS, fdy } from "@/lib/labels";
 import GroupDialog from "./GroupDialog";
 
 type Group = { id: string; code: number; name: string };
@@ -53,28 +53,28 @@ export default function ProjectForm({ groups, teams, canAddGroup, initialGroup =
           </select>
           {team && <div className="hint">Manager: {team.manager}</div>}
         </div>
-        <div><label htmlFor="pc">Close date</label><input id="pc" type="date" className="in" value={f.close} onChange={set("close")} />
+        <div><label htmlFor="pc">Close date</label><input id="pc" type="date" className="in datef" value={f.close} onChange={set("close")} />
           <div className="hint">The project is due by this date</div></div>
-        <div><label htmlFor="pr">Renewal date</label><input id="pr" type="date" className="in" value={f.renewal} min={f.close || undefined} onChange={set("renewal")} />
+        <div><label htmlFor="pr">Renewal date</label><input id="pr" type="date" className="in datef" value={f.renewal} min={f.close || undefined} onChange={set("renewal")} />
           <div className="hint">When the engagement comes up for renewal</div></div>
         <div className="sec">Fee</div>
         <div><label htmlFor="fb">Fee basis</label>
           <select id="fb" className="in" value={f.feeBasis} onChange={set("feeBasis")}><option value="">Pick one</option>{FEE_BASIS.map((v) => <option key={v}>{v}</option>)}</select></div>
         <div><label htmlFor="fs">Fee status</label>
           <select id="fs" className="in" value={f.feeStatus} onChange={set("feeStatus")}><option value="">Pick one</option>{FEE_STATUS.map((v) => <option key={v}>{v}</option>)}</select></div>
-        <div><label htmlFor="fe">Fee (INR)</label><input id="fe" className="in" inputMode="decimal" value={f.fee} onChange={set("fee")} placeholder="0" /></div>
+        <div><label htmlFor="fe">Fee (INR)</label><input id="fe" className="in r" inputMode="decimal" value={f.fee} onChange={set("fee")} placeholder="0" /></div>
         <div className="full">
           <div className="lab" style={{ marginBottom: 6 }}>Added automatically</div>
           <div className="auto">
             <span style={{ flex: 1 }}><b>Billing and archive</b>
-              <span className="sm" style={{ display: "block" }}>Due {f.close ? dmy(f.close) : "on the close date"} · the last step of every project</span></span>
+              <span className="sm" style={{ display: "block" }}>Due {f.close ? fdy(f.close) : "on the close date"} · the last step of every project</span></span>
             <span className="tag">Not started</span>
           </div>
         </div>
         {err && <p className="err full" role="alert">{err}</p>}
-        <div className="bar full" style={{ justifyContent: "flex-end" }}>
-          <button type="button" className="btn o" onClick={() => router.back()}>Cancel</button>
+        <div className="bar full">
           <button className="btn" disabled={busy}>Create project</button>
+          <button type="button" className="btn o" onClick={() => router.back()}>Cancel</button>
         </div>
       </form>
       {newGroup && (
