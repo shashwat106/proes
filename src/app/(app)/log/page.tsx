@@ -48,28 +48,25 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
           {teams!.map((t) => <Link key={t.id} href={`/log?team=${t.id}`} className={`segl ${team === t.id ? "on" : ""}`}>{t.name}</Link>)}
         </div>
       )}
-      <div className="card">
+      <div className="pcards">
         {groups.size === 0 && <div className="empty">Nothing yet.</div>}
         {[...groups].map(([k, es], i) => {
           const p = es[0].project;
           return (
             <details key={k || "none"} className="proj" open={i === 0}>
-              <summary className="row" style={i ? undefined : { borderTop: 0 }}>
+              <summary className="row pband">
                 <span className="chev" aria-hidden="true" />
-                <span className="pname">{p ? p.name : "Teams and people"}</span>
                 {p && <span className="code">{p.code}</span>}
-                {p?.client && <span className="cl">{p.client.name}</span>}
-                {many && !team && <span className="sm">{es[0].team?.name ?? "Firm-wide"}</span>}
-                <span className="sm">{es.length} {es.length === 1 ? "change" : "changes"} · last {when(es[0].at)}</span>
+                <span className="pname pn2"><span className="plink">{p ? p.name : "Teams and people"}</span>{p?.client && <span className="sm">{p.client.name}{many && !team ? ` · ${es[0].team?.name ?? "Firm-wide"}` : ""}</span>}</span>
+                <span className="sm">{es.length} {es.length === 1 ? "change" : "changes"}</span>
               </summary>
               <div className="inset scroll">
-                <table>
-                  <thead><tr><th style={{ width: 140 }}>When</th><th style={{ width: 150 }}>Who</th><th>What</th></tr></thead>
+                <table className="logt">
                   <tbody>
                     {es.map((e) => (
                       <tr key={e.id}>
-                        <td className="sm">{when(e.at)}</td>
-                        <td>{e.actor?.full_name ?? "System"}</td>
+                        <td className="w">{when(e.at)}</td>
+                        <td className="p">{e.actor?.full_name ?? "System"}</td>
                         <td>{e.summary}</td>
                       </tr>
                     ))}

@@ -30,7 +30,7 @@ export default function WorkBoard({
             {cards.map(({ sub: s, when, tone, note, from }) => (
               <button key={s.id} className="bcard" onClick={() => setOpen(s)}>
                 <span className="bname">{s.name}</span>
-                <span className="bclient">{s.project.client.name} · {s.code}</span>
+                <span className="bclient">{s.project.client.name} <span className="no">{s.code}</span></span>
                 {note && <span className="bk">{note}</span>}
                 <span className="bfoot">
                   <span className={`bwhen ${tone}`}>{when}</span>

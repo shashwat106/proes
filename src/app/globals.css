@@ -427,3 +427,72 @@ input.datef{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 /* The due date sits in a label (it opens the date picker), so undo the form-label style. */
 .dwrap{font-weight:400;font-size:15px;margin-bottom:0}
 .dwrap .red{font-weight:600}
+/* ================================================================ demo parity (measured against the round 8 demo, 1280 wide) */
+body{line-height:1.45}
+.wrap.wide{max-width:1240px;padding:14px 24px 72px}
+.pillnav{margin-bottom:28px;background:rgba(255,255,255,.9)}
+.pillnav .logo .mk{font-weight:700}
+.pillnav .navl{height:38px;font-size:15px}
+.pillnav .navl.on{color:#45553D}
+/* My work board */
+.bcol{padding:14px}
+.bcol.lead{background:#F1ECE4}
+.bcol h2{font-weight:600;margin:2px 4px 12px}
+.bcol h2 span{font-weight:400}
+.board .bcard{padding:12px 14px;gap:0;margin-bottom:8px}
+.board .bcol{gap:0}
+.bcard .bclient{font-size:14px;margin-top:0}
+.bcard .bclient .no{color:var(--blue);font-weight:500;font-size:14px}
+.bcard .bfoot{margin-top:8px;min-height:24px;font-size:14px}
+.bcard .bwhen{font-size:14px;font-weight:400}
+.bcard .bwhen.late{font-weight:600}
+.bcard .bwhen.today{font-weight:700}
+.bempty{font-size:14px;padding:6px 4px}
+/* badges */
+.tag{font-size:13px;padding:3px 10px;line-height:1.45}
+/* page heads and search */
+.head h1{font-size:28px;font-weight:600;line-height:1.15}
+.search{width:280px;border-color:var(--line)}
+.search input{font-size:15px}
+/* project list */
+.pn2 .sm{font-weight:400}
+.pband > .sm{font-size:14px}
+.listhd{padding:8px 14px 8px 18px}
+.listhd .selall{padding:0;font-size:14px;font-weight:400}
+.search.sm2{height:36px;width:220px}
+.fbtn{height:34px;font-size:14px}
+.btn.add2{height:36px;font-size:14px;border-radius:9px}
+.pcards .srow .no{font-size:15px}
+.pcards .srow .nm,.pcards .srow .duebtn{font-size:15px}
+.pcards .srow > span:nth-child(3) button{font-weight:500}
+.later .lnk{font-weight:500;text-decoration:underline;text-underline-offset:3px}
+/* the work window */
+.dlg .hd{padding:22px 22px 0}
+.dlg .hd h2{font-weight:600;line-height:1.25}
+.dlg .hd .sm{font-size:14px;display:flex;gap:10px}
+.dlg .bd{padding:16px 22px 22px}
+.dlg .x{width:40px;height:40px;margin:-8px -8px 0 0;font-size:24px}
+.chip2{font-size:13px;padding:3px 10px;line-height:1.45}
+.chip2 .dwrap{font-size:13px;padding:0 4px;margin:0 -4px}
+.dlg .pi{font-size:15px;font-weight:400}
+.dlg .pi select{width:100%;border-radius:7px}
+.lc{border-radius:9px}
+.lc p{margin:0}
+.dlg label[for]{font-size:13px;font-weight:400;color:var(--mut);margin-bottom:4px}
+.dlg .in{height:auto;min-height:42px;border-color:#958C82;border-radius:7px;padding:7px 10px}
+.dlg .btn{height:42px;border-radius:9px}
+.file svg{flex:none;color:var(--mut)}
+/* activity log */
+.logt td{font-size:14px;padding:9px 10px;border-bottom:1px solid var(--soft);vertical-align:top}
+.logt tr:last-child td{border-bottom:0}
+.logt td.w{width:130px;color:var(--mut);white-space:nowrap;padding-left:18px}
+.logt td.p{width:130px;font-weight:600}
+.pcards .srow:not(.hd){padding-top:6px;padding-bottom:6px}
+.pcards .srow .ecell{font-size:15px}
+.search.sm2 input{font-size:15px}
+.dlg .pi{display:flex;margin:0}
+.chip2 .due-pre{margin-right:4px}
+.chip2{display:inline-flex;align-items:center}
+.chip2 .dwrap{display:inline-block}
+.chip2 label.dwrap,.chip2 .dwrap > span{margin-bottom:0}
+.chip2 .dwrap{font-weight:400}

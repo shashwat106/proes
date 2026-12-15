@@ -96,7 +96,7 @@ from (values
 ) as v(p, seq, name, cat, due, d, r, st, ack, filed);
 
 insert into public.comments (subproject_id, author_id, body)
-select id, '11111111-0000-0000-0000-000000000003', 'Sent back: reverse ITC on hotel bills before filing'
+select id, '11111111-0000-0000-0000-000000000003', 'Reverse ITC on hotel bills before filing.'
 from public.subprojects where code = '20015-004';
 
 insert into public.activity_log (at, actor_id, action, summary, team_id, project_id, subproject_id)

@@ -113,6 +113,8 @@ export default function SubDialog({
   // Only the latest comment shows; hovering or focusing it shows the whole history (decision 0012).
   const notes = detail?.comments.filter((c) => !AUTO.includes(c.body)) ?? [];
   const note = notes[notes.length - 1];
+  // Work back in progress whose latest comment is the reviewer's was sent back: show it in the warning colour.
+  const sentBack = !!note && sub.status === "in_progress" && !!sub.reviewer && note.who === sub.reviewer.full_name;
   const w = whenDue(sub.due, sub.status);
   const nameOf = (id: string) => people.find((p) => p.id === id)?.full_name ?? (id === sub.doer?.id ? sub.doer?.full_name : sub.reviewer?.full_name) ?? "Not set";
 
@@ -122,11 +124,11 @@ export default function SubDialog({
         <div className="hd">
           <div>
             <h2 id="dlg-t">{sub.name}</h2>
-            <div className="sm">{sub.project.client.name} <span style={{ color: "var(--line)" }}>|</span> {sub.code}</div>
+            <div className="sm"><span>{sub.project.client.name}</span><span>{sub.code}</span></div>
             <div className="chips2">
               <Tag status={sub.status} />
               {canAssign
-                ? <span className="chip2"><DueCell key={sub.due} sub={sub} canChange /></span>
+                ? <span className="chip2"><span className="due-pre">Due</span><DueCell key={sub.due} sub={sub} canChange /></span>
                 : <span className={`chip2 ${w.tone === "late" ? "late" : w.tone === "today" ? "tdy" : ""}`}>Due {fd(sub.due)}</span>}
             </div>
           </div>
@@ -147,8 +149,9 @@ export default function SubDialog({
             </label>
           </div>
           {note && (
-            <div className="lc" tabIndex={notes.length > 1 ? 0 : undefined} aria-label={notes.length > 1 ? `Latest of ${notes.length} comments. Focus to see all.` : undefined}>
-              <strong>{firstName(note.who)}:</strong> {note.body}
+            <div className={`lc ${sentBack ? "bk" : ""}`} tabIndex={notes.length > 1 ? 0 : undefined} aria-label={notes.length > 1 ? `Latest of ${notes.length} comments. Focus to see all.` : undefined}>
+              <p><strong>{firstName(note.who)}</strong> <span className="sm">{fd(note.at.slice(0, 10))}</span></p>
+              <p>{note.body}</p>
               {notes.length > 1 && (
                 <>
                   <span className="hi" aria-hidden="true">
@@ -178,7 +181,7 @@ export default function SubDialog({
           {detail && detail.files.length > 0 && (
             <div className="stack" style={{ gap: 6 }}>
               {detail.files.map((f) => (
-                <div key={f.id} className="file">📎 {f.url ? <a className="nm" href={f.url} target="_blank" rel="noreferrer">{f.name}</a> : <span className="nm">{f.name}</span>}</div>
+                <div key={f.id} className="file"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 11.5-8.8 8.8a5.6 5.6 0 0 1-7.9-7.9l8.8-8.8a3.7 3.7 0 0 1 5.3 5.3l-8.9 8.8a1.9 1.9 0 0 1-2.6-2.6l8.1-8.2" /></svg>{f.url ? <a className="nm" href={f.url} target="_blank" rel="noreferrer">{f.name}</a> : <span className="nm">{f.name}</span>}</div>
               ))}
             </div>
           )}
@@ -197,7 +200,6 @@ export default function SubDialog({
             {reviewing && <button className="btn o" disabled={busy} onClick={() => run("send_back")}>Send back</button>}
             {closed && (isRev || boss) && <button className="btn o" disabled={busy} onClick={() => run("reopen")}>Reopen</button>}
             {!editable && !reviewing && <button className="btn o" disabled={busy} onClick={() => run("comment")}>Add comment</button>}
-            {primary && <span className="kbd">Tab to move · Enter to {primary === "submit" ? "submit" : "close"}</span>}
           </div>
         </div>
       </div>
