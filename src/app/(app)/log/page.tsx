@@ -36,14 +36,12 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(e);
   }
-  const firmwide = me.role === "partner" || me.role === "admin";
   const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
   const many = (teams?.length ?? 0) > 1;
 
   return (
     <>
-      <div className="head"><div><div className="lab">{firmwide ? "Acupro Consulting" : "Your teams"}</div><h1>Activity log</h1></div></div>
-      <div className="meta">Every change, project by project: who made it and when. Entries can&apos;t be edited or deleted.</div>
+      <h1 style={{ marginBottom: 20 }}>Activity log</h1>
       {many && (
         <div className="seg" style={{ marginBottom: 18 }}>
           <Link href="/log" className={`segl ${team ? "" : "on"}`}>All</Link>

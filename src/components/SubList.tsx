@@ -1,4 +1,5 @@
 "use client";
+import { fd } from "@/lib/labels";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
@@ -17,16 +18,19 @@ import AddRow from "./AddRow";
 // Anyone in the team may change any open subproject (decision 0011); the database checks it again.
 // Selecting: click a box; Shift-click selects a range; Ctrl/Cmd-click a row adds or removes it.
 export default function SubList({
-  subs, me, people, peopleByTeam, bossOf, empty = "Nothing here.", tools, viewOnly = false, addTo,
+  subs, me, people, peopleByTeam, bossOf, empty = "Nothing here.", tools, viewOnly = false, addTo, laterAfter,
 }: {
   subs: Sub[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; bossOf: string[] | "all";
   empty?: string; tools?: React.ReactNode; viewOnly?: boolean;
+  // Not-started work due after this date (ISO) waits behind "Show N more", so the list stays short.
+  laterAfter?: string;
   addTo?: { projectId: string; manager: string; people: Person[] };
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Sub | null>(null);
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
+  const [allLater, setAllLater] = useState(false);
   const [sel, setSel] = useState<string[]>([]);
   const anchor = useRef<string | null>(null);
   const [doer, setDoer] = useState("");
@@ -38,7 +42,10 @@ export default function SubList({
   const isBoss = (s: Sub) => bossOf === "all" || bossOf.includes(s.project.team_id);
   const canEdit = (s: Sub) => !viewOnly && s.status !== "closed";
   const term = q.trim().toLowerCase();
-  const shown = term ? subs.filter((s) => `${s.name} ${s.code} ${s.doer?.full_name ?? ""} ${s.reviewer?.full_name ?? ""}`.toLowerCase().includes(term)) : subs;
+  const found = term ? subs.filter((s) => `${s.name} ${s.code} ${s.doer?.full_name ?? ""} ${s.reviewer?.full_name ?? ""}`.toLowerCase().includes(term)) : subs;
+  const isLater = (s: Sub) => !!laterAfter && !term && s.status === "not_started" && s.due > laterAfter;
+  const hidden = allLater ? 0 : found.filter(isLater).length;
+  const shown = hidden ? found.filter((s) => !isLater(s)) : found;
   const picks = shown.filter(canEdit);
   const subcode = (code: string) => code.split("-").pop() ?? code;
 
@@ -139,6 +146,11 @@ export default function SubList({
             );
           })}
         </div>
+      )}
+      {(hidden > 0 || (allLater && found.some(isLater))) && (
+        <div className="later"><button className="lnk" onClick={() => setAllLater(!allLater)}>
+          {allLater ? "Show only the next 30 days" : `Show ${hidden} more due after ${fd(laterAfter!)}`}
+        </button></div>
       )}
       {msg && !sel.length && <div className="sm" role="status" style={{ padding: "10px 16px" }}>{msg}</div>}
       {sel.length > 0 && (

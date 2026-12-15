@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isoInDays } from "@/lib/labels";
 import { cookies } from "next/headers";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -113,19 +114,19 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                 {tp.map((p, i) => {
                   const ps = subs.filter((s) => s.project.id === p.id);
                   const done = ps.filter((s) => s.status === "closed").length;
+                  const open = ps.filter((s) => s.status === "not_started" || s.status === "in_progress").length;
                   const allClosed = ps.length > 0 && done === ps.length;
                   const boss = bossOf === "all" || bossOf.includes(p.team_id);
                   return (
                     <details key={p.id} className="proj" open={!!term || (n === 1 && i === 0)}>
                       <summary className="row pband" style={i ? undefined : { borderTop: 0 }}>
                         <span className="chev" aria-hidden="true" />
-                        <span className="pname"><Link href={`/projects/${p.id}`} className="plink">{p.name}</Link></span>
                         <span className="code">{p.code}</span>
-                        {n === 1 && <span className="cl">{p.client.name}</span>}
-                        <span className={`sm ${allClosed && !member ? "okc" : ""}`}>{p.close_requested_at ? "Waiting to close" : `${done} of ${ps.length} closed`}</span>
+                        <span className="pname pn2"><Link href={`/projects/${p.id}`} className="plink">{p.name}</Link><span className="sm">{p.client.name}</span></span>
+                        <span className={`sm ${allClosed && !member ? "okc" : ""}`}>{p.close_requested_at ? "Waiting to close" : allClosed ? "All closed" : `${open} open`}</span>
                       </summary>
                       <div className="inset">
-                          <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} viewOnly={me.role === "admin"} tools={filterMenu} empty={!ps.length ? "No subprojects yet." : mine ? "Nothing of yours here." : FILTERS[show].empty}
+                          <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} viewOnly={me.role === "admin"} laterAfter={show === "open" && !term ? isoInDays(30) : undefined} tools={filterMenu} empty={!ps.length ? "No subprojects yet." : mine ? "Nothing of yours here." : FILTERS[show].empty}
                             addTo={me.role !== "admin" && !p.close_requested_at ? { projectId: p.id, manager: team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
                           {!firmwide && p.close_note && !p.close_requested_at && <div className="closeln back2">Sent back by the admin: {p.close_note}</div>}
                           {allClosed && (boss || me.role === "admin") && <ProjectClose id={p.id} name={p.name} total={ps.length} waiting={!!p.close_requested_at} note={null} canSend={boss} />}

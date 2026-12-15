@@ -396,3 +396,21 @@ input.datef{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .vsw a{width:38px;height:34px;color:var(--mut);display:grid;place-items:center}.vsw a+a{border-left:1px solid var(--line)}.vsw a:hover{color:var(--ink)}
 .vsw a.on{background:var(--pick);color:var(--blue2)}
 .pband{background:var(--linen)}
+/* ---------------------------------------------------------------- matching the round 8 demo */
+.cnt{display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.cnt a{flex:1 1 160px;text-align:left;border-right:1px solid var(--line);background:#fff;padding:13px 16px;color:var(--mut);font-size:14px}
+.cnt a:last-child{border-right:0}
+.cnt a:hover{background:var(--soft);color:var(--mut)}
+.cnt a.on{background:#EEF1EA;color:var(--blue)}
+.cnt strong{display:block;font-size:28px;line-height:1.15;font-weight:600;color:var(--ink)}
+.cnt strong.late,.late{color:var(--red)}
+.today{font-weight:600}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 18px}
+.panel .tbl th:first-child,.panel .tbl td:first-child{padding-left:0}
+.panel .empty{padding:18px 0}
+.later{padding:10px 18px;border-top:1px solid var(--soft)}
+.pband .code{flex:none;width:auto;background:var(--blue);color:#fff;border-radius:6px;padding:2px 9px;font-size:14px}
+.pn2{display:flex;flex-direction:column;min-width:0}
+.pn2 .plink{font-weight:600}
+.bcard .bk{display:block;margin-top:6px;font-size:13px;color:var(--red);font-weight:400}
+.bfrom{font-size:13px;color:var(--mut)}

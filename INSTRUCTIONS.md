@@ -134,3 +134,12 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 - Below, **one people table**: Name, Email, Team, Level, Access (an on/off switch).
 - **Team is changed in the table itself**: click the Team cell and tick or untick teams. Each tick saves at once. A team the person manages stays ticked; change its manager from the team card.
 - No extra labels or help text on this page.
+
+## Matching the round 8 demo (Acupro demo artifact)
+- Partners land on **Overview**: a headline ("N statutory filings are late" and today's date), then five counts (Late filings, Filings due in 7 days, Submitted, Fees not final, Renewals in 60 days). Each count opens its own list. Partner nav: Overview, Teams, Activity log.
+- Members' nav says **Team**, a manager's says **My team**. Under the name the header shows the level and the team ("Team member, Team A").
+- My work cards: work the reviewer sent back shows their comment in red ("Arjun: …") until it is submitted again. On To review the card says "from <doer>". Dates within 12 days show the weekday ("Fri 18 Dec").
+- Not-started work due more than 30 days out stays hidden behind "Show N more due after <date>", on the My work board and in each project on the Team page. Search shows everything.
+- The Team page's project band shows the project number as a green pill, the name with the client under it, and "N open".
+- The Activity log has just its title, no subtitle.
+- The demo's made-up data and its "Signed in as" switcher are demo-only. Never add them to the app.

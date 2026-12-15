@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
-import { daysBetween, fd, todayIso, weekEndIso } from "@/lib/labels";
+import { daysBetween, fd, isoInDays, todayIso, weekEndIso } from "@/lib/labels";
 import WorkBoard, { type Card, type Column } from "@/components/WorkBoard";
 import SubList from "@/components/SubList";
 import ProjectSearch from "@/components/ProjectSearch";
@@ -30,15 +30,41 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
   const review = all.filter((s) => s.reviewer?.id === me.id && s.status === "submitted");
   const people = await assignablePeople();
 
+  // Work the reviewer sent back shows their comment on the card, until it is submitted again.
+  const wip = todo.filter((s) => s.status === "in_progress").map((s) => s.id);
+  const backNote = new Map<string, string>();
+  if (wip.length) {
+    const [{ data: acts }, { data: cms }] = await Promise.all([
+      db.from("activity_log").select("subproject_id, action").in("subproject_id", wip)
+        .in("action", ["subproject.send_back", "subproject.submit", "subproject.reopen"]).order("at", { ascending: false }),
+      db.from("comments").select("subproject_id, body, author:profiles!comments_author_id_fkey(full_name)").in("subproject_id", wip).order("created_at", { ascending: false }),
+    ]);
+    const lastAct = new Map<string, string>();
+    for (const a of acts ?? []) if (a.subproject_id && !lastAct.has(a.subproject_id)) lastAct.set(a.subproject_id, a.action);
+    for (const c of (cms ?? []) as unknown as { subproject_id: string; body: string; author: { full_name: string } | null }[]) {
+      if (lastAct.get(c.subproject_id) === "subproject.send_back" && !backNote.has(c.subproject_id)) {
+        backNote.set(c.subproject_id, `${(c.author?.full_name ?? "").split(" ")[0]}: ${c.body}`);
+      }
+    }
+  }
+
   // Board by week: late and today sit at the top of This week.
   const today = todayIso();
   const end1 = weekEndIso(0), end2 = weekEndIso(1);
+  const later = isoInDays(30);
+  const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const card = (s: Sub): Card => {
     const d = daysBetween(today, s.due);
-    if (d < 0 && s.status !== "submitted") return { sub: s, when: `${-d} ${d === -1 ? "day" : "days"} late`, tone: "late" };
-    if (d === 0) return { sub: s, when: "Today", tone: "today" };
-    if (d === 1) return { sub: s, when: "Tomorrow", tone: "" };
-    return { sub: s, when: fd(s.due), tone: "" };
+    const extra = {
+      note: backNote.get(s.id),
+      from: tab === "review" ? `from ${(s.doer?.full_name ?? "").split(" ")[0]}` : undefined,
+      far: s.status === "not_started" && s.due > later,
+    };
+    const open = s.status !== "submitted";
+    if (open && d < 0) return { sub: s, when: `${-d} ${d === -1 ? "day" : "days"} late`, tone: "late", ...extra };
+    if (open && d === 0) return { sub: s, when: "Today", tone: "today", ...extra };
+    if (open && d > 0 && d <= 12) return { sub: s, when: `${WD[new Date(s.due + "T00:00:00Z").getUTCDay()]} ${fd(s.due)}`, tone: "", ...extra };
+    return { sub: s, when: fd(s.due), tone: "", ...extra };
   };
   const shown = tab === "do" ? todo : review;
   // By project: the tab picks my role; the filter picks statuses (To do: open work, To review: submitted, unless filtered).
@@ -110,7 +136,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
           </div>
         </div>
       </div>
-      {board && <WorkBoard columns={columns} me={me.id} people={people} peopleByTeam={byTeam} />}
+      {board && <WorkBoard laterAfter={fd(later)} columns={columns} me={me.id} people={people} peopleByTeam={byTeam} />}
       {!board && (
         <div className="card">
           {groups.length === 0 && <div className="empty">{term ? `Nothing matches "${sp.q}".` : "Nothing here."}</div>}
