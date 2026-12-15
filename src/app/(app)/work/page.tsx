@@ -11,15 +11,14 @@ import RequestSub from "@/components/RequestSub";
 export default async function Work({ searchParams }: { searchParams: Promise<{ tab?: string; by?: string }> }) {
   const me = await requireMe(["partner", "manager", "member"]);
   const sp = await searchParams;
-  const tab = sp.tab ?? "do";
+  const tab = sp.tab === "review" ? "review" : "do";
   const byProject = sp.by === "project";
   const db = await supabaseServer();
   const { data } = await db.from("subprojects").select(SUB_SELECT)
     .or(`doer_id.eq.${me.id},reviewer_id.eq.${me.id}`).eq("approval", "approved").order("due");
   const all = (data ?? []) as unknown as Sub[];
-  const todo = all.filter((s) => s.doer.id === me.id && ["not_started", "in_progress", "sent_back"].includes(s.status));
+  const todo = all.filter((s) => s.doer.id === me.id && ["not_started", "in_progress"].includes(s.status));
   const review = all.filter((s) => s.reviewer.id === me.id && s.status === "submitted");
-  const done = all.filter((s) => (s.doer.id === me.id && s.status === "submitted") || ["closed", "not_applicable"].includes(s.status));
   const people = await assignablePeople();
 
   // Board by week: late and today sit at the top of This week.
@@ -32,20 +31,20 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     if (d === 1) return { sub: s, when: "Tomorrow", tone: "" };
     return { sub: s, when: fd(s.due), tone: "" };
   };
-  const shown = tab === "do" ? todo : tab === "review" ? review : done;
+  const shown = tab === "do" ? todo : review;
   // By project: one card per project, in project-code order, so a whole engagement can be handled together.
   const byProj = new Map<string, Sub[]>();
   for (const s of [...shown].sort((a, b) => a.code.localeCompare(b.code))) {
     const k = `${s.project.code} · ${s.project.name} · ${s.project.client.name}`;
     byProj.set(k, [...(byProj.get(k) ?? []), s]);
   }
-  const board = !byProject && tab !== "done";
+  const board = !byProject;
   const columns: Column[] = [
     { title: "This week", cards: shown.filter((s) => s.due <= end1).map(card), lead: true },
     { title: "Next week", cards: shown.filter((s) => s.due > end1 && s.due <= end2).map(card) },
     { title: "Later", cards: shown.filter((s) => s.due > end2).map(card) },
   ];
-  const groups: [string, Sub[]][] = byProject ? [...byProj.entries()] : [["Submitted & closed", done]];
+  const groups: [string, Sub[]][] = [...byProj.entries()];
 
   const { data: teamProjects } = me.role === "member"
     ? await db.from("projects").select("id, code, name, team_id").eq("status", "active").order("code")
@@ -66,7 +65,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
       </div>
       <div className="bar" style={{ justifyContent: "space-between", margin: "18px 0 22px", flexWrap: "wrap", gap: 10 }}>
       <div className="seg" role="tablist">
-        {[["do", `To do ${todo.length}`], ["review", `To review ${review.length}`], ["done", "Submitted & closed"]].map(([k, l]) => (
+        {[["do", `To do ${todo.length}`], ["review", `To review ${review.length}`]].map(([k, l]) => (
           <Link key={k} href={`/work?tab=${k}${byProject ? "&by=project" : ""}`} role="tab" aria-selected={tab === k} className={`segl ${tab === k ? "on" : ""}`}>{l}</Link>
         ))}
       </div>

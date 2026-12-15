@@ -75,7 +75,7 @@ from (values
   ('20015', 1, 'MIS pack, May', 'non_statutory', '-5', 6, 3, 'closed', null, null),
   ('20015', 2, 'Reconcile vendor ledger differences', 'meeting', '4', 6, 3, 'not_started', null, null),
   ('20015', 3, 'GSTR-1, May', 'statutory', '-3', 6, 3, 'submitted', 'AA270627031455P', '10-06-2027'),
-  ('20015', 4, 'GSTR-3B, May', 'statutory', '6', 6, 3, 'sent_back', null, null),
+  ('20015', 4, 'GSTR-3B, May', 'statutory', '6', 6, 3, 'in_progress', null, null),
   ('20015', 5, 'GSTR-1, June', 'statutory', '27', 7, 6, 'not_started', null, null),
   ('20015', 6, 'ITC reconciliation, Q1', 'non_statutory', '31', 7, 3, 'not_started', null, null),
   ('20015', 7, 'TDS return 26Q, Q4', 'statutory', '-5', 6, 7, 'in_progress', null, null),

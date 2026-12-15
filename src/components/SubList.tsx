@@ -19,7 +19,7 @@ export default function SubList({
   const router = useRouter();
   const [open, setOpen] = useState<Sub | null>(null);
   const show = (s: Sub) => setOpen(s);
-  const canChange = (s: Sub) => !["closed", "not_applicable"].includes(s.status) && (isBoss(s) || s.doer.id === me || s.reviewer.id === me);
+  const canChange = (s: Sub) => s.status !== "closed" && (isBoss(s) || s.doer.id === me || s.reviewer.id === me);
   const [sel, setSel] = useState<string[]>([]);
   const [doer, setDoer] = useState("");
   const [rev, setRev] = useState("");
@@ -29,7 +29,7 @@ export default function SubList({
   // In My work every row is the viewer's own (doer or reviewer), so they may change who works on it.
   // Closed work can't be reassigned, so it is never offered.
   const mine = (s: Sub) => s.doer.id === me || s.reviewer.id === me;
-  const pickable = (s: Sub) => !["closed", "not_applicable"].includes(s.status) && (mode === "work" || isBoss(s) || mine(s));
+  const pickable = (s: Sub) => s.status !== "closed" && (mode === "work" || isBoss(s) || mine(s));
   const picks = subs.filter(pickable);
   const selectable = picks.length > 0;
 
@@ -84,7 +84,7 @@ export default function SubList({
                 <span style={{ color: "var(--ink)", fontWeight: 500 }}>{firstName(s.reviewer.full_name)}</span>
               </span>
             )}
-            {mode === "team" && <span style={{ width: 110 }}><Tag status={s.status} /></span>}
+            {mode === "team" && <span style={{ width: 140 }}><Tag status={s.status} /></span>}
           </div>
         );
       })}

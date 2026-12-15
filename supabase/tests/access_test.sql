@@ -116,7 +116,7 @@ select pg_temp.expect(exists (select 1 from public.subprojects where code like '
 select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%') >= 8, 'manager sees all of his team''s work');
 select pg_temp.expect(not exists (select 1 from public.activity_log where team_id not in ('22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000d')),
   'manager sees only his team''s log');
-select pg_temp.expect(exists (select 1 from public.activity_log where summary like 'Submitted 20015-007%'), 'manager sees the member''s submission in the log');
+select pg_temp.expect(exists (select 1 from public.activity_log where summary like 'Sent for review 20015-007%'), 'manager sees the member''s submission in the log');
 select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-001'), auth.uid(), null)$$,
   'manager cannot reassign another team''s work');
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'not_applicable', null, null, 'x')$$,
@@ -133,8 +133,13 @@ select pg_temp.expect((select doer_id from public.subprojects where code = '2001
   'nothing changed after the refused bulk change');
 select public.act_on_subproject(pg_temp.sid('20015-006'), 'not_applicable', null, null, 'Not needed this quarter');
 select pg_temp.expect((select date_filed from public.subprojects where code = '20015-006') = 'NA', 'not applicable sets date filed to NA');
+select pg_temp.expect((select status from public.subprojects where code = '20015-006') = 'closed', 'not applicable closes the work (four statuses only)');
 select public.act_on_subproject(pg_temp.sid('20015-006'), 'reopen');
 select pg_temp.expect((select date_filed from public.subprojects where code = '20015-006') is null, 'reopening clears the NA date');
+select public.act_on_subproject(pg_temp.sid('20015-003'), 'send_back', null, null, 'Fix the ITC figure');
+select pg_temp.expect((select status from public.subprojects where code = '20015-003') = 'in_progress', 'sending back returns the work to work in progress');
+select pg_temp.expect(not exists (select 1 from public.subprojects where status not in ('not_started', 'in_progress', 'submitted', 'closed')),
+  'only the four statuses are in use');
 
 -- ------------------------------------------------------------ partner: Vikram
 select pg_temp.as_user('vikram@acupro.in');

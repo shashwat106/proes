@@ -12,7 +12,7 @@ type Project = { id: string; code: number; name: string; status: string; team_id
 
 // Team projects. Partners and admins can pick any teams (up to 3 side by side);
 // a manager sees the teams they lead. The database only returns what each level may see.
-const DONE = ["closed", "not_applicable"];
+const DONE = ["closed"];
 
 export default async function Teams({ searchParams }: { searchParams: Promise<{ t?: string; show?: string }> }) {
   const me = await requireMe(["partner", "admin", "manager", "member"]);
@@ -87,7 +87,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                 {tp.length === 0 && <div className="empty">No open projects.</div>}
                 {tp.map((p, i) => {
                   const ps = subs.filter((s) => s.project.id === p.id);
-                  const open = ps.filter((s) => !["closed", "not_applicable"].includes(s.status)).length;
+                  const open = ps.filter((s) => s.status !== "closed").length;
                   return (
                     <details key={p.id} className="proj" open={n === 1 && i === 0}>
                       <summary className="row" style={i ? undefined : { borderTop: 0 }}>

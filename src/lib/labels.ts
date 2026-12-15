@@ -1,13 +1,12 @@
-export type Status = "not_started" | "in_progress" | "submitted" | "sent_back" | "closed" | "not_applicable";
+// Four statuses only. Sending back returns work to in progress; not applicable closes it with date filed NA.
+export type Status = "not_started" | "in_progress" | "submitted" | "closed";
 export type Category = "statutory" | "non_statutory" | "meeting";
 
 export const TAG: Record<Status, [string, string]> = {
-  not_started: ["To do", ""],
-  in_progress: ["In progress", "p"],
-  submitted: ["Submitted", "s"],
-  sent_back: ["Sent back", "b"],
-  closed: ["Closed", "d"],
-  not_applicable: ["N/A", "n"],
+  not_started: ["Not started", ""],
+  in_progress: ["Work in progress", "p"],
+  submitted: ["Sent for review", "s"],
+  closed: ["Reviewed and closed", "d"],
 };
 
 export const CATEGORY: Record<Category, string> = {
@@ -29,7 +28,7 @@ export const isoInDays = (n: number) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 export const isLate = (s: { due: string; status: Status }) =>
-  !["closed", "not_applicable", "submitted"].includes(s.status) && s.due < todayIso();
+  !["closed", "submitted"].includes(s.status) && s.due < todayIso();
 
 export const firstName = (n: string) => n.split(" ")[0];
 

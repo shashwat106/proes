@@ -31,9 +31,9 @@ export default function SubDialog({
   const [detail, setDetail] = useState<Detail | null>(null);
   const isDoer = sub.doer.id === me;
   const isRev = sub.reviewer.id === me;
-  const editable = isDoer && ["not_started", "in_progress", "sent_back"].includes(sub.status);
+  const editable = isDoer && ["not_started", "in_progress"].includes(sub.status);
   const reviewing = isRev && sub.status === "submitted";
-  const closed = ["closed", "not_applicable"].includes(sub.status);
+  const closed = sub.status === "closed";
   const canAssign = !closed && (isDoer || isRev || boss);
   // Date filed starts as today for the doer; it can be changed or cleared.
   const [filed, setFiled] = useState(sub.date_filed ?? (editable ? todayDisp() : ""));
@@ -167,14 +167,14 @@ export default function SubDialog({
           </div>
           {err && <p className="err" role="alert">{err}</p>}
           <div className="bar" style={{ gap: 18 }}>
-            {editable && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("submit")}>Submit</button>}
+            {editable && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("submit")}>Send for review</button>}
             {isDoer && sub.status === "not_started" && <button className="btn o" disabled={busy} onClick={() => run("start")}>Start work</button>}
             {(editable || (boss && !closed)) && <button className="btn q" disabled={busy} onClick={() => run("not_applicable")}>Not applicable</button>}
-            {reviewing && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("approve")}>Approve</button>}
+            {reviewing && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("approve")}>Reviewed, close</button>}
             {reviewing && <button className="btn o" disabled={busy} onClick={() => run("send_back")}>Send back</button>}
             {closed && (isRev || boss) && <button className="btn o" disabled={busy} onClick={() => run("reopen")}>Reopen</button>}
             {!editable && !reviewing && <button className="btn o" disabled={busy} onClick={() => run("comment")}>Add comment</button>}
-            {primary && <span className="kbd">Tab to move · Enter to {primary}</span>}
+            {primary && <span className="kbd">Tab to move · Enter to {primary === "submit" ? "send for review" : "close"}</span>}
           </div>
         </div>
       </div>
