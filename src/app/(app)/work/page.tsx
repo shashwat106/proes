@@ -5,7 +5,6 @@ import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
 import { daysBetween, fd, todayIso, weekEndIso } from "@/lib/labels";
 import WorkBoard, { type Card, type Column } from "@/components/WorkBoard";
 import SubList from "@/components/SubList";
-import RequestSub from "@/components/RequestSub";
 
 // My work: only the subprojects where I am the doer or the reviewer, for every level.
 export default async function Work({ searchParams }: { searchParams: Promise<{ tab?: string; by?: string }> }) {
@@ -46,22 +45,16 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
   ];
   const groups: [string, Sub[]][] = [...byProj.entries()];
 
-  const { data: teamProjects } = me.role === "member"
-    ? await db.from("projects").select("id, code, name, team_id").eq("status", "active").order("code")
-    : { data: [] };
 
   // Team members may only pick people from the project's own team.
   const byTeam = me.role === "member"
-    ? await teamPeople([...new Set([...all.map((s) => s.project.team_id), ...(teamProjects ?? []).map((p) => p.team_id)])])
+    ? await teamPeople([...new Set(all.map((s) => s.project.team_id))])
     : undefined;
 
   return (
     <>
       <div className="head">
         <div><div className="lab">{me.full_name}</div><h1>My work</h1></div>
-        {me.role === "member" && (teamProjects?.length ?? 0) > 0 && (
-          <RequestSub me={me.id} projects={teamProjects ?? []} people={people} peopleByTeam={byTeam} />
-        )}
       </div>
       <div className="bar" style={{ justifyContent: "space-between", margin: "18px 0 22px", flexWrap: "wrap", gap: 10 }}>
       <div className="seg" role="tablist">
