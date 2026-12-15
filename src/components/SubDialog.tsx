@@ -1,4 +1,5 @@
 "use client";
+import { forThisHost } from "@/lib/supabase/host";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
@@ -187,7 +188,7 @@ export default function SubDialog({
           {detail && detail.files.length > 0 && (
             <div className="stack" style={{ gap: 6 }}>
               {detail.files.map((f) => (
-                <div key={f.id} className="file"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 11.5-8.8 8.8a5.6 5.6 0 0 1-7.9-7.9l8.8-8.8a3.7 3.7 0 0 1 5.3 5.3l-8.9 8.8a1.9 1.9 0 0 1-2.6-2.6l8.1-8.2" /></svg>{f.url ? <a className="nm" href={f.url} target="_blank" rel="noreferrer">{f.name}</a> : <span className="nm">{f.name}</span>}</div>
+                <div key={f.id} className="file"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 11.5-8.8 8.8a5.6 5.6 0 0 1-7.9-7.9l8.8-8.8a3.7 3.7 0 0 1 5.3 5.3l-8.9 8.8a1.9 1.9 0 0 1-2.6-2.6l8.1-8.2" /></svg>{f.url ? <a className="nm" href={forThisHost(f.url)} target="_blank" rel="noreferrer">{f.name}</a> : <span className="nm">{f.name}</span>}</div>
               ))}
             </div>
           )}

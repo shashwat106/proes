@@ -179,3 +179,8 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - Every write goes through a database function that checks the caller's level and team; tables are read-only to signed-in users and closed to everyone else. Keep it that way: never grant insert, update or delete on a table.
 - `npm run test:access` also tries to sign up over the real Auth API; it must stay refused.
 - **Fees are not secret from the team.** A member or manager can read the fee of their own team's projects through the database (screens show fees only to admin and partners). The owner chose to leave this as it is (15-12-2026).
+
+## Opening the app from another device (same Wi-Fi)
+- The dev server listens on the network (`next dev --hostname 0.0.0.0`). Other devices use `http://<this laptop's Wi-Fi address>:3000`; `127.0.0.1` only works on the laptop itself.
+- In the browser, the local database address follows whatever address the visitor typed (`src/lib/supabase/host.ts`), and the sign-in cookie keeps one fixed name, so it works from either address. `next.config.ts` allows the laptop's current network addresses on each start.
+- Use the test logins from other devices; Google sign-in only returns to 127.0.0.1. Attaching and opening proof files from another device needs port 54321 open in Windows Firewall.

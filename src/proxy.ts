@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authCookieName } from "@/lib/supabase/host";
 
 // Refreshes the sign-in session on every request and sends signed-out visitors to /login.
 // This is only a convenience: the real access checks are in the database.
@@ -9,6 +10,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: { name: authCookieName },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (list) => {
