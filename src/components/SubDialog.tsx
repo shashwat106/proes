@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
-import { fd, isLate } from "@/lib/labels";
 import { actOnSubproject, reassignSubproject, recordAttachment, subprojectDetail } from "@/app/actions";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import DueCell from "./DueCell";
 
 type Detail = Awaited<ReturnType<typeof subprojectDetail>>;
 const AUTO = ["Started", "Submitted for review", "Approved", "Reopened"];
@@ -23,8 +23,8 @@ const tidyDate = (t: string) => {
 };
 
 export default function SubDialog({
-  sub, me, boss, people, onChangeDue, onClose,
-}: { sub: Sub; me: string; boss: boolean; people: Person[]; onChangeDue?: () => void; onClose: () => void }) {
+  sub, me, boss, people, onClose,
+}: { sub: Sub; me: string; boss: boolean; people: Person[]; onClose: () => void }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [err, setErr] = useState("");
@@ -102,7 +102,6 @@ export default function SubDialog({
     if (e.key === "Enter" && primary && t.tagName === "INPUT" && t.type !== "file") { e.preventDefault(); run(primary); }
   };
   const note = detail?.comments.filter((c) => !AUTO.includes(c.body)).pop();
-  const late = isLate(sub);
 
   return (
     <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -112,8 +111,7 @@ export default function SubDialog({
             <h2 id="dlg-t">{sub.name}</h2>
             <div className="sm">
               <span style={{ color: "var(--blue)" }}>{sub.code}</span> ·{" "}
-              <span className={late ? "red" : ""}>{late ? "Overdue, " : "Due "}{fd(sub.due)}</span>
-              {canAssign && onChangeDue && <> · <button className="lnk" onClick={onChangeDue}>Change date</button></>}
+              <DueCell key={sub.due} sub={sub} canChange={canAssign} long />
             </div>
             <div className="who2">
               Doer {sub.doer.full_name} · Reviewer {sub.reviewer.full_name}
