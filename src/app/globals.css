@@ -414,3 +414,16 @@ input.datef{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .pn2 .plink{font-weight:600}
 .bcard .bk{display:block;margin-top:6px;font-size:13px;color:var(--red);font-weight:400}
 .bfrom{font-size:13px;color:var(--mut)}
+/* Project lists like the demo: each project its own card, the subproject list full width under its band. */
+.pcards>.proj,.pcards>.empty{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.pcards>.proj>summary.row{border-top:0;padding:13px 18px;min-height:62px}
+.pcards>.proj>summary.row:hover{background:#E7E0D4}
+.pcards .inset,.compact .pcards .inset{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
+.pcards .srow{padding:9px 18px}
+.pcards .srow.hd{font-size:13px}
+.pcards .tag{font-size:13px}
+.pn2 .plink{font-size:17px;line-height:1.25}
+.pn2 .sm{font-size:14px}
+/* The due date sits in a label (it opens the date picker), so undo the form-label style. */
+.dwrap{font-weight:400;font-size:15px;margin-bottom:0}
+.dwrap .red{font-weight:600}

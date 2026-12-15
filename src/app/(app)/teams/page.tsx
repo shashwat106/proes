@@ -109,7 +109,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
           return (
             <section key={tid} className={n > 1 ? "compact" : ""}>
               {n > 1 && <div className="colhd"><h2>{team.name}</h2><span className="sm">{team.manager.full_name}</span></div>}
-              <div className="card">
+              <div className="pcards">
                 {tp.length === 0 && <div className="empty">{term ? `No projects match "${sp.q}".` : "No open projects."}</div>}
                 {tp.map((p, i) => {
                   const ps = subs.filter((s) => s.project.id === p.id);

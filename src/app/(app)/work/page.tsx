@@ -138,7 +138,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
       </div>
       {board && <WorkBoard laterAfter={fd(later)} columns={columns} me={me.id} people={people} peopleByTeam={byTeam} />}
       {!board && (
-        <div className="card">
+        <div className="pcards">
           {groups.length === 0 && <div className="empty">{term ? `Nothing matches "${sp.q}".` : "Nothing here."}</div>}
           {groups.map(([pid, list], i) => {
             const p = list[0].project;
