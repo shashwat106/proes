@@ -11,15 +11,16 @@ import DueCell from "./DueCell";
 // Rows of subprojects. `bossOf` says which teams the viewer manages (or "all" for partners),
 // which decides whether the bulk doer/reviewer change is offered. The database checks it again.
 export default function SubList({
-  subs, me, people, peopleByTeam, bossOf, mode = "team", empty = "Nothing here.", hideClient = false, tools,
+  subs, me, people, peopleByTeam, bossOf, mode = "team", empty = "Nothing here.", hideClient = false, tools, viewOnly = false,
 }: {
   subs: Sub[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; bossOf: string[] | "all";
-  mode?: "team" | "work"; empty?: string; hideClient?: boolean; tools?: React.ReactNode;
+  mode?: "team" | "work"; empty?: string; hideClient?: boolean; tools?: React.ReactNode; viewOnly?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Sub | null>(null);
   const show = (s: Sub) => setOpen(s);
-  const canChange = (s: Sub) => s.status !== "closed" && (isBoss(s) || s.doer.id === me || s.reviewer.id === me);
+  const unassigned = (s: Sub) => !s.doer || !s.reviewer;
+  const canChange = (s: Sub) => !viewOnly && s.status !== "closed" && (isBoss(s) || mine(s) || unassigned(s));
   const [sel, setSel] = useState<string[]>([]);
   const [doer, setDoer] = useState("");
   const [rev, setRev] = useState("");
@@ -28,8 +29,8 @@ export default function SubList({
   const isBoss = (s: Sub) => bossOf === "all" || bossOf.includes(s.project.team_id);
   // In My work every row is the viewer's own (doer or reviewer), so they may change who works on it.
   // Closed work can't be reassigned, so it is never offered.
-  const mine = (s: Sub) => s.doer.id === me || s.reviewer.id === me;
-  const pickable = (s: Sub) => s.status !== "closed" && (mode === "work" || isBoss(s) || mine(s));
+  const mine = (s: Sub) => s.doer?.id === me || s.reviewer?.id === me;
+  const pickable = (s: Sub) => !viewOnly && s.status !== "closed" && (mode === "work" || isBoss(s) || mine(s) || unassigned(s));
   const picks = subs.filter(pickable);
   const selectable = picks.length > 0;
 
@@ -80,15 +81,15 @@ export default function SubList({
               <button className="lnkrow" onClick={() => show(s)}>{s.name}</button>
               <span className="sm" style={{ display: "block" }}>
                 {mode === "work" && !hideClient ? `${s.project.client.name} · ` : ""}<span style={{ color: mode === "work" ? "var(--blue)" : undefined }}>{s.code}</span>
-                {mode === "work" && <> · {firstName(s.doer.full_name)} → {firstName(s.reviewer.full_name)}</>}
+                {mode === "work" && <> · {s.doer ? firstName(s.doer.full_name) : "Not set"} → {s.reviewer ? firstName(s.reviewer.full_name) : "Not set"}</>}
               </span>
             </span>
             {mode === "team" && <DueCell key={s.due} sub={s} canChange={canChange(s)} width={132} />}
             {mode === "team" && (
-              <span className="pair" title={`Doer ${s.doer.full_name} · Reviewer ${s.reviewer.full_name}`}>
-                <span style={{ color: "var(--ink)", fontWeight: 500 }}>{firstName(s.doer.full_name)}</span>
+              <span className="pair" title={`Doer ${s.doer?.full_name ?? "not set"} · Reviewer ${s.reviewer?.full_name ?? "not set"}`}>
+                <span style={s.doer ? { color: "var(--ink)", fontWeight: 500 } : { color: "var(--mut)" }}>{s.doer ? firstName(s.doer.full_name) : "Not set"}</span>
                 <span className="arr" aria-label="reviewed by">→</span>
-                <span style={{ color: "var(--ink)", fontWeight: 500 }}>{firstName(s.reviewer.full_name)}</span>
+                <span style={s.reviewer ? { color: "var(--ink)", fontWeight: 500 } : { color: "var(--mut)" }}>{s.reviewer ? firstName(s.reviewer.full_name) : "Not set"}</span>
               </span>
             )}
             {mode === "team" && <span style={{ width: 140 }}><Tag status={s.status} /></span>}
@@ -106,7 +107,7 @@ export default function SubList({
           {msg && <span className="sm">{msg}</span>}
         </div>
       )}
-      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} people={peopleFor([open.project.team_id])} onClose={() => setOpen(null)} />}
+      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} viewOnly={viewOnly} people={peopleFor([open.project.team_id])} onClose={() => setOpen(null)} />}
     </>
   );
 }

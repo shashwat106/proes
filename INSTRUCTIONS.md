@@ -22,10 +22,10 @@ A subproject has exactly these four statuses. No others.
 - Work is organised as team → project → subproject.
 - There are four levels:
   - **Partner** sees all teams.
-  - **Admin** handles people, teams and settings only, with no client work.
+  - **Admin** handles people, teams, client groups and projects (create, import, close). The admin does no client work: subprojects are view only.
   - **Manager** runs their team.
   - **Member** sees only their own work.
-- There are **no approvals anywhere**. Projects and subprojects are live as soon as they are added.
+- There are **no approvals anywhere**, except closing a project (see below). Projects and subprojects are live as soon as they are added.
 - Manager and member screens look mostly the same.
 
 ## Look and feel
@@ -79,25 +79,32 @@ A subproject has exactly these four statuses. No others.
 - `ALLOW_TEST_LOGINS` must never be set in production.
 - Before finishing a change, run `npx tsc --noEmit`, `npx eslint src` and `npm run test:access`.
 
-## Projects and closing (designed, not built yet)
+## Projects and closing
 
-Design: the "Acupro admin: projects" canvas. These change two rules above once built: the admin now creates and closes projects, and closing a project is the one approval step.
+Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To close (with a count), Teams, Activity log, People & teams.
 
-- **The admin creates projects.** The form asks for: project name, group name, team, close date, renewal date, fee basis, fee status and fee. The project code is given automatically.
+- **The admin creates projects** (partners can too; a manager for their own teams). The form asks for: project name, group name, team, close date, renewal date, fee basis, fee status and fee. The project code is given automatically.
 - **No payment schedule** in the form.
 - **Close date** is the project's due date. **Renewal date** is when the engagement comes up for renewal. They replace start and end dates.
 - **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
 - **Where it shows:** clicking a project name on My teams opens the project page (details plus subprojects). When **all** subprojects are reviewed and closed, a line appears at the bottom of that project on My teams, and on the project page, with **Send to admin to close**. Before that, nothing extra shows.
-- **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then the team can **send the project to the admin to close**. The admin reviews it, then either **closes the project** or **sends it back** with a note (the project becomes active again and Billing and archive goes back to Work in progress).
+- **Billing and archive and imported subprojects start with no doer or reviewer** ("Not set"). Anyone in the team can pick them up and set doer and reviewer.
+- **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then the team's manager (or a partner) can **send the project to the admin to close**. Members see only their own subprojects, so the line is not shown to them. The admin reviews it, then either **closes the project** or **sends it back** with a note (the project becomes active again and Billing and archive goes back to Work in progress).
 
-## Importing subprojects from Excel (designed, not built yet)
+## Importing subprojects from Excel
 
 - **The admin can import subprojects from an Excel file** (.xlsx or .csv, one row per subproject). A template is downloadable.
 - Columns: project code, subproject name, due date (DD-MM-YYYY).
 - **The team is set once, when the project is created.** Every subproject in that project, imported or added, goes to that team automatically. A row with an unknown project code is shown in red and skipped; the rest import as Not started.
 - No separate assignment screen: the team sets doer and reviewer with the existing **Select all** bulk change.
 
-## Client groups (designed, not built yet)
+## Client groups
 
-- **The admin creates client groups** from a simple pop-up: the **group number is given automatically** (G-001, G-002, …), then the **group name** and the **client category** (for example Individual, HUF, Partnership firm, LLP, Private or Public limited company, Trust or society).
+- **The admin creates client groups** from a simple pop-up: the **group number is given automatically** (G-001, G-002, …; it is not shown before saving, since the number is only fixed then), then the **group name** and the **client category** (for example Individual, HUF, Partnership firm, LLP, Private or Public limited company, Trust or society).
 - The Create project form has a **+ New group** link under Group name.
+
+## People & teams (admin)
+
+- **Teams on top**, as cards: each shows the team name, its manager and every member. Click a card to edit it.
+- Below, **one people table**: Name, Email, Team, Level, Access (an on/off switch).
+- No extra labels or help text on this page.

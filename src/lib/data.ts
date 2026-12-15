@@ -12,13 +12,15 @@ export type Sub = {
   approval: "pending" | "approved" | "rejected";
   ack_no: string | null;
   date_filed: string | null;
-  doer: Person;
-  reviewer: Person;
+  // Empty until someone in the team picks (Billing and archive, Excel imports).
+  doer: Person | null;
+  reviewer: Person | null;
+  is_billing: boolean;
   project: { id: string; code: number; name: string; team_id: string; client: { name: string } };
 };
 
 export const SUB_SELECT =
-  "id, code, name, category, due, status, approval, ack_no, date_filed," +
+  "id, code, name, category, due, status, approval, ack_no, date_filed, is_billing," +
   " doer:profiles!subprojects_doer_id_fkey(id, full_name)," +
   " reviewer:profiles!subprojects_reviewer_id_fkey(id, full_name)," +
   " project:projects!inner(id, code, name, team_id, client:client_groups(name))";

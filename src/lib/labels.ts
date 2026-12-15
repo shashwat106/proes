@@ -40,3 +40,15 @@ export const weekEndIso = (weeks = 0) => {
   d.setDate(d.getDate() + ((7 - d.getDay()) % 7) + 7 * weeks);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
+
+// Group numbers are stored from 5000 up and shown as G-001, G-002, ...
+export const groupNo = (code: number) => `G-${String(code - 4999).padStart(3, "0")}`;
+// 2027-03-31 → 31-03-2027, the way the firm writes dates.
+export const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}` : "");
+export const inr = (n: number | null) => (n == null ? "" : `₹ ${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
+
+export const CLIENT_CATEGORIES = [
+  "Individual", "HUF", "Partnership firm", "LLP", "Private limited company", "Public limited company", "Trust or society",
+];
+export const FEE_BASIS = ["Per month", "Per quarter", "Fixed", "Per deliverable", "Time-based"];
+export const FEE_STATUS = ["Final", "Not yet decided", "Likely to change"];

@@ -3,5 +3,5 @@ import { requireMe } from "@/lib/session";
 
 export default async function Home() {
   const me = await requireMe();
-  redirect(me.role === "admin" ? "/teams" : "/work");
+  redirect(me.role === "admin" ? "/projects" : "/work");
 }

@@ -12,8 +12,7 @@ export default async function Admin() {
   ]);
   return (
     <>
-      <div className="head"><div><div className="lab">Admin</div><h1>People &amp; teams</h1></div></div>
-      <div className="meta">Give each person a level, switch off people who leave, and set up teams. Every change goes to the activity log.</div>
+      <h1 style={{ marginBottom: 24 }}>People &amp; teams</h1>
       <PeopleAdmin me={me.id} people={people ?? []} teams={teams ?? []} members={members ?? []} />
     </>
   );

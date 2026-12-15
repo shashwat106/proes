@@ -67,7 +67,7 @@ select pg_temp.blocked($$insert into public.activity_log (action, summary) value
 select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20015-003'), 'approve')$$,
   'member cannot approve her own submission');
 select pg_temp.blocked($$select public.set_user_level(auth.uid(), 'partner', true)$$, 'member cannot promote herself');
-select pg_temp.blocked($$select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a')$$,
+select pg_temp.blocked($$select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, null)$$,
   'member cannot create projects');
 -- allowed
 select public.act_on_subproject((select id from public.subprojects where code = '20015-007'), 'submit', 'AA1', '14-06-2027', 'Filed late, interest paid');
@@ -121,7 +121,7 @@ select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-00
   'manager cannot reassign another team''s work');
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'not_applicable', null, null, 'x')$$,
   'manager cannot close another team''s work');
-select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a');
+select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, null);
 select pg_temp.expect((select status from public.projects where name = 'Test project') = 'active', 'manager''s new project is active at once (no approvals)');
 select public.reassign_subproject(pg_temp.sid('20015-006'), null, (select id from public.profiles where email = 'sana@acupro.in'));
 select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-006') = (select id from public.profiles where email = 'sana@acupro.in'),
@@ -152,10 +152,66 @@ select pg_temp.as_user('neha@acupro.in');
 select pg_temp.expect((select count(*) from public.activity_log) > 0, 'admin reads the whole log');
 select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20019-002'), 'start')$$,
   'admin does no client work');
-select pg_temp.blocked($$select public.create_project('x', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a')$$,
-  'admin cannot create projects');
 select public.set_user_level((select id from public.profiles where email = 'tara@acupro.in'), 'member', false);
 select pg_temp.blocked($$update public.activity_log set summary = 'edited'$$, 'nobody can edit the log');
+
+-- ------------------------------------------------------------ admin: groups, projects, import, closing
+select pg_temp.as_user('neha@acupro.in');
+select public.create_group('Test Group One', 'LLP');
+select pg_temp.expect(exists (select 1 from public.client_groups where name = 'Test Group One' and category = 'LLP' and code > 0),
+  'admin creates a client group with a number and a category');
+select pg_temp.blocked($$select public.create_group('test group one', 'LLP')$$, 'group names are unique');
+select public.create_project('Close test', (select id from public.client_groups where name = 'Test Group One'),
+  '22222222-0000-0000-0000-00000000000a', '2027-03-31', '2027-04-01', 'Fixed', 'Final', 100000);
+select pg_temp.expect(exists (select 1 from public.subprojects s join public.projects p on p.id = s.project_id
+  where p.name = 'Close test' and s.is_billing and s.name = 'Billing and archive' and s.due = '2027-03-31' and s.doer_id is null),
+  'a new project starts with Billing and archive, due on the close date');
+select pg_temp.blocked($$select public.create_project('Bad dates', (select id from public.client_groups limit 1),
+  '22222222-0000-0000-0000-00000000000a', '2027-03-31', '2027-01-01', null, null, null)$$, 'renewal date cannot be before the close date');
+select public.import_subprojects(jsonb_build_array(jsonb_build_object(
+  'code', (select code from public.projects where name = 'Close test'), 'name', 'Imported one', 'due', '2027-01-10')));
+select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Imported one' and doer_id is null and reviewer_id is null),
+  'admin imports subprojects; they start with no doer or reviewer');
+select pg_temp.blocked($$select public.import_subprojects('[{"code": 99999, "name": "x", "due": "2027-01-01"}]')$$,
+  'import with an unknown project code is refused');
+
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Imported one'), 'team member sees her team''s unassigned work');
+select public.reassign_subproject((select id from public.subprojects where name = 'Imported one'),
+  auth.uid(), (select id from public.profiles where email = 'arjun@acupro.in'));
+select pg_temp.expect((select doer_id from public.subprojects where name = 'Imported one') = auth.uid(),
+  'team member sets doer and reviewer on unassigned work');
+select pg_temp.blocked($$select public.import_subprojects('[]')$$, 'member cannot import');
+select pg_temp.blocked($$select public.create_group('Member group', 'LLP')$$, 'member cannot create a group');
+select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
+  'member cannot send a project to close');
+
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
+  'project cannot go for closure while a subproject is open');
+reset role;
+update public.subprojects set status = 'closed' where project_id = (select id from public.projects where name = 'Close test');
+select pg_temp.as_user('arjun@acupro.in');
+select public.request_close((select id from public.projects where name = 'Close test'));
+select pg_temp.expect((select close_requested_at is not null from public.projects where name = 'Close test'),
+  'manager sends the project to the admin once every subproject is closed');
+select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), true, null)$$,
+  'manager cannot close a project');
+
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), false, '')$$,
+  'sending back needs a note');
+select public.decide_close((select id from public.projects where name = 'Close test'), false, 'Invoice copy missing');
+select pg_temp.expect((select close_requested_at is null and close_note = 'Invoice copy missing' from public.projects where name = 'Close test')
+  and (select s.status from public.subprojects s join public.projects p on p.id = s.project_id where p.name = 'Close test' and s.is_billing) = 'in_progress',
+  'admin sends back: project active again, Billing and archive back to work in progress');
+reset role;
+update public.subprojects set status = 'closed' where project_id = (select id from public.projects where name = 'Close test');
+select pg_temp.as_user('arjun@acupro.in');
+select public.request_close((select id from public.projects where name = 'Close test'));
+select pg_temp.as_user('neha@acupro.in');
+select public.decide_close((select id from public.projects where name = 'Close test'), true, null);
+select pg_temp.expect((select status from public.projects where name = 'Close test') = 'closed', 'admin closes the project');
 
 -- ------------------------------------------------------------ switched-off account
 select pg_temp.as_user('tara@acupro.in');

@@ -16,8 +16,8 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
   const { data } = await db.from("subprojects").select(SUB_SELECT)
     .or(`doer_id.eq.${me.id},reviewer_id.eq.${me.id}`).eq("approval", "approved").order("due");
   const all = (data ?? []) as unknown as Sub[];
-  const todo = all.filter((s) => s.doer.id === me.id && ["not_started", "in_progress"].includes(s.status));
-  const review = all.filter((s) => s.reviewer.id === me.id && s.status === "submitted");
+  const todo = all.filter((s) => s.doer?.id === me.id && ["not_started", "in_progress"].includes(s.status));
+  const review = all.filter((s) => s.reviewer?.id === me.id && s.status === "submitted");
   const people = await assignablePeople();
 
   // Board by week: late and today sit at the top of This week.

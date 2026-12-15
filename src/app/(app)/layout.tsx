@@ -10,10 +10,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const db = await supabaseServer();
   const { data: settings } = await db.from("app_settings").select("idle_logout_minutes").single();
 
-  const items: [string, string][] = [];
-  if (me.role !== "admin") items.push(["/work", "My work"]);
-  // Members and managers see the same screens; the database limits a member to their own work.
-  items.push(["/teams", me.role === "manager" || me.role === "member" ? "My teams" : "Teams"]);
+  const items: [string, string, number?][] = [];
+  if (me.role === "admin") {
+    // The admin opens projects, keeps client groups and closes finished projects.
+    const { count } = await db.from("projects").select("id", { count: "exact", head: true })
+      .eq("status", "active").not("close_requested_at", "is", null);
+    items.push(["/projects", "Projects"], ["/groups", "Groups"], ["/close", "To close", count ?? 0], ["/teams", "Teams"]);
+  } else {
+    items.push(["/work", "My work"]);
+    // Members and managers see the same screens; the database limits a member to their own work.
+    items.push(["/teams", me.role === "manager" || me.role === "member" ? "My teams" : "Teams"]);
+  }
   items.push(["/log", "Activity log"]);
   if (me.role === "admin") items.push(["/admin", "People & teams"]);
 

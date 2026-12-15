@@ -42,9 +42,51 @@ export async function createSubproject(project: string, name: string, category: 
   return rpc("create_subproject", { _project: project, _name: name, _category: category, _due: due, _doer: doer, _reviewer: reviewer });
 }
 
-export async function createProject(name: string, clientGroup: string, team: string) {
-  if (!name.trim()) return { ok: false, error: "Add a project name." } as Result;
-  return rpc("create_project", { _name: name, _client_group: clientGroup, _team: team });
+export type NewProjectInput = {
+  name: string; group: string; team: string; close: string; renewal: string;
+  feeBasis: string; feeStatus: string; fee: string;
+};
+
+// Admin, partner or the team's manager. The project starts with "Billing and archive" (added by the database).
+export async function createProject(f: NewProjectInput): Promise<Result & { id?: string }> {
+  if (!f.name.trim()) return { ok: false, error: "Add a project name." };
+  if (!f.close) return { ok: false, error: "Add a close date." };
+  const fee = f.fee.replace(/[^0-9.]/g, "");
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("create_project", {
+    _name: f.name, _client_group: f.group, _team: f.team, _close: f.close, _renewal: f.renewal || null,
+    _fee_basis: f.feeBasis || null, _fee_status: f.feeStatus || null, _fee: fee ? Number(fee) : null,
+  });
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  return { ok: true, id: (data as { id: string }).id };
+}
+
+export async function createGroup(name: string, category: string): Promise<Result & { id?: string }> {
+  if (!name.trim()) return { ok: false, error: "Give the group a name." };
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("create_group", { _name: name, _category: category });
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  return { ok: true, id: (data as { id: string }).id };
+}
+
+export async function importSubprojects(rows: { code: number; name: string; due: string }[]): Promise<Result & { added?: number }> {
+  if (!rows.length) return { ok: false, error: "There are no rows to import." };
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("import_subprojects", { _rows: rows });
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  return { ok: true, added: data as number };
+}
+
+export async function requestClose(project: string) {
+  return rpc("request_close", { _project: project });
+}
+
+export async function decideClose(project: string, close: boolean, note: string) {
+  if (!close && !note.trim()) return { ok: false, error: "Add a note to say what needs fixing." } as Result;
+  return rpc("decide_close", { _project: project, _close: close, _note: note });
 }
 
 export async function setUserLevel(id: string, role: Role | null, active: boolean) {

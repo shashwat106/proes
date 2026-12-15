@@ -23,25 +23,26 @@ const tidyDate = (t: string) => {
 };
 
 export default function SubDialog({
-  sub, me, boss, people, onClose,
-}: { sub: Sub; me: string; boss: boolean; people: Person[]; onClose: () => void }) {
+  sub, me, boss, people, onClose, viewOnly = false,
+}: { sub: Sub; me: string; boss: boolean; people: Person[]; onClose: () => void; viewOnly?: boolean }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [err, setErr] = useState("");
   const [detail, setDetail] = useState<Detail | null>(null);
-  const isDoer = sub.doer.id === me;
-  const isRev = sub.reviewer.id === me;
+  const isDoer = sub.doer?.id === me;
+  const isRev = sub.reviewer?.id === me;
   const editable = isDoer && ["not_started", "in_progress"].includes(sub.status);
   const reviewing = isRev && sub.status === "submitted";
   const closed = sub.status === "closed";
-  const canAssign = !closed && (isDoer || isRev || boss);
+  // Work nobody has been given yet can be picked up by anyone who can see it (their team).
+  const canAssign = !viewOnly && !closed && (isDoer || isRev || boss || !sub.doer || !sub.reviewer);
   // Date filed starts as today for the doer; it can be changed or cleared.
   const [filed, setFiled] = useState(sub.date_filed ?? (editable ? todayDisp() : ""));
   const [ack, setAck] = useState(sub.ack_no ?? "");
   const [cm, setCm] = useState("");
   const [assign, setAssign] = useState(false);
-  const [doer, setDoer] = useState(sub.doer.id);
-  const [rev, setRev] = useState(sub.reviewer.id);
+  const [doer, setDoer] = useState(sub.doer?.id ?? "");
+  const [rev, setRev] = useState(sub.reviewer?.id ?? "");
   const pick = useRef<HTMLInputElement>(null);
   const fileIn = useRef<HTMLInputElement>(null);
   const primaryBtn = useRef<HTMLButtonElement>(null);
@@ -70,7 +71,7 @@ export default function SubDialog({
   const saveAssign = () =>
     start(async () => {
       setErr("");
-      const r = await reassignSubproject(sub.id, doer, rev);
+      const r = await reassignSubproject(sub.id, doer || null, rev || null);
       if (!r.ok) return setErr(r.error);
       router.refresh();
       onClose();
@@ -119,7 +120,7 @@ export default function SubDialog({
               <DueCell key={sub.due} sub={sub} canChange={canAssign} long />
             </div>
             <div className="who2">
-              Doer {sub.doer.full_name} · Reviewer {sub.reviewer.full_name}
+              Doer {sub.doer?.full_name ?? "not set"} · Reviewer {sub.reviewer?.full_name ?? "not set"}
               {canAssign && !assign && <> · <button className="lnk" onClick={() => setAssign(true)}>Change</button></>}
             </div>
           </div>
@@ -129,9 +130,9 @@ export default function SubDialog({
           {assign && (
             <div className="grid" style={{ gap: 12 }}>
               <div><label htmlFor="sd">Doer</label>
-                <select id="sd" className="in" value={doer} onChange={(e) => setDoer(e.target.value)}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
+                <select id="sd" className="in" value={doer} onChange={(e) => setDoer(e.target.value)}>{!doer && <option value="">Pick someone</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
               <div><label htmlFor="sr">Reviewer</label>
-                <select id="sr" className="in" value={rev} onChange={(e) => setRev(e.target.value)}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
+                <select id="sr" className="in" value={rev} onChange={(e) => setRev(e.target.value)}>{!rev && <option value="">Pick someone</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
               <div className="bar"><button className="btn s" disabled={busy} onClick={saveAssign}>Save</button><button className="btn q s" onClick={() => setAssign(false)}>Cancel</button></div>
             </div>
           )}

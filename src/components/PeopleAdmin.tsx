@@ -32,33 +32,44 @@ export default function PeopleAdmin({ me, people, teams, members }: { me: string
   const leads = people.filter((p) => p.active && (p.role === "manager" || p.role === "partner"));
   const workers = people.filter((p) => p.active && p.role && p.role !== "admin");
 
+  const name = (id: string) => people.find((p) => p.id === id)?.full_name ?? "";
+  const initials = (n: string) => n.split(" ").map((w) => w[0]).slice(0, 2).join("");
+  // Which teams each person is in, as manager or member.
+  const teamsOf = (id: string) => teams.filter((t) => t.manager_id === id || members.some((m) => m.team_id === t.id && m.user_id === id)).map((t) => t.name);
+  const openTeam = (t: T) => setEdit({ id: t.id, name: t.name, manager: t.manager_id, members: members.filter((m) => m.team_id === t.id).map((m) => m.user_id) });
+
   return (
-    <div className="stack">
+    <div className="stack" style={{ gap: 28 }}>
       {msg && <div className="toast" role="status"><span>{msg}</span><button className="lnk" onClick={() => setMsg("")}>Close</button></div>}
-      <section className="stack" style={{ gap: 8 }}>
-        <div className="colhd"><h2>Teams</h2><button className="btn s" onClick={() => setEdit({ id: null, name: "", manager: leads[0]?.id ?? "", members: [] })}>+ Team</button></div>
-        <div className="card">
-          {teams.map((t, i) => {
-            const ms = members.filter((m) => m.team_id === t.id).map((m) => people.find((p) => p.id === m.user_id)?.full_name).filter(Boolean);
+      <section>
+        <div className="colhd" style={{ marginBottom: 12 }}><h2>Teams</h2><button className="btn s" onClick={() => setEdit({ id: null, name: "", manager: leads[0]?.id ?? "", members: [] })}>+ Team</button></div>
+        <div className="tgrid">
+          {teams.map((t) => {
+            const ms = members.filter((m) => m.team_id === t.id).map((m) => name(m.user_id)).filter(Boolean);
             return (
-              <div className="sub" key={t.id} style={i ? undefined : { borderTop: 0 }}>
-                <span style={{ flex: "1 1 240px" }}><strong>{t.name}</strong><span className="sm" style={{ display: "block" }}>Manager {people.find((p) => p.id === t.manager_id)?.full_name} · {ms.join(", ") || "no members"}</span></span>
-                <button className="btn o s" onClick={() => setEdit({ id: t.id, name: t.name, manager: t.manager_id, members: members.filter((m) => m.team_id === t.id).map((m) => m.user_id) })}>Edit</button>
-              </div>
+              <button key={t.id} className="tcard" onClick={() => openTeam(t)} aria-label={`Edit ${t.name}`}>
+                <span className="tname">{t.name}<span className="sm">{ms.length + 1} people</span></span>
+                <span className="tlist">
+                  <span className="tp"><span className="av s" aria-hidden="true">{initials(name(t.manager_id))}</span>{name(t.manager_id)}<span className="tmgr">Manager</span></span>
+                  {ms.map((n) => <span className="tp" key={n}><span className="av s" aria-hidden="true">{initials(n!)}</span>{n}</span>)}
+                  {ms.length === 0 && <span className="sm">No members yet</span>}
+                </span>
+              </button>
             );
           })}
         </div>
       </section>
-      <section className="stack" style={{ gap: 8 }}>
-        <h2>People</h2>
-        <div className="card scroll">
-          <table>
-            <thead><tr><th>Name</th><th>Email</th><th style={{ width: 190 }}>Level</th><th style={{ width: 110 }}>Access</th></tr></thead>
+      <section>
+        <h2 style={{ marginBottom: 12 }}>People</h2>
+        <div className="card tblwrap">
+          <table className="tbl">
+            <thead><tr><th>Name</th><th>Email</th><th>Team</th><th style={{ width: 180 }}>Level</th><th style={{ width: 90 }}>Access</th></tr></thead>
             <tbody>
               {people.map((p) => (
-                <tr key={p.id}>
-                  <td><strong>{p.full_name}</strong></td>
+                <tr key={p.id} style={p.active ? undefined : { color: "var(--mut)" }}>
+                  <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{p.full_name}</td>
                   <td className="sm">{p.email}</td>
+                  <td>{teamsOf(p.id).join(", ") || <span className="sm">None</span>}</td>
                   <td>
                     <select className="in" style={{ height: 36, fontSize: 14 }} aria-label={`Level for ${p.full_name}`} value={p.role ?? ""} disabled={busy || p.id === me}
                       onChange={(e) => level(p, e.target.value, p.active)}>
@@ -67,17 +78,14 @@ export default function PeopleAdmin({ me, people, teams, members }: { me: string
                     </select>
                   </td>
                   <td>
-                    <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 500, margin: 0 }}>
-                      <input type="checkbox" className="ck" checked={p.active} disabled={busy || p.id === me} onChange={(e) => level(p, p.role ?? "", e.target.checked)} />
-                      {p.active ? "On" : "Off"}
-                    </label>
+                    <button role="switch" aria-checked={p.active} aria-label={`Access for ${p.full_name}`} className={`sw ${p.active ? "on" : ""}`}
+                      disabled={busy || p.id === me} onClick={() => level(p, p.role ?? "", !p.active)}><span /></button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="sm">New people appear here after their first Google sign-in, with no access until you give them a level.</p>
       </section>
       {edit && (
         <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) setEdit(null); }}>
