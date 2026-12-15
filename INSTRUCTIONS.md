@@ -170,7 +170,9 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - Anything that can be changed in a table shows a small chevron (Team, Level); open pickers look alike.
 - With two or more teams side by side, each subproject is a two-line row: number, name, status on top; due date and doer → reviewer under it.
 - A date in the next 12 days carries its weekday ("Sun 20 Dec") on every screen, whatever its status.
-- In pop-ups, every second button has an outline (Cancel, Add comment, Not applicable).
+- In pop-ups, Cancel and Add comment have an outline; **Not applicable stays quiet** (plain text), as in the demo.
+- **Subproject pop-up, as in the demo:** a late chip reads "4 days late, due 11 Jun" in red; doer and reviewer pickers are light with a thin arrow (person and person-with-tick icons).
+- **Where the cursor starts:** the doer lands in **Ack. no.**, the reviewer on the main button, anyone else in the comment box.
 
 ## Security
 - **New accounts come from Google only.** The database refuses any account the Auth service creates by password or email link (`20261215000700_google_only_signup.sql`). Seed and test accounts are made directly in the database and still sign in with demo123 locally.

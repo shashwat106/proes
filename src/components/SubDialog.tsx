@@ -18,10 +18,10 @@ const toIso = (d: string) => {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
 };
 const Person = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
 );
 const Check = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></svg>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M2 21a8 8 0 0 1 13.5-5.8" /><path d="m16 19 2 2 4-4" /></svg>
 );
 
 export default function SubDialog({
@@ -48,10 +48,14 @@ export default function SubDialog({
   const primaryBtn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
+  // Where the cursor starts, fixed when the pop-up opens: the doer → Ack. no.;
+  // the reviewer → the main button; anyone else → the comment box.
+  const [startAt] = useState(() => editable ? "#ack" : reviewing ? null : "input[aria-label='Comment']");
   useEffect(() => {
     subprojectDetail(sub.id).then(setDetail);
-    box.current?.querySelector<HTMLInputElement>("input.in:not([disabled])")?.focus();
-  }, [sub.id]);
+    if (startAt) box.current?.querySelector<HTMLInputElement>(startAt)?.focus();
+    else primaryBtn.current?.focus();
+  }, [sub.id, startAt]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -127,9 +131,11 @@ export default function SubDialog({
             <div className="sm"><span>{sub.project.client.name}</span><span>{sub.code}</span></div>
             <div className="chips2">
               <Tag status={sub.status} />
-              {canAssign
-                ? <span className="chip2"><span className="due-pre">Due</span><DueCell key={sub.due} sub={sub} canChange /></span>
-                : <span className={`chip2 ${w.tone === "late" ? "late" : w.tone === "today" ? "tdy" : ""}`}>Due {fd(sub.due)}</span>}
+              <span className={`chip2 ${w.tone === "late" ? "late" : w.tone === "today" ? "tdy" : ""}`}>
+                {w.tone !== "late" && "Due "}
+                {canAssign ? <DueCell key={sub.due} sub={sub} canChange /> : w.tone === "today" ? "today" : w.text}
+                {w.tone === "late" && `, due ${fd(sub.due)}`}
+              </span>
             </div>
           </div>
           <button className="x" aria-label="Close" onClick={onClose}>×</button>

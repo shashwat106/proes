@@ -584,3 +584,14 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 /* Subproject window: doer and reviewer pickers match the other fields; every second button has the same outline. */
 .dlg .pi select{height:42px;border-color:#958C82;border-radius:7px;font-size:15px;padding:0 10px}
 .dlg .btn.q{background:#fff;border:1px solid #D3CBBF;color:var(--ink);padding:0 16px}
+/* Subproject pop-up, as in the demo: light pickers with a thin chevron, a quiet "Not applicable",
+   and the late chip in red throughout. (Replaces the heavier picker and outlined button set earlier.) */
+.dlg .pi select{height:38px;border:1px solid var(--line);border-radius:7px;font-size:14px;padding:0 26px 0 8px;
+  -webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236B655F' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center;color:var(--ink);cursor:pointer}
+.dlg .pi select:hover{border-color:#958C82}
+.dlg .pi select:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+.dlg .btn.q{background:none;border-color:transparent;color:var(--mut);font-weight:500;padding:0 10px}
+.dlg .btn.q:hover{background:var(--soft);color:var(--ink)}
+.chip2.late .dwrap,.chip2.late .red,.chip2.tdy .dwrap{color:inherit;font-weight:600}
+.chip2.late .dwrap,.chip2.tdy .dwrap{padding:0;margin:0}
+.chip2 > span:has(> .dwrap){display:inline}
