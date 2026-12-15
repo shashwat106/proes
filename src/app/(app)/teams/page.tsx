@@ -8,7 +8,6 @@ import SubList from "@/components/SubList";
 import AddRow from "@/components/AddRow";
 import NewProject from "@/components/NewProject";
 import ProjectSearch from "@/components/ProjectSearch";
-import { isLate, weekEndIso } from "@/lib/labels";
 
 type Project = { id: string; code: number; name: string; status: string; team_id: string; client: { name: string } };
 
@@ -87,18 +86,6 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
     </details>
   );
   const visible = (s: Sub) => !statuses || statuses.includes(s.status);
-  // What needs attention across the teams on screen.
-  const openSubs = subs.filter((s) => s.status === "not_started" || s.status === "in_progress");
-  const late = openSubs.filter(isLate).length;
-  const weekEnd = weekEndIso(0);
-  const thisWeek = openSubs.filter((s) => !isLate(s) && s.due <= weekEnd).length;
-  const toReview = subs.filter((s) => s.status === "submitted" && (s.reviewer.id === me.id || bossOf === "all" || (bossOf.includes(s.project.team_id)))).length;
-  const stats: [number, string, string][] = [
-    [openSubs.length, "open", ""],
-    [late, "overdue", late ? "bad" : ""],
-    [thisWeek, "due this week", ""],
-    [toReview, "to review", toReview ? "hi" : ""],
-  ];
 
   return (
     <>
@@ -110,15 +97,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
           {canCreate && <NewProject teams={teams.filter((t) => shown.includes(t.id)).map(({ id, name }) => ({ id, name }))} groups={groups ?? []} />}
         </div>
       </div>
-      {me.role === "admin" ? (
-        <div className="meta">View only. Admins manage people and teams, not client work.</div>
-      ) : (
-        <ul className="stats" aria-label="Summary">
-          {stats.map(([v, l, tone]) => (
-            <li key={l} className={tone}><b>{v}</b> {l}</li>
-          ))}
-        </ul>
-      )}
+      {me.role === "admin" ? <div className="meta">View only. Admins manage people and teams, not client work.</div> : <div style={{ height: 20 }} />}
       <div className={`cols n${n}`}>
         {shown.map((tid) => {
           const team = teams.find((t) => t.id === tid)!;
