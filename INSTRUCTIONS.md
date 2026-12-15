@@ -107,4 +107,5 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 
 - **Teams on top**, as cards: each shows the team name, its manager and every member. Click a card to edit it.
 - Below, **one people table**: Name, Email, Team, Level, Access (an on/off switch).
+- **Team is changed in the table itself**: click the Team cell and tick or untick teams. Each tick saves at once. A team the person manages stays ticked; change its manager from the team card.
 - No extra labels or help text on this page.

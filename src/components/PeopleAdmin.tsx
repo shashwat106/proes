@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveTeam, setUserLevel } from "@/app/actions";
 import type { Role } from "@/lib/session";
+import TeamCell from "./TeamCell";
 
 type P = { id: string; email: string; full_name: string; role: Role | null; active: boolean };
 type T = { id: string; name: string; manager_id: string };
@@ -69,7 +70,9 @@ export default function PeopleAdmin({ me, people, teams, members }: { me: string
                 <tr key={p.id} style={p.active ? undefined : { color: "var(--mut)" }}>
                   <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{p.full_name}</td>
                   <td className="sm">{p.email}</td>
-                  <td>{teamsOf(p.id).join(", ") || <span className="sm">None</span>}</td>
+                  <td>{p.active && p.role && p.role !== "admin"
+                    ? <TeamCell person={p} teams={teams} members={members} onMsg={setMsg} />
+                    : <span className="sm">{teamsOf(p.id).join(", ") || "None"}</span>}</td>
                   <td>
                     <select className="in" style={{ height: 36, fontSize: 14 }} aria-label={`Level for ${p.full_name}`} value={p.role ?? ""} disabled={busy || p.id === me}
                       onChange={(e) => level(p, e.target.value, p.active)}>
