@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Acupro Practice demo</title>
+<meta name="claude:search" content="A clickable demo of a practice management tool for an accounting firm. Sign in with a demo manager, employee or practice leader account to create projects, add subprojects, work through activities, review them and approve projects. Beige background, white cards and blue buttons, like a simple work tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root,:root[data-theme]{color-scheme:light;--bg:#F6F6F4;--ink:#16181D;--mut:#5B606B;--line:#E4E5E8;--soft:#EEEFF2;--blue:#3346D3;--blue2:#2233A8;--red:#B42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue);text-decoration:none}a:hover{color:var(--blue2)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:20px 20px 64px}
+.top{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding-bottom:28px;font-size:14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;margin-right:10px}
+.mark{width:26px;height:26px;border-radius:7px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 16px;flex:1}
+.top nav button{border:0;background:none;padding:6px 0;cursor:pointer;color:var(--mut);font-weight:500}
+.top nav button.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px var(--blue)}
+.who{color:var(--mut)}
+.lnk{border:0;background:none;padding:0;cursor:pointer;color:var(--blue);font-weight:600;font:inherit;font-weight:600}
+.lnk:hover{text-decoration:underline}
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.lab{font-size:13px;font-weight:600;color:var(--mut)}
+h1{margin:4px 0 0;font-size:30px;line-height:1.15;font-weight:700}
+h2{margin:0;font-size:17px;font-weight:700}
+.meta{font-size:14px;color:var(--mut);margin:12px 0 20px}
+.stack{display:flex;flex-direction:column;gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px}
+.pad{padding:22px}
+.btn{height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--blue);color:#fff;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--blue2)}
+.btn.o{background:#fff;border:1px solid #D5D7DC;color:var(--ink)}
+.btn.o:hover{background:var(--soft)}
+.btn.q{background:none;color:var(--mut);padding:0 10px}
+.btn.s{height:36px;padding:0 13px;font-size:13px;border-radius:8px}
+.seg{display:inline-flex;padding:4px;background:var(--soft);border-radius:10px;flex-wrap:wrap}
+.seg button{height:36px;padding:0 14px;border:0;border-radius:7px;background:none;color:var(--mut);font-weight:500;font-size:14px;cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(22,24,29,.12)}
+.in{width:100%;height:44px;border:1px solid #D5D7DC;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+textarea.in{height:auto;padding:10px 12px;resize:vertical}
+label,.fl{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.hint{font-size:12px;color:var(--mut);margin-top:5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.grid,.g3{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:15px 20px;border-top:1px solid var(--soft);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;cursor:pointer}
+.card>.row:first-child,.card>div:first-child>.row{border-top:0}
+.chev{width:14px;color:var(--mut);flex:none}
+.pname{flex:1 1 220px;font-weight:600}
+.code{color:var(--blue);font-weight:600;width:70px;flex:none}
+.cl{width:170px;flex:none}
+.sm{font-size:13px;color:var(--mut)}
+.red{color:var(--red);font-weight:600}
+.inset{margin:0 20px 16px 54px;border:1px solid var(--soft);border-radius:10px}
+.sub{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:13px 16px;border-top:1px solid var(--soft)}
+.inset>.sub:first-child{border-top:0}
+.rt{flex:0 0 290px;display:flex;justify-content:flex-end;text-align:right}@media(max-width:700px){.rt{flex:1 1 100%;justify-content:flex-start;padding-left:30px}}
+.tools{display:flex;gap:8px;align-items:center;position:relative}
+.menu{position:absolute;right:0;top:44px;z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;min-width:200px;box-shadow:0 8px 24px rgba(22,24,29,.12)}
+.menu label{display:flex;gap:10px;align-items:center;font-weight:500;padding:8px 10px;margin:0;border-radius:6px;cursor:pointer}
+.menu label:hover{background:var(--soft)}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--blue)}
+.err{color:var(--red);font-size:13px}
+.toast{padding:12px 16px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px;margin-bottom:18px;display:flex;justify-content:space-between;gap:12px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--mut);padding:11px 18px;border-bottom:1px solid var(--line)}
+td{padding:13px 18px;border-bottom:1px solid var(--soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.kv{display:flex;gap:16px;padding:10px 14px;border-top:1px solid var(--soft);font-size:14px}.kv:first-child{border-top:0}
+.kv span:first-child{width:150px;flex:none;color:var(--mut)}
+.old{color:#8A8E97;text-decoration:line-through;margin-right:6px}
+.acc{display:grid;gap:10px}
+.acc button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer;text-align:left}
+.acc button:hover{border-color:var(--blue)}
+.empty{padding:28px;text-align:center;color:var(--mut);font-size:14px}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:600px){.cl{width:auto}.inset{margin-left:20px}.kv span:first-child{width:110px}}
+.ov{position:fixed;inset:0;background:rgba(22,24,29,.38);display:grid;place-items:center;padding:20px;z-index:30}
+.dlg{background:#fff;border-radius:14px;width:min(460px,100%);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 24px 60px rgba(22,24,29,.25)}
+.dlg .hd{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dlg .hd h2{font-size:20px;margin:2px 0 4px}
+.dlg .bd{padding:16px 20px 20px}
+.x{border:0;background:none;font-size:22px;line-height:1;color:var(--mut);cursor:pointer;width:36px;height:36px;border-radius:8px;flex:none}
+.x:hover{background:var(--soft)}
+.files{border:1px dashed #C9CCD3;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.file{display:flex;align-items:center;gap:10px;font-size:14px}
+.file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upl{margin:0;position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid #D5D7DC;border-radius:10px;font-weight:600;font-size:14px;color:var(--blue);cursor:pointer;align-self:flex-start}
+.upl:hover{background:var(--soft)}
+.upl input{position:absolute;width:1px;height:1px;opacity:0}
+.upl:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:4px 9px 4px 8px;border-radius:999px;background:#F1F2F4;color:#4A4F59;white-space:nowrap}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:#A3A7B0}
+.tag.p{background:#EEF0FD;color:#2B3CB8}.tag.p::before{background:var(--blue)}
+.tag.s{background:#FFF4E5;color:#8A4B08}.tag.s::before{background:#E08A1E}
+.tag.b{background:#FDEEEC;color:var(--red)}.tag.b::before{background:var(--red)}
+.tag.d{background:#EAF6EF;color:#1E6B40}.tag.d::before{background:#2E9E5E}
+.tag.n{background:#F6F6F4;color:#8A8F99}.tag.n::before{background:#C9CCD2}
+.ck{width:18px;height:18px;accent-color:var(--blue);margin:0;flex:none;cursor:pointer}
+.selall{display:flex;align-items:center;gap:10px;padding:10px 16px;margin:0;font-weight:500;color:var(--mut);cursor:pointer}
+.bulk{position:sticky;bottom:16px;margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;box-shadow:0 8px 24px rgba(22,24,29,.14);z-index:6}
+.bulk label{display:flex;align-items:center;gap:8px;margin:0}
+.bulk select{height:36px;width:auto;font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;align-self:flex-start;margin-top:8px}
+.dot.on{background:var(--blue)}
+.datebox{position:relative}
+.datebox .in{padding-right:44px}
+.cal{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.cal:hover{background:var(--soft);color:var(--blue)}
+.picker{position:absolute;right:4px;bottom:0;width:36px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.pl{color:var(--ink);font-weight:600;font-size:inherit}
+.pl:hover{color:var(--blue)}
+.av{flex:none;width:56px;height:56px;border-radius:50%;background:#E8EBFB;color:var(--blue);font-weight:600;font-size:18px;display:grid;place-items:center}
+.av.s{width:36px;height:36px;font-size:13px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:0}
+.stats div{min-width:104px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:#FAFAF9}
+.stats dt{font-size:13px;color:var(--mut)}.stats dd{margin:4px 0 0;font-size:26px;font-weight:600}
+.stats .bad{border-color:#F3D0CC;background:#FEF3F2}.stats .bad dd{color:var(--red)}
+.cmbox{position:relative}
+.cmbox .in{padding-right:46px}
+.clip{position:absolute;right:4px;top:4px;width:36px;height:36px;margin:0;border-radius:8px;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.clip:hover{background:var(--soft);color:var(--blue)}
+.clip:focus-within{outline:2px solid var(--blue);outline-offset:1px}
+.clip input{position:absolute;width:1px;height:1px;opacity:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.who2{font-size:12px;color:#8A8F99;margin-top:2px}
+.who2 .lnk{font-size:12px;font-weight:500;color:var(--mut)}
+.who2 .lnk:hover{color:var(--blue)}
+.dlg .in:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+.kbd{font-size:12px;color:#8A8F99;margin-left:auto}
+.pair{width:150px;font-size:13px;color:var(--mut);white-space:nowrap}
+.pair .lnk{font-size:13px;color:var(--ink);font-weight:500}
+.pair .lnk:hover{color:var(--blue)}
+.pair .arr{margin:0 6px;color:#A3A7B0}
+.ck,.menu input[type=checkbox]{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin:0;border:1.5px solid #C4C7CE;border-radius:4px;background:#fff;display:inline-grid;place-items:center;cursor:pointer;flex:none}
+.ck:hover{border-color:var(--blue)}
+.ck:checked,.menu input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue)}
+.ck:checked::after,.menu input[type=checkbox]:checked::after{content:"";width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.ck:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+const TODAY = '2027-06-15';
+const PASS = 'demo123';
+const USERS = [
+  { id: 'arjun', email: 'arjun@acupro.in', name: 'Arjun Mehta', role: 'manager', team: 'A', title: 'Manager, Team A' },
+  { id: 'riya', email: 'riya@acupro.in', name: 'Riya Shah', role: 'employee', team: 'A', title: 'Employee, Team A' },
+  { id: 'vikram', email: 'vikram@acupro.in', name: 'Vikram Shah', role: 'leader', team: null, title: 'Practice Leader' }
+];
+const TEAMS = {
+  A: { name: 'Team A', id: 'T-01', manager: 'Arjun Mehta', members: ['Arjun Mehta', 'Riya Shah', 'Kabir Rao'] },
+  B: { name: 'Audit', id: 'T-02', manager: 'Neha Iyer', members: ['Neha Iyer', 'Sameer Khan'] }
+};
+const CLIENTS = ['ABC Group · 5012', 'Kaveri Foods · 5031', 'Meridian Hotels · 5044', 'Northline Logistics · 9107'];
+const TYPES = ['Statutory compliance (GST)', 'Controllership services', 'Statutory and tax audit', 'Valuation', 'Tax advisory and due diligence', 'Secretarial compliance', 'Company incorporation', 'Annual tax compliance', 'ICA services (certifications)'];
+const CATS = ['Statutory', 'Non-statutory', 'Meeting action'];
+const OPEN = ['Not started', 'In progress', 'Sent back'];
+
+const A = (n, name, cat, due, st, x) => Object.assign({ n, name, cat, due, st, ack: '', filed: '', notes: [] }, x || {});
+const S = (code, name, doer, rev, cat, due, st, x) => ({ code, name, doer, rev, acts: [A(1, name, cat, due, st, x)] });
+function seed() {
+  return {
+    next: 20031,
+    projects: [
+      { code: '20015', name: 'GST compliance FY 2027-28', client: 'ABC Group · 5012', team: 'A', type: TYPES[0], status: 'active', by: 'Arjun Mehta', fee: 'Final', amount: 600000, start: '2027-04-01', end: '2028-03-31', subs: [
+        S('20015-001', 'MIS pack, May', 'Riya Shah', 'Arjun Mehta', 'Non-statutory', '2027-06-10', 'Done', { notes: [{ who: 'Arjun Mehta', when: '10 Jun', text: 'Approved' }] }),
+        S('20015-002', 'Reconcile vendor ledger differences', 'Riya Shah', 'Arjun Mehta', 'Meeting action', '2027-06-18', 'Not started'),
+        S('20015-003', 'GSTR-1, April', 'Riya Shah', 'Arjun Mehta', 'Statutory', '2027-05-11', 'Done', { ack: 'AA270527098811K', filed: '2027-05-10' }),
+        S('20015-004', 'GSTR-3B, April', 'Riya Shah', 'Arjun Mehta', 'Statutory', '2027-05-20', 'Done', { ack: 'AA270527144202M', filed: '2027-05-19' }),
+        S('20015-005', 'GSTR-1, May', 'Riya Shah', 'Arjun Mehta', 'Statutory', '2027-06-11', 'With reviewer', { ack: 'AA270627031455P', filed: '2027-06-10', notes: [{ who: 'Riya Shah', when: '10 Jun', text: 'Filed, please review' }] }),
+        S('20015-006', 'GSTR-3B, May', 'Riya Shah', 'Arjun Mehta', 'Statutory', '2027-06-20', 'Sent back', { notes: [{ who: 'Arjun Mehta', when: '14 Jun', text: 'Sent back: reverse ITC on hotel bills before filing' }] }),
+        S('20015-007', 'GSTR-1, June', 'Riya Shah', 'Arjun Mehta', 'Statutory', '2027-07-11', 'Not started'),
+        S('20015-008', 'ITC reconciliation, Q1', 'Kabir Rao', 'Arjun Mehta', 'Non-statutory', '2027-07-15', 'Not started'),
+        S('20015-009', 'TDS return 26Q, Q4', 'Riya Shah', 'Kabir Rao', 'Statutory', '2027-06-09', 'In progress'),
+        S('20015-010', 'TDS payment, June', 'Riya Shah', 'Kabir Rao', 'Statutory', '2027-07-07', 'Not started')] },
+      { code: '20021', name: 'GST compliance FY 2027-28', client: 'Kaveri Foods · 5031', team: 'A', type: TYPES[0], status: 'active', by: 'Arjun Mehta', fee: 'Likely to change', amount: 240000, start: '2027-04-01', end: '2028-03-31', subs: [
+        S('20021-001', 'GSTR-1, May', 'Kabir Rao', 'Riya Shah', 'Statutory', '2027-06-11', 'Done', { ack: 'AA330627011122Q', filed: '2027-06-11' }),
+        S('20021-002', 'GSTR-3B, May', 'Kabir Rao', 'Riya Shah', 'Statutory', '2027-06-20', 'With reviewer', { ack: 'AA330627099871R', filed: '2027-06-14', notes: [{ who: 'Kabir Rao', when: '14 Jun', text: 'Filed, please review' }] }),
+        S('20021-003', 'GSTR-9, FY 2026-27', 'Kabir Rao', 'Arjun Mehta', 'Statutory', '2027-12-31', 'Not started')] },
+      { code: '10342', name: 'GST annual returns FY 2026-27', client: 'Northline Logistics · 9107', team: 'A', type: TYPES[0], status: 'active', by: 'Arjun Mehta', fee: 'Final', amount: 75000, start: '2026-04-01', end: '2027-12-31', subs: [
+        S('10342-001', 'GSTR-9, FY 2026-27', 'Riya Shah', 'Arjun Mehta', 'Statutory', '2027-05-31', 'Done', { ack: 'AA070527551200T', filed: '2027-05-29' }),
+        S('10342-002', 'GSTR-9C, FY 2026-27', 'Riya Shah', 'Arjun Mehta', 'Statutory', '2027-05-31', 'Done', { ack: 'AA070527551201U', filed: '2027-05-30' })] },
+      { code: '20030', name: 'Advance tax support FY 2027-28', client: 'Northline Logistics · 9107', team: 'A', type: TYPES[7], status: 'pending', by: 'Arjun Mehta', sentOn: '14 Jun', fee: 'Not yet decided', amount: 0, decide: '2027-07-15', start: '2027-06-01', end: '2028-03-31', subs: [] },
+      { code: '10198', name: 'Tax audit FY 2025-26', client: 'Meridian Hotels · 5044', team: 'A', type: TYPES[2], status: 'closed', by: 'Arjun Mehta', fee: 'Final', amount: 350000, start: '2025-10-01', end: '2026-10-31', subs: [] },
+      { code: '20019', name: 'Statutory audit FY 2026-27', client: 'Meridian Hotels · 5044', team: 'B', type: TYPES[2], status: 'active', by: 'Neha Iyer', fee: 'Final', amount: 450000, start: '2027-04-01', end: '2027-09-30', subs: [
+        S('20019-001', 'Audit report sign-off', 'Sameer Khan', 'Neha Iyer', 'Statutory', '2027-06-14', 'In progress'),
+        S('20019-002', 'Management letter', 'Sameer Khan', 'Neha Iyer', 'Non-statutory', '2027-07-10', 'Not started')] }
+    ],
+    log: [
+      { when: '14 Jun 2027, 16:20', who: 'Arjun Mehta', text: 'Sent back 20015-006 GSTR-3B, May: reverse ITC on hotel bills before filing' },
+      { when: '14 Jun 2027, 11:05', who: 'Arjun Mehta', text: 'Sent project 20030 Advance tax support FY 2027-28 for approval' },
+      { when: '10 Jun 2027, 18:40', who: 'Riya Shah', text: 'Submitted 20015-005 GSTR-1, May for review' }
+    ]
+  };
+}
+
+let db;
+const KEY = 'acupro-demo-v2';
+const load = () => { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {} return seed(); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+db = load();
+let me = null;
+try { const u = sessionStorage.getItem(KEY + '-me'); if (u) me = USERS.find((x) => x.id === u) || null; } catch (e) {}
+const landing = (u) => u.role === 'leader' ? 'home' : u.role === 'manager' ? 'team' : 'work';
+let ui = { view: me ? landing(me) : 'login', f: {}, open: { 20015: true }, filter: ['Due', 'In progress'], status: 'active', q: '', tab: 'do', teamSel: 'A' };
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fd = (d) => { if (!d) return ''; const [y, m, dd] = d.split('-'); return (+dd) + ' ' + MON[m - 1] + (y !== '2027' ? ' ' + y : ''); };
+const days = (d) => Math.round((Date.UTC(...d.split('-').map((v, i) => i === 1 ? v - 1 : +v)) - Date.UTC(2027, 5, 15)) / 864e5);
+const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const stamp = () => { const t = new Date(); return '15 Jun 2027, ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
+const log = (text) => { db.log.unshift({ when: stamp(), who: me.name, text }); };
+const toDisp = (d) => !d ? '' : /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.slice(8, 10) + '-' + d.slice(5, 7) + '-' + d.slice(0, 4) : d;
+const fromDisp = (t) => {
+  const m = String(t || '').trim().match(/^(\d{1,2})[-\/. ](\d{1,2})[-\/. ](\d{2}|\d{4})$/); if (!m) return null;
+  const y = m[3].length === 2 ? 2000 + +m[3] : +m[3], mo = +m[2], d = +m[1];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+};
+const actCode = (s) => s.code;
+const late = (a) => OPEN.includes(a.st) && days(a.due) < 0;
+
+const TAG = { 'Not started': ['To do', ''], 'In progress': ['In progress', 'p'], 'With reviewer': ['Submitted', 's'], 'Sent back': ['Sent back', 'b'], 'Done': ['Closed', 'd'], 'Not applicable': ['N/A', 'n'] };
+const tag = (st) => { const [l, k] = TAG[st] || [st, '']; return `<span class="tag ${k}">${l}</span>`; };
+function subStatus(s) {
+  const l = s.acts.filter((a) => a.st !== 'Not applicable');
+  if (!l.length) return s.acts.length ? 'Done' : 'Not started';
+  if (l.every((a) => a.st === 'Done')) return 'Done';
+  if (l.some((a) => a.st === 'Sent back')) return 'Sent back';
+  if (l.filter((a) => a.st !== 'Done').every((a) => a.st === 'With reviewer')) return 'With reviewer';
+  if (l.some((a) => a.st !== 'Not started')) return 'In progress';
+  return 'Not started';
+}
+function projStatus(p) {
+  const st = live(p).filter((s) => !s.pending).map(subStatus);
+  if (!st.length || st.every((x) => x === 'Not started')) return 'Not started';
+  if (st.every((x) => x === 'Done')) return 'Done';
+  return 'In progress';
+}
+function subDue(s) {
+  const open = s.acts.filter((a) => a.st !== 'Done' && a.st !== 'Not applicable').map((a) => a.due).sort();
+  return open[0] || s.acts.map((a) => a.due).sort().pop() || '';
+}
+const isDue = (s) => subStatus(s) !== 'Done' && subDue(s) && days(subDue(s)) <= 30;
+const subLate = (s) => s.acts.some(late);
+function findAct(code) {
+  for (const p of db.projects) for (const s of p.subs) for (const a of s.acts) if (actCode(s, a) === code) return { p, s, a };
+  return null;
+}
+const findSub = (code) => { for (const p of db.projects) for (const s of p.subs) if (s.code === code) return { p, s }; return null; };
+const findProj = (code) => db.projects.find((p) => p.code === code);
+const live = (p) => p.subs.filter((s) => !s.rejected);
+const canAdd = (team) => me && me.team === team && (me.role === 'manager' || me.role === 'employee');
+const isMgr = (team) => me && me.role === 'manager' && me.team === team;
+const myTeams = () => me.role === 'leader' ? Object.keys(TEAMS) : [me.team];
+
+const person = (name) => {
+  const k = Object.keys(TEAMS).find((x) => TEAMS[x].members.includes(name));
+  const u = USERS.find((x) => x.name === name);
+  if (u && u.role === 'leader') return { name, team: null, role: 'Practice Leader', email: u.email };
+  return { name, team: k, role: k && TEAMS[k].manager === name ? 'Manager' : 'Employee', email: (u ? u.email : name.split(' ')[0].toLowerCase() + '@acupro.in') };
+};
+const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2);
+const pl = (name) => `<button class="lnk pl" data-a="person" data-n="${esc(name)}">${esc(name)}</button>`;
+function go(view, extra) { ui = Object.assign(ui, { view, f: {}, err: '', act: null, sel: [] }, extra || {}); render(); window.scrollTo(0, 0); }
+function toast(t) { ui.toast = t; }
+
+/* ---------- views ---------- */
+function vLogin() {
+  return `<div style="min-height:100vh;display:grid;place-items:center;padding:24px">
+  <div class="card pad" style="width:100%;max-width:440px;padding:32px">
+    <div class="brand" style="margin-bottom:22px"><span class="mark">A</span>Acupro Consulting</div>
+    <h1 style="font-size:26px">Sign in</h1>
+    <p class="note" style="margin:6px 0 22px">Demo. The real tool signs in with your Google Workspace account.</p>
+    <form id="login" class="stack" style="gap:14px">
+      <div><label for="em">Work email</label><input class="in" id="em" data-f="em" type="email" autocomplete="off" value="${esc(ui.f.em || '')}"></div>
+      <div><label for="pw">Password</label><input class="in" id="pw" data-f="pw" type="password" autocomplete="off" value="${esc(ui.f.pw || '')}"></div>
+      ${ui.err ? `<div class="err" role="alert">${esc(ui.err)}</div>` : ''}
+      <button class="btn" type="submit" style="justify-content:center">Sign in</button>
+    </form>
+    <div style="margin-top:24px"><div class="fl">Demo accounts · password ${PASS}</div>
+      <div class="acc">${USERS.map((u) => `<button data-a="fill" data-id="${u.id}"><span><strong>${esc(u.name)}</strong><br><span class="sm">${esc(u.title)}</span></span><span class="sm">${esc(u.email)}</span></button>`).join('')}</div>
+    </div>
+  </div></div>`;
+}
+
+function top() {
+  const items = [['work', 'My work'], ['team', me.role === 'leader' ? 'Teams' : TEAMS[me.team].name + ' projects']];
+  if (me.role === 'leader') items.unshift(['home', 'Overview']), items.push(['approvals', 'Approvals · ' + db.projects.filter((p) => p.status === 'pending').length]);
+  if (me.role !== 'employee') items.push(['people', 'People'], ['log', 'Activity log']);
+  const cur = { sub: 'team', create: 'team', person: me.role === 'employee' ? '' : 'people' }[ui.view] || ui.view;
+  return `<div class="top"><div class="brand"><span class="mark">A</span>Acupro</div>
+  <nav aria-label="Main">${items.map(([v, l]) => `<button data-a="go" data-v="${v}" class="${cur === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</nav>
+  <span class="who"><button class="lnk pl" style="font-weight:500" data-a="person" data-n="${esc(me.name)}">${esc(me.name)}</button> · ${esc(me.title)}</span><button class="lnk" data-a="out">Sign out</button></div>
+  ${ui.toast ? `<div class="toast" role="status"><span>${esc(ui.toast)}</span><button class="lnk" data-a="untoast" aria-label="Dismiss">Close</button></div>` : ''}`;
+}
+
+function vTeam() {
+  const tk = me.role === 'leader' ? ui.teamSel : me.team;
+  const t = TEAMS[tk];
+  const mgr = isMgr(tk);
+  const q = ui.q.toLowerCase();
+  const list = db.projects.filter((p) => p.team === tk && (ui.status === 'closed' ? p.status === 'closed' : p.status !== 'closed') && (!q || (p.client + p.name + p.code).toLowerCase().includes(q)));
+  const opts = ['Due', 'Not started', 'In progress', 'With reviewer', 'Sent back', 'Done'];
+  const canSel = canAdd(tk); const sel = ui.sel || [];
+  const rows = list.map((p) => {
+    const open = !!ui.open[p.code] && p.status === 'active';
+    const subs = live(p).filter((s) => s.pending || ui.filter.some((f) => f === 'Due' ? isDue(s) : subStatus(s) === f));
+    const due = live(p).filter((s) => !s.pending && isDue(s)).length;
+    let right = '';
+    if (p.status === 'pending') right = `<span class="sm">Waiting for Practice Leader</span>`;
+    else if (p.status === 'sentback') right = `<span class="sm" style="color:var(--ink)">Sent back</span>`;
+    else if (p.status === 'closed') right = `<span class="sm">Closed</span>`;
+    else if (!open) right = `<span style="display:flex;gap:12px;align-items:center"><span class="sm">${due} due · ${live(p).length} total</span>${tag(projStatus(p))}</span>`;
+    const chev = p.status === 'active' ? (open ? '▾' : '▸') : '';
+    let html = `<div><div class="row" style="cursor:default">
+      <button class="lnk" style="display:flex;gap:16px;align-items:center;flex:1 1 420px;color:inherit;font-weight:400;text-align:left" data-a="toggle" data-c="${p.code}" ${p.status === 'active' ? `aria-expanded="${open}"` : 'disabled'}>
+        <span class="chev" aria-hidden="true">${chev}</span><span class="pname">${esc(p.name)}</span><span class="code">${p.code}</span><span class="cl">${esc(p.client.split(' · ')[0])}</span></button>
+      <div class="rt">${open ? `<div class="tools">
+        <button class="btn o s" data-a="menu" data-c="${p.code}" aria-expanded="${ui.menu === p.code}">Show: ${esc(ui.filter.map((o) => o === 'Due' ? 'Due' : TAG[o][0]).join(', ') || 'nothing')} (${subs.length})</button>
+        ${canAdd(tk) ? `<button class="btn o s" data-a="addsub" data-c="${p.code}" aria-label="Add subproject" title="Add subproject" style="color:var(--blue);font-size:18px;width:36px;padding:0;justify-content:center">+</button>` : ''}
+        ${ui.menu === p.code ? `<div class="menu">${opts.map((o) => `<label><input type="checkbox" data-a="filt" data-o="${o}" ${ui.filter.includes(o) ? 'checked' : ''}>${o === 'Due' ? 'Due in 30 days or overdue' : TAG[o][0]}</label>`).join('')}</div>` : ''}
+      </div>` : right}</div></div>`;
+    if (p.status === 'sentback' && p.note) html += `<div class="sm" style="margin:-6px 20px 14px 54px">Sent back by ${esc(p.noteBy)}: ${esc(p.note)} ${mgr ? `· <button class="lnk" data-a="resubmit" data-c="${p.code}">Resubmit</button>` : ''}</div>`;
+    if (open) {
+      html += `<div class="inset">`;
+      if (ui.adding === p.code) html += addSubForm(p);
+      if (canSel && subs.length) { const codes = subs.map((s) => s.code); html += `<label class="selall"><input type="checkbox" class="ck" data-a="selall" data-codes="${codes.join(',')}" ${codes.every((c) => sel.includes(c)) ? 'checked' : ''}>Select all to change doer or reviewer</label>`; }
+      html += subs.map((s) => {
+        const d = subDue(s); const lt = subLate(s);
+        return `<div class="sub">${canSel ? `<input type="checkbox" class="ck" data-a="sel" data-c="${s.code}" ${sel.includes(s.code) ? 'checked' : ''} aria-label="Select ${s.code}">` : ''}<span style="flex:1 1 180px;min-width:0"><button class="lnk" style="color:inherit;text-align:left" data-a="quick" data-c="${s.code}">${esc(s.name)}</button><span class="sm" style="display:block">${s.code}</span></span>
+          <span style="width:84px" class="${lt ? 'red' : 'sm'}">${lt ? 'Overdue' : (subStatus(s) === 'Done' ? '' : 'Due ' + fd(d))}</span>
+          <span class="pair" title="Doer ${esc(s.doer)} · Reviewer ${esc(s.rev)}"><button class="lnk" data-a="person" data-n="${esc(s.doer)}">${esc(s.doer.split(' ')[0])}</button><span class="arr" aria-label="reviewed by">→</span><button class="lnk" data-a="person" data-n="${esc(s.rev)}">${esc(s.rev.split(' ')[0])}</button></span>
+          ${s.pending ? (mgr ? `<span style="display:flex;gap:6px"><button class="btn s" data-a="subok" data-c="${s.code}">Approve</button><button class="btn o s" data-a="subno" data-c="${s.code}">Reject</button></span>` : `<span class="sm" style="width:150px">Waiting for ${esc(TEAMS[p.team].manager)}</span>`) : `<span style="width:120px">${tag(subStatus(s))}</span>`}</div>
+          ${s.pending ? `<div class="sm" style="padding:0 16px 12px">Added by ${esc(s.by)}. Work starts once the manager approves it.</div>` : ''}`;
+      }).join('') || `<div class="empty">No subprojects match this filter.</div>`;
+      html += `</div>`;
+    }
+    return html + `</div>`;
+  }).join('');
+  return `<div class="head"><div><div class="lab">Team</div><h1>${esc(t.name)}</h1></div>
+    ${mgr ? `<button class="btn" data-a="go" data-v="create">+ Create project</button>` : ''}</div>
+  <div class="meta">Manager: ${esc(t.manager)} · ${t.members.length} members can see these projects${me.role === 'employee' ? ' · subprojects you add go to the manager to approve' : ''}</div>
+  <div class="bar" style="margin-bottom:22px">
+    ${me.role === 'leader' ? `<select class="in" style="width:auto" data-a="team" aria-label="Team">${Object.keys(TEAMS).map((k) => `<option value="${k}" ${k === tk ? 'selected' : ''}>${esc(TEAMS[k].name)}</option>`).join('')}</select>` : ''}
+    <div class="seg" role="radiogroup" aria-label="Projects"><button role="radio" aria-checked="${ui.status === 'active'}" class="${ui.status === 'active' ? 'on' : ''}" data-a="status" data-s="active">Open</button><button role="radio" aria-checked="${ui.status === 'closed'}" class="${ui.status === 'closed' ? 'on' : ''}" data-a="status" data-s="closed">Closed</button></div>
+    <input class="in" style="flex:1 1 240px;max-width:440px" placeholder="Search client group" aria-label="Search client group" id="q" value="${esc(ui.q)}">
+  </div>
+  <div class="card">${rows || `<div class="empty">No projects here.</div>`}</div>
+  ${sel.length ? `<div class="bulk" role="region" aria-label="Change doer or reviewer"><strong>${sel.length} selected</strong>
+    <label>Doer <select class="in" data-f="bd"><option value="">Keep</option>${t.members.map((m) => `<option ${ui.f.bd === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+    <label>Reviewer <select class="in" data-f="br"><option value="">Keep</option>${t.members.map((m) => `<option ${ui.f.br === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+    <button class="btn s" data-a="bulk">Change</button><button class="lnk" style="color:var(--mut);font-weight:500" data-a="selclear">Clear</button>
+    ${ui.err ? `<span class="err" role="alert" style="flex-basis:100%">${esc(ui.err)}</span>` : ''}</div>` : ''}`;
+}
+
+function addSubForm(p) {
+  const t = TEAMS[p.team]; const f = ui.f;
+  const sel = (id, v) => `<select class="in" id="${id}" data-f="${id}">${t.members.map((m) => `<option ${m === v ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>`;
+  return `<div style="padding:16px;border-bottom:1px solid var(--soft)" class="stack">
+    <div class="grid g3">
+      <div><label for="sn">Subproject name</label><input class="in" id="sn" data-f="sn" value="${esc(f.sn || '')}" placeholder="e.g. Form 27Q, Q1"></div>
+      <div><label for="sd">Due</label><input class="in" id="sd" data-f="sd" type="date" value="${esc(f.sd || '')}"></div>
+      <div><label for="sc">Category</label><select class="in" id="sc" data-f="sc">${CATS.map((c) => `<option ${c === (f.sc || 'Statutory') ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+      <div><label for="sdo">Doer</label>${sel('sdo', f.sdo || (me.role === 'employee' ? me.name : 'Riya Shah'))}</div>
+      <div><label for="srv">Reviewer</label>${sel('srv', f.srv || t.manager)}</div>
+      <div><span class="fl">Code</span><div class="in" style="display:flex;align-items:center;background:var(--soft)">${p.code}-${String(p.subs.length + 1).padStart(3, '0')}</div></div>
+    </div>
+    ${me.role === 'employee' ? `<div class="sm">${esc(t.manager)} will approve it before work starts.</div>` : ''}
+    ${ui.err ? `<div class="err" role="alert">${esc(ui.err)}</div>` : ''}
+    <div class="bar"><button class="btn s" data-a="savesub" data-c="${p.code}">Add subproject</button><button class="btn o s" data-a="cancelsub">Cancel</button></div></div>`;
+}
+
+const BLOBS = {};
+const kb = (n) => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+function actDialog() {
+  const r = findAct(ui.act); if (!r) return '';
+  const { p, s, a } = r; const c = ui.act;
+  const isDoer = me.name === s.doer, isRev = me.name === s.rev, mgr = isMgr(p.team);
+  const starting = isDoer && a.st === 'Not started';
+  const editable = isDoer && OPEN.includes(a.st), reviewing = isRev && a.st === 'With reviewer';
+  const canWrite = editable || reviewing || me.role === 'leader' || me.team === p.team, stat = a.cat === 'Statutory', files = a.files || [];
+  const BARE = ['Started', 'Submitted for review', 'Approved', 'Reopened'];
+  const last = a.notes.filter((n) => !BARE.includes(n.text)).pop();
+  const showLast = !!last;
+  let btns = '';
+  if (starting) btns = `<button class="btn" data-a="do" data-k="submit" data-c="${c}">Submit</button><button class="btn o" data-a="do" data-k="start" data-c="${c}">Start work</button><button class="lnk" style="color:var(--mut);font-weight:500" data-a="do" data-k="na" data-c="${c}">Not applicable</button>`;
+  else if (editable) btns = `<button class="btn" data-a="do" data-k="submit" data-c="${c}">Submit</button><button class="lnk" style="color:var(--mut);font-weight:500" data-a="do" data-k="na" data-c="${c}">Not applicable</button>`;
+  else if (reviewing) btns = `<button class="btn" data-a="do" data-k="approve" data-c="${c}">Approve</button><button class="btn o" data-a="do" data-k="back" data-c="${c}">Send back</button>`;
+  else if ((isRev || mgr) && (a.st === 'Done' || a.st === 'Not applicable')) btns = `<button class="btn o" data-a="do" data-k="reopen" data-c="${c}">Reopen</button>`;
+  if (!btns) btns = `<button class="btn o" data-a="do" data-k="comment" data-c="${c}">Add comment</button>`;
+  const who = !editable && !reviewing ?  (isDoer ? (a.st === 'With reviewer' ? 'With ' + s.rev + ' for review.' : '') : isRev && OPEN.includes(a.st) ? 'With ' + s.doer + '. You review once it is submitted.' : !isDoer && !isRev ? 'Only ' + s.doer + ' and ' + s.rev + ' can change the status.' : '') : '';
+  const fil = ui.f.fil != null ? ui.f.fil : toDisp(a.filed || (editable && stat ? TODAY : ''));
+  return `<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t" tabindex="-1">
+    <div class="hd"><div><h2 id="dlg-t">${esc(a.name)}</h2>
+      <div class="sm"><span style="color:var(--blue)">${c}</span> · <span class="${late(a) ? 'red' : ''}">${late(a) ? 'Overdue, ' : 'Due '}${fd(a.due)}</span></div><div class="who2">Doer <button class="lnk" tabindex="-1" data-a="person" data-n="${esc(s.doer)}">${esc(s.doer)}</button> · Reviewer <button class="lnk" tabindex="-1" data-a="person" data-n="${esc(s.rev)}">${esc(s.rev)}</button></div></div>
+      <button class="x" data-a="closeact" aria-label="Close">×</button></div>
+    <div class="bd stack" style="gap:14px">
+      ${showLast ? `<div class="sm" style="background:var(--soft);border-radius:8px;padding:10px 12px;color:var(--ink)"><strong>${esc(last.who.split(' ')[0])}:</strong> ${esc(last.text.replace(/^Sent back: /, ''))}</div>` : ''}
+      ${`<div class="grid">
+        <div><label for="fil">Date filed</label><div class="datebox"><input class="in" id="fil" data-f="fil" inputmode="numeric" autocomplete="off" placeholder="DD-MM-YYYY" value="${esc(fil)}" ${editable ? '' : 'disabled'}>${editable ? `<button class="cal" tabindex="-1" data-a="cal" aria-label="Pick from calendar" title="Pick from calendar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button><input type="date" id="filpick" class="picker" tabindex="-1" aria-hidden="true" value="${esc(fromDisp(fil) || '')}">` : ''}</div></div>
+        <div><label for="ack">Ack. no.</label><input class="in" id="ack" data-f="ack" value="${esc(ui.f.ack != null ? ui.f.ack : a.ack)}" ${editable ? '' : 'disabled'}></div>
+      </div>`}
+      ${files.length ? `<div class="stack" style="gap:4px">${files.map((f, i) => `<div class="file"><span aria-hidden="true">📎</span><span class="nm">${esc(f.name)}</span>${canWrite && f.who === me.name ? `<button class="x" style="width:28px;height:28px;font-size:18px" data-a="rmfile" data-c="${c}" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button>` : ''}</div>`).join('')}</div>` : ''}
+      ${canWrite ? `<div class="cmbox"><input class="in" id="cm" data-f="cm" aria-label="Comment" placeholder="Add a comment" autocomplete="off" value="${esc(ui.f.cm || '')}"><label class="clip" title="Attach files"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"/></svg><span class="sr">Attach files</span><input type="file" multiple data-a="attach" data-c="${c}"></label></div>` : ''}
+      ${ui.err ? `<div class="err" role="alert">${esc(ui.err)}</div>` : ''}
+      ${btns ? `<div class="bar" style="align-items:center;gap:18px">${btns}${editable || reviewing ? '<span class="kbd">Tab to move · Enter to ' + (reviewing ? 'approve' : 'submit') + '</span>' : ''}</div>` : ''}
+      ${who ? `<div class="sm">${esc(who)}</div>` : ''}
+    </div></div></div>`;
+}
+
+function myItems() {
+  const out = [];
+  for (const p of db.projects) if (p.status === 'active') for (const s of live(p)) if (!s.pending) for (const a of s.acts) {
+    if (s.doer === me.name) out.push({ p, s, a, role: 'do' });
+    if (s.rev === me.name) out.push({ p, s, a, role: 'rev' });
+  }
+  return out;
+}
+function vWork() {
+  const all = myItems();
+  const sets = {
+    do: all.filter((x) => x.role === 'do' && OPEN.includes(x.a.st)),
+    rev: all.filter((x) => x.role === 'rev' && x.a.st === 'With reviewer'),
+    done: all.filter((x) => (x.role === 'do' && x.a.st === 'With reviewer') || x.a.st === 'Done')
+  };
+  const toDo = sets.do.length;
+  const pendSubs = [];
+  if (me.role === 'manager') for (const p of db.projects) if (p.team === me.team) for (const s of live(p)) if (s.pending) pendSubs.push({ p, s });
+  const nRev = sets.rev.length + pendSubs.length;
+  const pendHtml = ui.tab === 'rev' && pendSubs.length ? `<section class="stack" style="gap:8px"><h2 style="font-size:14px;font-weight:600;color:var(--mut)">New subprojects to approve</h2><div class="card">${pendSubs.map(({ p, s }) => `<div class="sub" style="padding:15px 20px"><div style="flex:1 1 300px"><div style="font-weight:600">${esc(s.name)}</div><div class="sm">${esc(p.client.split(' · ')[0])} · <span style="color:var(--blue)">${s.code}</span> · from ${esc(s.by)} · doer ${esc(s.doer)}, reviewer ${esc(s.rev)}</div></div><span class="sm" style="width:110px">${fd(s.acts[0].due)}</span><span style="display:flex;gap:6px"><button class="btn s" data-a="subok" data-c="${s.code}">Approve</button><button class="btn o s" data-a="subno" data-c="${s.code}">Reject</button></span></div>`).join('')}</div></section>` : '';
+  const shown = sets[ui.tab].sort((x, y) => x.a.due.localeCompare(y.a.due));
+  const bands = ui.tab === 'done' ? [['Submitted, waiting for review', (x) => x.a.st === 'With reviewer'], ['Reviewed and closed', (x) => x.a.st === 'Done']] : [['Overdue', (x) => days(x.a.due) < 0 && x.a.st !== 'With reviewer'], ['Next 7 days', (x) => !(days(x.a.due) < 0 && x.a.st !== 'With reviewer') && days(x.a.due) <= 7], ['Later', (x) => days(x.a.due) > 7]];
+  const NEXT = { 'Not started': 'Start', 'In progress': 'Open', 'Sent back': 'Fix and resubmit', 'With reviewer': '' };
+  const body = bands.map(([title, f], bi) => {
+    const l = shown.filter(f); if (!l.length) return '';
+    return `<section class="stack" style="gap:8px"><h2 style="font-size:14px;font-weight:600;color:${bi === 0 && ui.tab !== 'done' ? 'var(--red)' : 'var(--mut)'}">${title}</h2><div class="card">
+      ${l.map(({ p, s, a, role }) => { const c = actCode(s, a); const sent = a.st === 'Sent back' ? a.notes.filter((n) => n.text.startsWith('Sent back')).pop() : null;
+        const lbl = role === 'rev' ? (a.st === 'With reviewer' ? 'Review' : '') : NEXT[a.st] || '';
+        return `<div class="sub" style="padding:15px 20px"><span class="dot ${a.st === 'In progress' ? 'on' : ''}" ${a.st === 'In progress' ? 'role="img" aria-label="Started"' : 'aria-hidden="true"'}></span><div style="flex:1 1 300px;min-width:0"><button class="lnk" style="color:var(--ink);font-size:15px;text-align:left" data-a="openact" data-c="${c}">${esc(a.name)}</button>
+          <div class="sm">${esc(p.client.split(' · ')[0])} · <span style="color:var(--blue)">${c}</span></div>
+          ${sent ? `<div style="font-size:13px;margin-top:4px">${esc(sent.who)}: ${esc(sent.text.replace('Sent back: ', ''))}</div>` : ''}</div></div>`; }).join('')}</div></section>`;
+  }).join('');
+  return `<div class="head"><div><div class="lab">${esc(me.name)}</div><h1>My work</h1></div></div>
+  <div class="meta">${toDo} to do · ${nRev} to review${ui.tab === 'do' && sets.do.some((x) => x.a.st === 'In progress') ? ` · <span class="dot on" style="display:inline-block;margin:0 4px 1px 0;vertical-align:middle"></span>started` : ''}</div>
+  <div class="seg" role="radiogroup" aria-label="Show" style="margin-bottom:22px">${[['do', 'To do'], ['rev', 'To review · ' + nRev], ['done', 'Submitted & closed']].map(([k, l]) => `<button role="radio" aria-checked="${ui.tab === k}" class="${ui.tab === k ? 'on' : ''}" data-a="tab" data-t="${k}">${l}</button>`).join('')}</div>
+  <div class="stack">${pendHtml}${body || (pendHtml ? '' : `<div class="card empty">Nothing here.</div>`)}</div>`;
+}
+
+function vCreate() {
+  const t = TEAMS[me.team]; const f = ui.f;
+  const fee = f.fee || 'Final';
+  return `<div class="head"><div><div class="lab">New project · ${esc(t.name)}</div><h1>Create project</h1></div><button class="lnk" data-a="go" data-v="team">← ${esc(t.name)} projects</button></div>
+  <div class="meta">You fill it in, the Practice Leader approves it. Until then no one can work on it.</div>
+  <div class="stack">
+  <div class="card pad stack"><h2>Project</h2><div class="grid">
+    <div><label for="cg">Client group</label><select class="in" id="cg" data-f="cg"><option value="">Choose</option>${CLIENTS.map((c) => `<option ${f.cg === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div><label for="pn">Project name</label><input class="in" id="pn" data-f="pn" value="${esc(f.pn || '')}" placeholder="e.g. TDS compliance FY 2027-28"></div>
+    <div><label for="pt">Project type</label><select class="in" id="pt" data-f="pt">${TYPES.map((x) => `<option ${f.pt === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+    <div><span class="fl">Team · code</span><div class="in" style="display:flex;align-items:center;background:var(--soft)">${esc(t.name)} ${t.id} · ${db.next}</div><div class="hint">Code is given automatically and never changes</div></div>
+    <div><label for="ps">Start date</label><input class="in" type="date" id="ps" data-f="ps" value="${esc(f.ps || '2027-07-01')}"></div>
+    <div><label for="pe">End date</label><input class="in" type="date" id="pe" data-f="pe" value="${esc(f.pe || '2028-03-31')}"></div>
+  </div></div>
+  <div class="card pad stack"><h2>Fee</h2>
+    <div><span class="fl">Fee status</span><div class="seg" role="radiogroup" aria-label="Fee status">${['Final', 'Not yet decided', 'Likely to change'].map((x) => `<button role="radio" aria-checked="${fee === x}" class="${fee === x ? 'on' : ''}" data-a="fee" data-x="${x}">${x}</button>`).join('')}</div></div>
+    <div class="grid">
+      <div><label for="fa">Fee for the year (INR)</label><input class="in" id="fa" data-f="fa" inputmode="numeric" value="${esc(f.fa || '')}" placeholder="${fee === 'Final' ? 'Required' : 'Optional for now'}"></div>
+      ${fee === 'Not yet decided' ? `<div><label for="fdd">Decided by</label><input class="in" type="date" id="fdd" data-f="fdd" value="${esc(f.fdd || '')}"><div class="hint">Required while the fee is undecided</div></div>` : ''}
+    </div></div>
+  ${ui.err ? `<div class="err" role="alert">${esc(ui.err)}</div>` : ''}
+  <div class="bar" style="justify-content:flex-end"><button class="btn o" data-a="go" data-v="team">Cancel</button><button class="btn" data-a="createp">Submit for approval</button></div></div>`;
+}
+
+function vApprovals() {
+  const pend = db.projects.filter((p) => p.status === 'pending');
+  const done = db.projects.filter((p) => p.decided);
+  const card = (p, live) => `<div class="card pad stack" style="gap:14px">
+    <div class="head"><div><div class="lab">New project · ${esc(TEAMS[p.team].name)} · from ${esc(p.by)}${p.sentOn ? ', ' + esc(p.sentOn) : ''}</div><h2 style="font-size:19px;margin-top:4px">${p.code} · ${esc(p.name)}</h2></div>${live ? '' : `<span class="sm">${esc(p.decided)}</span>`}</div>
+    <div style="border:1px solid var(--soft);border-radius:10px">
+      <div class="kv"><span>Client group</span><span>${esc(p.client)}</span></div>
+      <div class="kv"><span>Type</span><span>${esc(p.type)}</span></div>
+      <div class="kv"><span>Period</span><span>${fd(p.start)} ${p.start.slice(0, 4)} to ${fd(p.end)} ${p.end.slice(0, 4)}</span></div>
+      <div class="kv"><span>Fee</span><span>${p.amount ? inr(p.amount) + ' · ' : ''}${esc(p.fee)}${p.decide ? ' · decided by ' + fd(p.decide) : ''}</span></div>
+    </div>
+    ${live ? `<div><label for="cm-${p.code}">Comment</label><textarea class="in" rows="2" id="cm-${p.code}" data-f="cm-${p.code}" placeholder="Needed if you send it back">${esc(ui.f['cm-' + p.code] || '')}</textarea></div>
+    ${ui.errFor === p.code && ui.err ? `<div class="err" role="alert">${esc(ui.err)}</div>` : ''}
+    <div class="bar"><button class="btn" data-a="papprove" data-c="${p.code}">Approve</button><button class="btn o" data-a="pback" data-c="${p.code}">Send back</button></div>` : ''}
+  </div>`;
+  return `<div class="head"><div><div class="lab">${esc(me.name)} · Practice Leader</div><h1>Approvals</h1></div></div>
+  <div class="meta">${pend.length} waiting. The person who made a change can never approve it.</div>
+  <div class="stack">${pend.map((p) => card(p, true)).join('') || '<div class="card empty">Nothing waiting for you.</div>'}
+  ${done.length ? `<h2 style="font-size:14px;color:var(--mut);margin-top:8px">Decided</h2>${done.map((p) => card(p, false)).join('')}` : ''}</div>`;
+}
+
+function vHome() {
+  const rows = [];
+  for (const p of db.projects) if (p.status === 'active') for (const s of live(p)) if (!s.pending) for (const a of s.acts)
+    if (a.cat === 'Statutory' && a.st !== 'Done' && a.st !== 'Not applicable' && days(a.due) <= 30) rows.push({ p, s, a });
+  rows.sort((x, y) => x.a.due.localeCompare(y.a.due));
+  const over = rows.filter((r) => late(r.a)).length;
+  const week = rows.filter((r) => days(r.a.due) >= 0 && days(r.a.due) <= 7).length;
+  const pend = db.projects.filter((p) => p.status === 'pending').length;
+  return `<div class="head"><div><div class="lab">Acupro Consulting</div><h1>Today at a glance</h1></div>${pend ? `<button class="btn" data-a="go" data-v="approvals">${pend} approval${pend > 1 ? 's' : ''} waiting</button>` : ''}</div>
+  <div class="meta">${fd(TODAY)} 2027 · <span class="red">${over} overdue</span> · ${week} statutory filing${week === 1 ? '' : 's'} due this week · ${Object.keys(TEAMS).length} teams</div>
+  <div class="card scroll"><table><thead><tr><th style="width:18%">Due</th><th style="width:36%">Statutory filing</th><th style="width:22%">Client · team</th><th style="width:24%">Doer</th></tr></thead><tbody>
+  ${rows.map(({ p, s, a }) => `<tr><td class="${late(a) ? 'red' : ''}" style="font-weight:600">${late(a) ? 'Overdue · ' : ''}${fd(a.due)}</td>
+    <td><div style="font-weight:600">${esc(a.name)}</div><button class="lnk" style="font-weight:500;font-size:13px" data-a="opensub" data-c="${s.code}">${actCode(s, a)}</button></td>
+    <td>${esc(p.client.split(' · ')[0])}<div class="sm">${esc(TEAMS[p.team].name)}</div></td>
+    <td>${esc(s.doer)}<div style="margin-top:4px">${tag(a.st)}</div></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function vLog() {
+  const ps = db.projects.filter((p) => myTeams().includes(p.team));
+  const by = {};
+  for (const x of db.log) { const m = String(x.text).match(/\b(\d{5})\b/); if (m) (by[m[1]] = by[m[1]] || []).push(x); }
+  const list = ps.filter((p) => by[p.code]).concat(ps.filter((p) => !by[p.code]));
+  if (!ui.logOpen) ui.logOpen = list[0] ? { [list[0].code]: true } : {};
+  const rows = list.map((p, i) => {
+    const l = by[p.code] || []; const open = !!ui.logOpen[p.code];
+    return `<div><button class="row" style="${i ? '' : 'border-top:0'}" data-a="logtog" data-c="${p.code}" aria-expanded="${open}">
+      <span class="chev" aria-hidden="true">${open ? '▾' : '▸'}</span><span class="pname">${esc(p.name)}</span><span class="code">${p.code}</span><span class="cl">${esc(p.client.split(' · ')[0])}</span>
+      <span class="sm" style="width:150px;text-align:right">${l.length ? l.length + ' change' + (l.length > 1 ? 's' : '') : 'No changes'}</span></button>
+      ${open ? `<div class="inset">${l.map((x, j) => `<div class="sub" style="${j ? '' : 'border-top:0'}"><span class="sm" style="width:130px">${esc(x.when.replace(' 2027,', ','))}</span><span style="width:110px;font-weight:600">${esc(x.who)}</span><span style="flex:1 1 260px">${esc(x.text)}</span></div>`).join('') || '<div class="empty">Nothing changed on this project yet.</div>'}</div>` : ''}</div>`;
+  }).join('');
+  return `<div class="head"><div><div class="lab">Audit trail</div><h1>Activity log</h1></div></div>
+  <div class="meta">Each project's changes, who made them and when. Nothing here can be edited or deleted.</div>
+  <div class="card">${rows || '<div class="empty">No projects.</div>'}</div>
+  <div class="bar" style="margin-top:18px"><button class="btn o s" data-a="reset">Reset demo data</button><span class="note">Puts every account back to the starting example.</span></div>`;
+}
+
+function vPeople() {
+  const ks = myTeams();
+  return `<div class="head"><div><div class="lab">${me.role === 'leader' ? 'Acupro Consulting' : esc(TEAMS[me.team].name)}</div><h1>People</h1></div></div>
+  <div class="meta">Open a person to see what they are doing and reviewing.</div>
+  <div class="stack">${ks.map((k) => `<section class="stack" style="gap:8px">${ks.length > 1 ? `<h2 style="font-size:14px;font-weight:600;color:var(--mut)">${esc(TEAMS[k].name)}</h2>` : ''}<div class="card">${TEAMS[k].members.map((m, i) => {
+    const w = workOf(m); const pr = person(m);
+    return `<button class="row" style="${i ? '' : 'border-top:0'}" data-a="person" data-n="${esc(m)}"><span class="av s" aria-hidden="true">${initials(m)}</span><span style="flex:1 1 200px"><span style="display:block;font-weight:600">${esc(m)}</span><span class="sm">${pr.role} · ${esc(pr.email)}</span></span>
+      <span class="sm" style="width:260px;text-align:right">${w.doing.length} doing · ${w.rev.length} to review${w.late ? ` · <span class="red">${w.late} overdue</span>` : ''}</span></button>`; }).join('')}</div></section>`).join('')}</div>`;
+}
+function workOf(name) {
+  const doing = [], rev = [], done = []; let lateN = 0;
+  for (const p of db.projects) if (p.status === 'active') for (const s of live(p)) if (!s.pending) { const a = s.acts[0];
+    if (s.doer !== name && s.rev !== name) continue;
+    if (a.st === 'Done' || a.st === 'Not applicable') { done.push({ p, s, a, role: s.doer === name ? 'do' : 'rev' }); continue; }
+    if (s.doer === name) { doing.push({ p, s, a, role: 'do' }); if (late(a)) lateN++; }
+    if (s.rev === name) rev.push({ p, s, a, role: 'rev' });
+  }
+  return { doing, rev, done, late: lateN };
+}
+function vPerson() {
+  const name = ui.person; const pr = person(name); const w = workOf(name);
+  const tab = ui.ptab || 'do';
+  const list = tab === 'do' ? w.doing : tab === 'rev' ? w.rev : w.done;
+  const byP = {}; for (const x of list) (byP[x.p.code] = byP[x.p.code] || { p: x.p, l: [] }).l.push(x);
+  const groups = Object.values(byP);
+  const back = me.role === 'employee' ? '' : `<button class="lnk" data-a="go" data-v="people">← People</button>`;
+  return `<div class="head"><div><div class="lab">Profile</div><h1 style="display:flex;gap:16px;align-items:center"><span class="av" aria-hidden="true">${initials(name)}</span>${esc(name)}</h1></div>${back}</div>
+  <div class="meta">${pr.role}${pr.team ? ' · ' + esc(TEAMS[pr.team].name) : ''} · ${esc(pr.email)}</div>
+  <dl class="stats" style="margin-bottom:24px"><div><dt>Doing now</dt><dd>${w.doing.length}</dd></div><div><dt>To review</dt><dd>${w.rev.length}</dd></div><div class="${w.late ? 'bad' : ''}"><dt>Overdue</dt><dd>${w.late}</dd></div></dl>
+  <div class="seg" role="radiogroup" aria-label="Show" style="margin-bottom:22px">${[['do', 'Doing · ' + w.doing.length], ['rev', 'Reviewing · ' + w.rev.length], ['done', 'Closed · ' + w.done.length]].map(([k, l]) => `<button role="radio" aria-checked="${tab === k}" class="${tab === k ? 'on' : ''}" data-a="ptab" data-t="${k}">${l}</button>`).join('')}</div>
+  <div class="stack">${groups.map(({ p, l }) => `<section class="card"><div style="padding:16px 20px 10px;display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:16px;margin:0">${esc(p.name)}</h2><span class="sm"><span style="color:var(--blue);font-weight:600">${p.code}</span> · ${esc(p.client.split(' · ')[0])}</span></div>
+    ${l.sort((x, y) => x.a.due.localeCompare(y.a.due)).map(({ s, a }) => `<div class="sub" style="padding:13px 20px"><span style="flex:1 1 220px;min-width:0"><button class="lnk" style="color:var(--ink);text-align:left" data-a="openact" data-c="${s.code}">${esc(s.name)}</button><span class="sm" style="display:block">${s.code}</span></span>
+      <span style="width:84px" class="${late(a) ? 'red' : 'sm'}">${late(a) ? 'Overdue' : fd(a.due)}</span>
+      <span class="sm" style="width:190px">${tab === 'rev' ? 'Doer: ' + pl(s.doer) : 'Reviewer: ' + pl(s.rev)}</span>
+      <span style="width:120px">${tag(a.st)}</span></div>`).join('')}</section>`).join('') || `<div class="card empty">${tab === 'done' ? 'Nothing closed yet.' : tab === 'rev' ? 'Nothing to review.' : 'Nothing assigned right now.'}</div>`}</div>`;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (!me) { app.innerHTML = vLogin(); return; }
+  const v = { team: vTeam, people: vPeople, person: vPerson, work: vWork, create: vCreate, approvals: vApprovals, home: vHome, log: vLog }[ui.view] || vWork;
+  app.innerHTML = `<div class="wrap">${top()}${v()}</div>` + (ui.act ? actDialog() : '');
+  if (ui.focusDlg) { ui.focusDlg = false; const d = app.querySelector('.dlg'); if (d) { const f = d.querySelector('input.in:not([disabled]), textarea:not([disabled])'); (f || d).focus(); } }
+}
+
+/* ---------- actions ---------- */
+function signIn() {
+  const em = (ui.f.em || '').trim().toLowerCase(), pw = ui.f.pw || '';
+  const u = USERS.find((x) => x.email === em);
+  if (!u || pw !== PASS) { ui.err = 'That email and password don’t match a demo account.'; render(); return; }
+  me = u; try { sessionStorage.setItem(KEY + '-me', u.id); } catch (e) {}
+  ui = { view: landing(u), f: {}, open: { 20015: true }, filter: ['Due', 'In progress'], status: 'active', q: '', tab: 'do', teamSel: 'A' };
+  render();
+}
+
+function doAct(k, code) {
+  const r = findAct(code); if (!r) return;
+  const { s, a } = r; const f = ui.f; const cm = (f.cm || '').trim();
+  const ack = f.ack != null ? f.ack.trim() : a.ack;
+  let fil = a.filed || (a.cat === 'Statutory' ? TODAY : '');
+  if (f.fil != null) { const t = f.fil.trim(); fil = t ? (fromDisp(t) || t) : ''; }
+  const name = code + ' ' + a.name;
+  const note = (t) => a.notes.push({ who: me.name, when: fd(TODAY), text: t });
+  const withCm = (t) => t + (cm ? ': ' + cm : '');
+  if (k === 'comment') { if (!cm) { ui.err = 'Write a comment first.'; return render(); } note(cm); log('Commented on ' + name + ': ' + cm); toast('Comment added to ' + code + '.'); ui.f = {}; ui.err = ''; save(); return render(); }
+  if (k === 'start') { a.st = 'In progress'; note('Started'); log('Started ' + name); ui.f = {}; ui.err = ''; save(); return render(); }
+  if (k === 'save') { a.ack = ack; a.filed = fil; if (a.st === 'Not started') a.st = 'In progress'; if (cm) note(cm); log('Updated ' + name); toast('Saved ' + code + '.'); }
+  if (k === 'submit') {
+    if (a.cat === 'Statutory' && !ack) { ui.err = 'Add the ack. no.'; return render(); }
+    a.ack = ack; a.filed = fil; a.st = 'With reviewer'; note(withCm('Submitted for review')); log('Submitted ' + name + ' for review'); toast('Sent to ' + s.rev + ' for review.');
+  }
+  if (k === 'na') { if (!cm) { ui.err = 'Add a comment saying why.'; return render(); } a.st = 'Not applicable'; note('Not applicable: ' + cm); log('Marked ' + name + ' not applicable: ' + cm); }
+  if (k === 'approve') { if (me.name === s.doer) return; a.st = 'Done'; note(withCm('Approved')); log('Approved ' + name + ' as done'); toast(name + ' is done.'); }
+  if (k === 'back') { if (!cm) { ui.err = 'Add a comment saying what to change.'; return render(); } a.st = 'Sent back'; note('Sent back: ' + cm); log('Sent back ' + name + ': ' + cm); toast('Sent back to ' + s.doer + '.'); }
+  if (k === 'reopen') { a.st = 'In progress'; note(withCm('Reopened')); log('Reopened ' + name); }
+  ui.f = {}; ui.err = ''; ui.act = null; save(); render();
+}
+
+const app = document.getElementById('app');
+app.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.dataset.f) ui.f[el.dataset.f] = el.value;
+  if (el.id === 'q') { ui.q = el.value; const pos = el.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); }
+});
+app.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.dataset.f) ui.f[el.dataset.f] = el.value;
+  if (el.dataset.a === 'attach') {
+    const c = el.dataset.c, { a: x } = findAct(c); x.files = x.files || [];
+    for (const f of el.files) { const i = x.files.push({ name: f.name, size: f.size, who: me.name, when: fd(TODAY) }) - 1; log('Attached ' + f.name + ' to ' + c); }
+    save(); render(); return;
+  }
+  if (el.id === 'filpick') { ui.f.fil = toDisp(el.value); render(); return; }
+  if (el.dataset.a === 'sel') { const c = el.dataset.c; ui.sel = (ui.sel || []).filter((x) => x !== c); if (el.checked) ui.sel.push(c); ui.err = ''; render(); return; }
+  if (el.dataset.a === 'selall') { const codes = el.dataset.codes.split(','); ui.sel = (ui.sel || []).filter((x) => !codes.includes(x)); if (el.checked) ui.sel = ui.sel.concat(codes); ui.err = ''; render(); return; }
+  if (el.dataset.a === 'team') { ui.teamSel = el.value; ui.open = {}; render(); }
+  if (el.dataset.a === 'filt') { const o = el.dataset.o; ui.filter = el.checked ? ui.filter.concat(o) : ui.filter.filter((x) => x !== o); render(); }
+});
+app.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'login') signIn(); });
+document.addEventListener('keydown', (e) => {
+  const d = document.querySelector('.dlg');
+  if (d && e.key === 'Enter' && e.target.matches && e.target.matches('.dlg input.in')) { const b = d.querySelector('.bar .btn:not(.o)'); if (b) { e.preventDefault(); b.click(); } return; }
+  if (d && e.key === 'Tab') { const f = [...d.querySelectorAll('input:not([disabled]):not([type=file]):not([tabindex="-1"]), textarea, button:not([tabindex="-1"]), .clip')].filter((x) => x.offsetParent !== null);
+    if (f.length) { const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.act) { ui.act = null; ui.f = {}; ui.err = ''; render(); } });
+app.addEventListener('click', (e) => {
+  if (e.target.classList && e.target.classList.contains('ov')) { ui.act = null; ui.f = {}; ui.err = ''; return render(); }
+  const b = e.target.closest('[data-a]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
+  const a = b.dataset.a, c = b.dataset.c;
+  if (a === 'fill') { const u = USERS.find((x) => x.id === b.dataset.id); ui.f = { em: u.email, pw: PASS }; ui.err = ''; return render(); }
+  if (a === 'out') { me = null; try { sessionStorage.removeItem(KEY + '-me'); } catch (e) {} ui = { view: 'login', f: {}, open: {}, filter: ['Due', 'In progress'], status: 'active', q: '', tab: 'do', teamSel: 'A' }; return render(); }
+  if (a === 'go') { ui.toast = ''; ui.menu = false; ui.adding = null; ui.addAct = false; return go(b.dataset.v); }
+  if (a === 'untoast') { ui.toast = ''; return render(); }
+  if (a === 'status') { ui.status = b.dataset.s; return render(); }
+  if (a === 'toggle') { ui.open[c] = !ui.open[c]; ui.menu = false; return render(); }
+  if (a === 'menu') { ui.menu = ui.menu === c ? false : c; return render(); }
+  if (a === 'addsub') { ui.adding = c; ui.f = {}; ui.err = ''; ui.menu = false; return render(); }
+  if (a === 'cancelsub') { ui.adding = null; ui.err = ''; return render(); }
+  if (a === 'savesub') {
+    const p = findProj(c); const f = ui.f; const t = TEAMS[p.team];
+    const name = (f.sn || '').trim(), due = f.sd, doer = f.sdo || (me.role === 'employee' ? me.name : 'Riya Shah'), rev = f.srv || t.manager, cat = f.sc || 'Statutory';
+    if (!name) { ui.err = 'Give the subproject a name.'; return render(); }
+    if (!due) { ui.err = 'Add its due date.'; return render(); }
+    if (doer === rev) { ui.err = 'Doer and reviewer must be different people.'; return render(); }
+    const code = p.code + '-' + String(p.subs.length + 1).padStart(3, '0');
+    const pend = !isMgr(p.team);
+    p.subs.push({ code, name, doer, rev, by: me.name, pending: pend, acts: [A(1, name, cat, due, 'Not started')] });
+    if (!ui.filter.some((x) => x === 'Due' ? days(due) <= 30 : x === 'Not started')) ui.filter = ui.filter.concat('Not started');
+    log((pend ? 'Requested subproject ' : 'Added subproject ') + code + ' ' + name + ' (doer ' + doer + ', reviewer ' + rev + ')');
+    ui.adding = null; ui.f = {}; ui.err = ''; toast(pend ? code + ' sent to ' + t.manager + ' to approve.' : code + ' added. ' + doer + ' sees it in My work.'); save(); return render();
+  }
+  if (a === 'subok' || a === 'subno') {
+    const { s } = findSub(c);
+    if (s.by === me.name) return;
+    if (a === 'subok') { s.pending = false; log('Approved subproject ' + c + ' ' + s.name); toast(c + ' approved. ' + s.doer + ' sees it in My work.'); }
+    else { s.pending = false; s.rejected = true; log('Rejected subproject ' + c + ' ' + s.name); toast(c + ' rejected.'); }
+    save(); return render();
+  }
+  if (a === 'opensub') { ui.toast = ''; ui.act = c; ui.f = {}; ui.err = ''; ui.focusDlg = true; return render(); }
+  if (a === 'act') { ui.act = c; ui.f = {}; ui.err = ''; ui.focusDlg = true; return render(); }
+  if (a === 'logtog') { ui.logOpen[c] = !ui.logOpen[c]; return render(); }
+  if (a === 'selclear') { ui.sel = []; ui.err = ''; ui.f = {}; return render(); }
+  if (a === 'bulk') {
+    const d = ui.f.bd || '', rv = ui.f.br || '';
+    if (!d && !rv) { ui.err = 'Pick a new doer or reviewer.'; return render(); }
+    const subs = ui.sel.map((x) => findSub(x).s);
+    const bad = subs.find((x) => (d || x.doer) === (rv || x.rev));
+    if (bad) { ui.err = bad.code + ' would have the same doer and reviewer.'; return render(); }
+    for (const x of subs) {
+      if (d && d !== x.doer) { log('Changed doer of ' + x.code + ' ' + x.name + ' from ' + x.doer + ' to ' + d); x.doer = d; }
+      if (rv && rv !== x.rev) { log('Changed reviewer of ' + x.code + ' ' + x.name + ' from ' + x.rev + ' to ' + rv); x.rev = rv; }
+    }
+    toast(subs.length + ' subproject' + (subs.length > 1 ? 's' : '') + ' updated.');
+    ui.sel = []; ui.f = {}; ui.err = ''; save(); return render();
+  }
+  if (a === 'cal') { const pk = document.getElementById('filpick'); try { pk.showPicker(); } catch (err) { pk.focus(); pk.click(); } return; }
+  if (a === 'person') { ui.toast = ''; return go('person', { person: b.dataset.n, ptab: 'do' }); }
+  if (a === 'ptab') { ui.ptab = b.dataset.t; return render(); }
+  if (a === 'closeact') { ui.act = null; ui.f = {}; ui.err = ''; return render(); }
+  if (a === 'quick') { ui.toast = ''; ui.menu = false; ui.act = c; ui.f = {}; ui.err = ''; ui.focusDlg = true; return render(); }
+
+  if (a === 'rmfile') { const { a: x } = findAct(c); const f = x.files.splice(+b.dataset.i, 1)[0]; for (const k in BLOBS) if (k.startsWith(c + '|')) delete BLOBS[k]; log('Removed ' + f.name + ' from ' + c); save(); return render(); }
+  if (a === 'openact') { ui.toast = ''; ui.act = c; ui.f = {}; ui.err = ''; ui.focusDlg = true; return render(); }
+  if (a === 'do') return doAct(b.dataset.k, c);
+  if (a === 'tab') { ui.tab = b.dataset.t; return render(); }
+  if (a === 'fee') { ui.f.fee = b.dataset.x; return render(); }
+  if (a === 'createp') {
+    const f = ui.f; const fee = f.fee || 'Final'; const amt = Number(String(f.fa || '').replace(/[^0-9]/g, ''));
+    const err = !f.cg ? 'Choose a client group.' : !(f.pn || '').trim() ? 'Give the project a name.' : fee === 'Final' && !amt ? 'A final fee needs an amount.' : fee === 'Not yet decided' && !f.fdd ? 'Add the date by which the fee will be decided.' : (f.pe || '2028-03-31') < (f.ps || '2027-07-01') ? 'The end date is before the start date.' : '';
+    if (err) { ui.err = err; return render(); }
+    const code = String(db.next++);
+    db.projects.unshift({ code, name: f.pn.trim(), client: f.cg, team: me.team, type: f.pt || TYPES[0], status: 'pending', by: me.name, sentOn: fd(TODAY), fee, amount: amt, decide: f.fdd || '', start: f.ps || '2027-07-01', end: f.pe || '2028-03-31', subs: [] });
+    log('Sent project ' + code + ' ' + f.pn.trim() + ' for approval');
+    save(); ui.toast = 'Project ' + code + ' sent to the Practice Leader. You can add subprojects once it is approved.'; return go('team');
+  }
+  if (a === 'resubmit') { const p = findProj(c); p.status = 'pending'; p.sentOn = fd(TODAY); p.decided = null; log('Resubmitted project ' + c + ' for approval'); save(); toast('Project ' + c + ' sent again.'); return render(); }
+  if (a === 'papprove' || a === 'pback') {
+    const p = findProj(c); const cm = (ui.f['cm-' + c] || '').trim();
+    if (p.by === me.name) { ui.err = 'You made this change, so someone else must approve it.'; ui.errFor = c; return render(); }
+    if (a === 'pback' && !cm) { ui.err = 'Add a comment so ' + p.by + ' knows what to change.'; ui.errFor = c; return render(); }
+    if (a === 'papprove') { p.status = 'active'; p.decided = 'Approved by ' + me.name + (cm ? ': ' + cm : ''); log('Approved project ' + c + ' ' + p.name); toast('Project ' + c + ' approved. ' + TEAMS[p.team].name + ' can start work.'); }
+    else { p.status = 'sentback'; p.note = cm; p.noteBy = me.name; p.decided = 'Sent back: ' + cm; log('Sent back project ' + c + ': ' + cm); toast('Sent back to ' + p.by + '.'); }
+    ui.err = ''; ui.f = {}; save(); return render();
+  }
+  if (a === 'reset') { db = seed(); save(); ui.toast = 'Demo data reset.'; return render(); }
+});
+document.addEventListener('click', (e) => { if (!e.target.isConnected) return; if (ui.menu && !e.target.closest('.tools')) { ui.menu = false; render(); } });
+render();
+}
+</script>
+</body>
+</html>
