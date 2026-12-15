@@ -18,7 +18,7 @@ export default function GroupDialog({ onClose, onCreated }: {
       onCreated(r.id!);
     });
   return (
-    <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="ng-t">
         <div className="hd">
           <div><h2 id="ng-t">New group</h2><div className="sm">The group number is given automatically</div></div>
@@ -29,7 +29,7 @@ export default function GroupDialog({ onClose, onCreated }: {
           <div><label htmlFor="gc">Client category</label>
             <select id="gc" className="in" value={cat} onChange={(e) => setCat(e.target.value)}>{CLIENT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></div>
           {err && <p className="err" role="alert">{err}</p>}
-          <div className="bar"><button type="button" className="btn o" onClick={onClose}>Cancel</button><button className="btn" disabled={busy}>Create group</button></div>
+          <div className="bar"><button className="btn" disabled={busy}>Create group</button><button type="button" className="btn o" onClick={onClose}>Cancel</button></div>
         </form>
       </div>
     </div>

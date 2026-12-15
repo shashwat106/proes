@@ -28,6 +28,7 @@ h2{margin:0;font-size:17px;font-weight:700}
 .btn.o:hover{background:var(--soft)}
 .btn.q{background:none;color:var(--mut);padding:0 10px}
 .btn.s{height:36px;padding:0 13px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:default}.btn:disabled:hover{background:var(--blue)}.btn.o:disabled:hover{background:#fff}.btn.q:disabled:hover{background:none}
 .seg{display:inline-flex;padding:4px;background:var(--soft);border-radius:10px;flex-wrap:wrap}
 .seg button{height:36px;padding:0 14px;border:0;border-radius:7px;background:none;color:var(--mut);font-weight:500;font-size:14px;cursor:pointer}
 .seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(46,43,40,.12)}
@@ -255,19 +256,17 @@ select.in{height:44px}
 .back{font-size:14px;font-weight:500;color:var(--mut)}
 .back:hover{color:var(--ink)}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
-.tbl th{text-align:left;font-size:12px;font-weight:600;color:var(--mut);padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
-.tbl td{padding:13px 16px;border-top:1px solid var(--soft);vertical-align:middle}
+.tbl th{text-align:left;font-size:12px;font-weight:500;color:var(--mut);padding:8px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 14px;border-top:1px solid var(--soft);border-bottom:0;vertical-align:middle}
+.tbl tbody tr:hover td{background:#FAF8F4}
+.tbl tr.off td{color:var(--mut)}
+.tbl tr.off .pn{font-weight:500}
 .tbl tr:first-child td{border-top:0}
 .tbl .num{color:var(--blue);font-weight:600;white-space:nowrap}
 .tbl .r{text-align:right}
 .tbl tr.bad td{background:#FBEDEB;color:var(--red)}
 .tbl a.pl2{color:var(--ink);font-weight:600}.tbl a.pl2:hover{color:var(--blue)}
 .tblwrap{overflow-x:auto}
-.ptabs{display:flex;gap:4px;margin:20px 0 14px;flex-wrap:wrap}
-.ptabs a{height:34px;padding:0 13px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:14px;font-weight:500}
-.ptabs a:hover{background:#EBE6DD;color:var(--ink)}
-.ptabs a.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
-.ptabs b{font-weight:600;color:var(--mut);font-size:12px}
 .form{padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
 .form .full{grid-column:1/-1}
 .form label,.dlg label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
@@ -289,18 +288,11 @@ select.in{height:44px}
 @media(max-width:640px){.form{grid-template-columns:1fr;padding:18px}.tbl .hide{display:none}}
 .plink{color:var(--ink)}.plink:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .okc{color:#3F5636;font-weight:600}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-.tcard{display:flex;flex-direction:column;gap:12px;text-align:left;padding:16px;background:#fff;border:1px solid var(--line);border-radius:12px;cursor:pointer;font:inherit;color:var(--ink)}
-.tcard:hover{border-color:#CBC3B7;box-shadow:0 2px 8px rgba(46,43,40,.06)}
-.tname{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:16px}
-.tlist{display:flex;flex-direction:column;gap:8px}
-.tp{display:flex;align-items:center;gap:8px;font-size:14px}
 .tmgr{margin-left:auto;font-size:11px;font-weight:600;color:var(--blue);background:var(--pick);padding:2px 7px;border-radius:999px}
 .sw{width:38px;height:22px;border-radius:11px;border:0;background:#D3CBBF;position:relative;cursor:pointer;padding:0;flex:none}
 .sw span{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
 .sw.on{background:var(--blue)}.sw.on span{transform:translateX(16px)}
 .sw:disabled{opacity:.5;cursor:default}
-.tp .av.s{width:26px;height:26px;font-size:11px}
 .tcell{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:36px;padding:0 10px;margin-left:-10px;border:1px solid transparent;border-radius:8px;background:none;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;text-align:left}
 .tcell svg{color:var(--mut);flex:none}
 .tcell:hover,.tcell[aria-expanded="true"]{border-color:#D3CBBF;background:#fff}
@@ -319,21 +311,6 @@ select.in{height:44px}
 .ipre{border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .ifoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-top:1px solid var(--soft);background:#FAF8F4;border-radius:0 0 12px 12px}
 @media(max-width:640px){.imp .isec{padding:18px}.ifoot{padding:14px 18px}}
-.glist{overflow:hidden}
-.grow{display:flex;align-items:center;gap:18px;padding:16px 20px;border-top:1px solid var(--soft);color:var(--ink)}
-.grow:first-child{border-top:0}
-.grow:hover{background:#FAF8F4;color:var(--ink)}
-.grow:hover .gchev{color:var(--blue);transform:translateX(2px)}
-.gno{width:56px;flex:none;color:var(--blue);font-weight:600;font-size:14px}
-.gmain{flex:1;min-width:0;display:flex;flex-direction:column}
-.gmain b{font-weight:600}
-.gcount{display:flex;flex-direction:column;align-items:flex-end;font-size:14px;white-space:nowrap}
-.gcount b{font-weight:600}
-.gchev{color:#A39B91;flex:none;transition:transform .15s,color .15s}
-.prog{display:inline-flex;align-items:center;gap:8px}
-.bar2{width:72px;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
-.bar2 span{display:block;height:100%;background:#6F8463;border-radius:3px}
-@media(max-width:480px){.grow{gap:12px;padding:14px 16px}.gno{width:auto}}
 
 /* ---------------------------------------------------------------- round 8 (see docs/design/DESIGN.md) */
 /* Form controls stay light even when the browser is in dark mode. */
@@ -396,3 +373,35 @@ input.datef{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .vsw a{width:38px;height:34px;color:var(--mut);display:grid;place-items:center}.vsw a+a{border-left:1px solid var(--line)}.vsw a:hover{color:var(--ink)}
 .vsw a.on{background:var(--pick);color:var(--blue2)}
 .pband{background:var(--linen)}
+
+/* ---------------------------------------------------------------- admin screens on the member template */
+/* Page header: title and actions, then (where there are views) the same lean bar as My work. */
+.head.mb{margin-bottom:22px}
+.head.mb+.wbar{margin-top:0}
+.back{display:inline-block;margin-bottom:10px}
+.eyebrow{display:flex;align-items:baseline;gap:10px;font-size:14px;color:var(--mut)}
+.eyebrow .code{width:auto}
+.narrow{max-width:760px}
+.wnote{font-size:13px;font-weight:500;color:#7A5518;padding-bottom:12px}
+.sm.wait{color:var(--blue2);font-weight:500}
+/* People table */
+.pn{font-weight:600}
+.you{margin-left:8px;font-size:11px;font-weight:600;color:var(--blue);background:var(--pick);padding:1px 7px;border-radius:999px;vertical-align:1px}
+.ecell.need{color:#7A5518;background:#F7EDD9;font-weight:500}
+.tbl select.ein{width:auto;min-width:140px;padding:0 6px}
+.clip1{display:block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.in.r{text-align:right}
+/* Team dialog: a searchable member list that stays a fixed height */
+.mpick{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.mpick legend{display:flex;justify-content:space-between;width:100%}
+.dlg label.search,.mpick .search{display:flex;width:100%;margin:0;font-size:14px;font-weight:400}
+.mlist{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
+.mlist label{display:flex;gap:10px;align-items:center;font-weight:500;font-size:14px;padding:8px 10px;margin:0;border-radius:6px;cursor:pointer}
+.mlist label:hover{background:var(--soft)}
+/* Review dialog details */
+.kvl{border:1px solid var(--soft);border-radius:10px}
+/* Saved messages float at the bottom, where the eye already is, and leave on their own. */
+.toast.fl{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);margin:0;z-index:40;min-width:260px;max-width:calc(100% - 40px);box-shadow:0 8px 24px rgba(46,43,40,.14)}
+.tcell span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.tbl td.sm:not(.hide){white-space:nowrap}
+@media(max-width:640px){.wtabs{gap:18px;overflow-x:auto;scrollbar-width:none}.wtabs a{white-space:nowrap;font-size:15px}.tcell span{max-width:96px}.tbl th,.tbl td{padding-left:10px;padding-right:10px}.head.mb .bar{width:100%}.head.mb .search{flex:1;width:auto}}

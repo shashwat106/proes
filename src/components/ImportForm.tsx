@@ -12,7 +12,7 @@ type Row = { line: number; code: string; name: string; due: string; proj?: Proj;
 //  * "From the file": the first column is the project code, so one file can fill several projects.
 // Bad rows are shown in red and skipped; the rest go in as Not started, to the team the project was given.
 // The team then sets doer and reviewer with Select all.
-export default function ImportForm({ projects, initial }: { projects: Proj[]; initial?: string }) {
+export default function ImportForm({ projects, initial, doneHref = "/projects" }: { projects: Proj[]; initial?: string; doneHref?: string }) {
   const router = useRouter();
   const pick = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState("");
@@ -72,8 +72,8 @@ export default function ImportForm({ projects, initial }: { projects: Proj[]; in
       <div className="card" style={{ padding: 28 }}>
         <h2 style={{ margin: "0 0 6px" }}>{done} subproject{done === 1 ? "" : "s"} added</h2>
         <p className="sm" style={{ margin: "0 0 18px" }}>They show in each project as Not started. The team sets doer and reviewer with Select all.</p>
-        <div className="bar"><button className="btn o" onClick={() => { setDone(null); setFile(""); }}>Import another file</button>
-          <button className="btn" onClick={() => router.push("/projects")}>Done</button></div>
+        <div className="bar"><button className="btn" onClick={() => router.push(doneHref)}>Done</button>
+          <button className="btn o" onClick={() => { setDone(null); setFile(""); }}>Import another file</button></div>
       </div>
     );
   }
@@ -154,8 +154,8 @@ export default function ImportForm({ projects, initial }: { projects: Proj[]; in
         <div className="ifoot">
           <span className="sm">{bad.length ? `${bad.length} row${bad.length > 1 ? "s" : ""} in red will be skipped. ` : ""}{good.length ? `${good.length} go${good.length === 1 ? "es" : ""} in as Not started${teams.length === 1 ? ` for ${teams[0]}` : ""}.` : "Nothing to import."}</span>
           <span className="bar">
-            <button className="btn o" onClick={() => { setData(null); setFile(""); }}>Cancel</button>
             <button className="btn" disabled={busy || !good.length} onClick={save}>Import {good.length} subproject{good.length === 1 ? "" : "s"}</button>
+            <button className="btn o" onClick={() => { setData(null); setFile(""); }}>Cancel</button>
           </span>
         </div>
       )}

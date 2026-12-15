@@ -15,9 +15,9 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
   ]);
   const back = me.role === "manager" ? "/teams" : "/projects";
   return (
-    <div style={{ maxWidth: 720 }}>
+    <div className="narrow">
       <Link href={back} className="back">← {me.role === "manager" ? "My teams" : "Projects"}</Link>
-      <h1 style={{ margin: "8px 0 20px" }}>Create project</h1>
+      <div className="head mb"><h1>Create project</h1></div>
       <ProjectForm
         initialGroup={(await searchParams).g}
         groups={groups ?? []}
