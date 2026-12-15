@@ -32,3 +32,12 @@ export const isLate = (s: { due: string; status: Status }) =>
   !["closed", "not_applicable", "submitted"].includes(s.status) && s.due < todayIso();
 
 export const firstName = (n: string) => n.split(" ")[0];
+
+// Whole days from a to b (ISO dates).
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+// The Sunday that ends this week (weeks run Monday to Sunday), plus `weeks` more weeks.
+export const weekEndIso = (weeks = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7) + 7 * weeks);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};

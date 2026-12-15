@@ -1,0 +1,41 @@
+"use client";
+import { useState } from "react";
+import type { Person, Sub } from "@/lib/data";
+import Tag from "./Tag";
+import SubDialog from "./SubDialog";
+
+export type Card = { sub: Sub; when: string; tone: "late" | "today" | "" };
+export type Column = { title: string; cards: Card[]; lead?: boolean };
+
+// My work as a board: This week (late and today first), Next week, Later.
+// Each card opens the usual filing pop-up.
+export default function WorkBoard({
+  columns, me, people, peopleByTeam,
+}: { columns: Column[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]> }) {
+  const [open, setOpen] = useState<Sub | null>(null);
+  const peopleFor = (team: string) => (peopleByTeam ? peopleByTeam[team] ?? [] : people);
+
+  return (
+    <>
+      <div className="board">
+        {columns.map((c) => (
+          <section key={c.title} className={`bcol ${c.lead ? "lead" : ""}`} aria-label={c.title}>
+            <h2>{c.title} <span>{c.cards.length}</span></h2>
+            {c.cards.length === 0 && <p className="bempty">Nothing here.</p>}
+            {c.cards.map(({ sub: s, when, tone }) => (
+              <button key={s.id} className="bcard" onClick={() => setOpen(s)}>
+                <span className="bname">{s.name}</span>
+                <span className="bclient">{s.project.client.name} · {s.code}</span>
+                <span className="bfoot">
+                  <span className={`bwhen ${tone}`}>{when}</span>
+                  {s.status !== "not_started" && <Tag status={s.status} />}
+                </span>
+              </button>
+            ))}
+          </section>
+        ))}
+      </div>
+      {open && <SubDialog sub={open} me={me} boss={false} people={peopleFor(open.project.team_id)} onClose={() => setOpen(null)} />}
+    </>
+  );
+}

@@ -193,3 +193,20 @@ select.in{height:44px}
 .duebtn{border:0;background:none;padding:2px 0;font:inherit;text-align:left;cursor:pointer;border-radius:6px}
 .duebtn:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 .duein{height:32px;width:100%;max-width:150px;border:1px solid var(--blue);border-radius:6px;padding:0 6px;font:inherit;font-size:13px;color:var(--ink);background:#fff;outline:2px solid rgba(51,70,211,.18)}
+/* My work board: This week / Next week / Later */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.bcol{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.bcol.lead{background:var(--soft);border-color:transparent}
+.bcol h2{font-size:16px;margin:2px 4px 4px}
+.bcol h2 span{color:var(--mut);font-weight:500}
+.bcard{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer}
+.bcol:not(.lead) .bcard{background:#FBFBFA}
+.bcard:hover{border-color:#C9CCD3;box-shadow:0 2px 8px rgba(22,24,29,.06)}
+.bcard:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.bname{font-weight:600;font-size:15px}
+.bclient{font-size:13px;color:var(--mut)}
+.bfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;min-height:24px;font-size:14px}
+.bwhen.late{color:var(--red);font-weight:600}
+.bwhen.today{font-weight:700}
+.bempty{color:var(--mut);font-size:14px;margin:4px}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
