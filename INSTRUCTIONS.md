@@ -94,7 +94,8 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 ## Importing subprojects from Excel
 
 - **The admin can import subprojects from an Excel file** (.xlsx or .csv, one row per subproject). A template is downloadable.
-- Columns: project code, subproject name, due date (DD-MM-YYYY).
+- **Pick the project at the top of the import page** (opening the import from a project page picks it for you). Then the file needs only two columns: subproject name, due date (DD-MM-YYYY).
+- Or leave it on "From the file": the first column is the project code, so one file can fill several projects.
 - **The team is set once, when the project is created.** Every subproject in that project, imported or added, goes to that team automatically. A row with an unknown project code is shown in red and skipped; the rest import as Not started.
 - No separate assignment screen: the team sets doer and reviewer with the existing **Select all** bulk change.
 

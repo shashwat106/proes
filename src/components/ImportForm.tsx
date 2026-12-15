@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importSubprojects } from "@/app/actions";
 import { dmy } from "@/lib/labels";
@@ -7,14 +7,18 @@ import { dmy } from "@/lib/labels";
 type Proj = { code: number; name: string; team: string };
 type Row = { line: number; code: string; name: string; due: string; proj?: Proj; problem?: string };
 
-// Import subprojects from Excel (.xlsx or .csv). Columns: project code, subproject name, due date (DD-MM-YYYY).
-// Rows with an unknown project code are shown in red and skipped; the rest go in as Not started,
-// to the team the project was given. The team then sets doer and reviewer with Select all.
-export default function ImportForm({ projects }: { projects: Proj[] }) {
+// Import subprojects from Excel (.xlsx or .csv).
+//  * A project picked at the top: every row goes into it. Columns: subproject name, due date (DD-MM-YYYY).
+//  * "From the file": the first column is the project code, so one file can fill several projects.
+// Bad rows are shown in red and skipped; the rest go in as Not started, to the team the project was given.
+// The team then sets doer and reviewer with Select all.
+export default function ImportForm({ projects, initial }: { projects: Proj[]; initial?: string }) {
   const router = useRouter();
   const pick = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState("");
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [data, setData] = useState<unknown[][] | null>(null);
+  const [target, setTarget] = useState(initial && projects.some((p) => String(p.code) === initial) ? initial : "");
+  const rows = useMemo(() => (data ? toRows(data, target, projects) : null), [data, target, projects]);
   const [over, setOver] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<number | null>(null);
@@ -25,29 +29,16 @@ export default function ImportForm({ projects }: { projects: Proj[] }) {
   const read = async (f: File) => {
     setErr(""); setDone(null); setFile(f.name);
     try {
-      let data: unknown[][];
-      if (/\.csv$/i.test(f.name)) data = parseCsv(await f.text());
+      let raw: unknown[][];
+      if (/\.csv$/i.test(f.name)) raw = parseCsv(await f.text());
       else if (/\.xlsx$/i.test(f.name)) {
         const { readSheet } = await import("read-excel-file/browser");
-        data = (await readSheet(f)) as unknown[][];
-      } else { setRows(null); return setErr("Choose an .xlsx or .csv file."); }
-      const out: Row[] = [];
-      data.forEach((cells, i) => {
-        const [c, n, d] = cells.map((v) => (v instanceof Date ? v : String(v ?? "").trim()));
-        if (i === 0 && !/^\d+$/.test(String(c))) return; // header row
-        if (!c && !n && !d) return;
-        const code = String(c), name = String(n ?? "");
-        const due = toIso(d);
-        const proj = projects.find((p) => String(p.code) === code);
-        out.push({
-          line: i + 1, code, name, due, proj,
-          problem: !proj ? "No project with this code" : !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined,
-        });
-      });
-      if (!out.length) { setRows(null); return setErr("The file has no rows."); }
-      setRows(out);
+        raw = (await readSheet(f)) as unknown[][];
+      } else { setData(null); return setErr("Choose an .xlsx or .csv file."); }
+      if (!raw.some((r) => r.some((v) => String(v ?? "").trim()))) { setData(null); return setErr("The file has no rows."); }
+      setData(raw);
     } catch {
-      setRows(null); setErr("This file could not be read. Save it as .xlsx or .csv and try again.");
+      setData(null); setErr("This file could not be read. Save it as .xlsx or .csv and try again.");
     }
   };
 
@@ -55,12 +46,14 @@ export default function ImportForm({ projects }: { projects: Proj[] }) {
     start(async () => {
       const r = await importSubprojects(good.map((g) => ({ code: Number(g.code), name: g.name, due: g.due })));
       if (!r.ok) return setErr(r.error);
-      setDone(r.added ?? good.length); setRows(null);
+      setDone(r.added ?? good.length); setData(null);
       router.refresh();
     });
 
   const template = () => {
-    const csv = "Project code,Subproject name,Due date (DD-MM-YYYY)\n20015,GSTR-1 July,11-08-2027\n";
+    const csv = target
+      ? "Subproject name,Due date (DD-MM-YYYY)\nGSTR-1 July,11-08-2027\n"
+      : "Project code,Subproject name,Due date (DD-MM-YYYY)\n20015,GSTR-1 July,11-08-2027\n";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = "subprojects-template.csv"; a.click();
@@ -72,7 +65,7 @@ export default function ImportForm({ projects }: { projects: Proj[] }) {
   if (done != null) {
     return (
       <div className="card" style={{ padding: 28 }}>
-        <h2 style={{ margin: "0 0 6px" }}>{done} subprojects added</h2>
+        <h2 style={{ margin: "0 0 6px" }}>{done} subproject{done === 1 ? "" : "s"} added</h2>
         <p className="sm" style={{ margin: "0 0 18px" }}>They show in each project as Not started. The team sets doer and reviewer with Select all.</p>
         <div className="bar"><button className="btn o" onClick={() => { setDone(null); setFile(""); }}>Import another file</button>
           <button className="btn" onClick={() => router.push("/projects")}>Done</button></div>
@@ -82,6 +75,14 @@ export default function ImportForm({ projects }: { projects: Proj[] }) {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
+      <div className="card" style={{ padding: "16px 20px" }}>
+        <label htmlFor="ip">Project</label>
+        <select id="ip" className="in" value={target} onChange={(e) => setTarget(e.target.value)}>
+          <option value="">From the file (first column is the project code)</option>
+          {projects.map((p) => <option key={p.code} value={String(p.code)}>{p.code} · {p.name} · {p.team}</option>)}
+        </select>
+        <div className="hint">{target ? "Every row in the file goes into this project." : "One file can fill several projects."}</div>
+      </div>
       <input ref={pick} type="file" accept=".xlsx,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) read(f); e.target.value = ""; }} />
       {!rows && (
         <>
@@ -94,8 +95,8 @@ export default function ImportForm({ projects }: { projects: Proj[] }) {
           </button>
           <div className="card" style={{ padding: "16px 20px" }}>
             <div className="lblrow"><span className="lab">Columns in the file</span><button className="lnk" style={{ fontSize: 13 }} onClick={template}>Download template</button></div>
-            <div className="chips" style={{ margin: "10px 0" }}><span className="chip">Project code</span><span className="chip">Subproject name</span><span className="chip">Due date (DD-MM-YYYY)</span></div>
-            <div className="sm">Each subproject goes into its project, and to the team the project was given when it was created.</div>
+            <div className="chips" style={{ margin: "10px 0" }}>{!target && <span className="chip">Project code</span>}<span className="chip">Subproject name</span><span className="chip">Due date (DD-MM-YYYY)</span></div>
+            <div className="sm">Subprojects go to the team the project was given when it was created.</div>
           </div>
         </>
       )}
@@ -129,14 +130,38 @@ export default function ImportForm({ projects }: { projects: Proj[] }) {
           <div className="lblrow" style={{ padding: "14px 16px", borderTop: "1px solid var(--soft)", flexWrap: "wrap", gap: 10 }}>
             <span className="sm">{bad.length ? `${bad.length} row${bad.length > 1 ? "s are" : " is"} skipped (shown in red). ` : ""}{good.length ? `${good.length} go in as Not started${teams.length === 1 ? ` for ${teams[0]}` : ""}.` : "Nothing to import."}</span>
             <span className="bar">
-              <button className="btn o" onClick={() => { setRows(null); setFile(""); }}>Cancel</button>
-              <button className="btn" disabled={busy || !good.length} onClick={save}>Import {good.length} subprojects</button>
+              <button className="btn o" onClick={() => { setData(null); setFile(""); }}>Cancel</button>
+              <button className="btn" disabled={busy || !good.length} onClick={save}>Import {good.length} subproject{good.length === 1 ? "" : "s"}</button>
             </span>
           </div>
         </div>
       )}
     </div>
   );
+}
+
+// Turn sheet rows into checked rows. With a project picked, columns are name and due date
+// (a leading project-code column is ignored if present); otherwise code, name, due date.
+function toRows(data: unknown[][], target: string, projects: Proj[]): Row[] {
+  const out: Row[] = [];
+  data.forEach((raw, i) => {
+    const cells = raw.map((v) => (v instanceof Date ? v : String(v ?? "").trim()));
+    if (!cells.some((v) => v)) return;
+    let [c, n, d] = cells;
+    if (target) {
+      if (cells.length >= 3 && /^\d+$/.test(String(cells[0])) && cells[2]) { n = cells[1]; d = cells[2]; } else { n = cells[0]; d = cells[1]; }
+      c = target;
+    }
+    const due = toIso(d);
+    if (i === 0 && !due && (target || !/^\d+$/.test(String(c)))) return; // header row
+    const code = String(c ?? ""), name = String(n ?? "");
+    const proj = projects.find((p) => String(p.code) === code);
+    out.push({
+      line: i + 1, code, name, due, proj,
+      problem: !proj ? "No project with this code" : !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined,
+    });
+  });
+  return out;
 }
 
 // DD-MM-YYYY (or DD/MM/YYYY), or an Excel date cell → YYYY-MM-DD. Empty when it isn't a real date.
