@@ -1,0 +1,80 @@
+# Acupro Practice: instructions and tags
+
+The rules the app is built to. Keep to these when changing anything, and add new instructions here.
+
+## The four status tags
+
+A subproject has exactly these four statuses. No others.
+
+| Tag | Means |
+| --- | --- |
+| **Not started** | Nobody has worked on it yet. |
+| **Work in progress** | The doer is working on it. |
+| **Sent for review** | The doer has sent it to the reviewer. |
+| **Reviewed and closed** | The reviewer has checked and closed it. |
+
+- **Send back:** when the reviewer sends work back, it goes to **Work in progress**. There is no "Sent back" tag.
+- **Not applicable:** the subproject closes, and its date filed shows **NA**.
+- **Starting work:** there is no Start work button. When the doer uploads a file, Not started becomes Work in progress.
+
+## People and structure
+
+- Work is organised as team → project → subproject.
+- There are four levels:
+  - **Partner** sees all teams.
+  - **Admin** handles people, teams and settings only, with no client work.
+  - **Manager** runs their team.
+  - **Member** sees only their own work.
+- There are **no approvals anywhere**. Projects and subprojects are live as soon as they are added.
+- Manager and member screens look mostly the same.
+
+## Look and feel
+
+- Aesthetics, decluttering and simplicity come first. Nothing cluttered.
+- Pop-ups are small and simple. Prefer editing in place, like Excel.
+- Reference screenshots are for **inspiration** (layout and sorting), not to copy. Redesign in the app's own style.
+- Remove anything that doesn't earn its place: labels, help text, extra buttons, extra counts.
+- **Top bar:** a clean, light floating bar with the Acupro mark, the page links, and your name and role with a sign-out icon.
+
+## Teams page
+
+- The header shows just the team name, with project search on the right. No name label, help text or summary counts.
+- **Search** finds projects by name, code or client.
+- By default each project shows only **Not started** and **Work in progress**.
+- **Sent for review** and **Reviewed and closed** appear through the **Filter** button, which sits in each project's "Select all" line.
+- A project's count shows only open work (Not started plus Work in progress), as "N open".
+
+## Adding subprojects
+
+- Add them like rows in Excel: open the row with **+ Add subproject**, type the name, Tab across, and press Enter to add. Esc clears the row, or closes it when it's empty.
+- The row has name, due date, doer, reviewer, Add and ×. There is **no type picker**; new subprojects are saved as Statutory.
+
+## Due dates
+
+- A due date can be changed by clicking it and editing it in place, like an Excel cell. No pop-up.
+
+## Filing pop-up (doer)
+
+- **Date filed** is prefilled with today's date.
+- **Tab** moves through the fields.
+- On the paperclip, **Enter** opens the file upload. After the upload, **Enter** sends the work for review.
+- The buttons are **Send for review** and **Not applicable**.
+- For the reviewer, the buttons are **Reviewed, close** and **Send back**.
+
+## My work
+
+- Tabs: **To do** and **To review** only. No Submitted or Closed section.
+- Sorted into three columns of cards: **This week**, **Next week** and **Later**.
+- There is no "+ Subproject" button on this page.
+
+## Activity log
+
+- Grouped by project.
+- Team members can read their own team's log.
+
+## Technical rules
+
+- All writes go through database functions. The activity log is append-only.
+- No service-role key in the app.
+- `ALLOW_TEST_LOGINS` must never be set in production.
+- Before finishing a change, run `npx tsc --noEmit`, `npx eslint src` and `npm run test:access`.
