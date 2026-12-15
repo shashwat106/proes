@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { daysBetween, fd, inr, isoInDays, todayIso } from "@/lib/labels";
+import { daysBetween, fd, inr, isoInDays, nearDate, todayIso } from "@/lib/labels";
 import Tag from "@/components/Tag";
 import type { Status } from "@/lib/labels";
 
@@ -48,14 +48,14 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     const d = daysBetween(today, s.due);
     if (open(s) && d < 0) return <span className="late">{-d} day{d === -1 ? "" : "s"} late</span>;
     if (open(s) && d === 0) return <span className="today">Today</span>;
-    return fd(s.due);
+    return nearDate(s.due);
   };
 
   return (
     <>
-      <div className="head" style={{ marginBottom: 20 }}>
+      <div className="head mb">
         <div>
-          <h1 style={{ margin: 0 }}>{nLate ? `${nLate} statutory filing${nLate > 1 ? "s are" : " is"} late` : "No statutory filing is late"}</h1>
+          <h1>{nLate ? `${nLate} statutory filing${nLate > 1 ? "s are" : " is"} late` : "No statutory filing is late"}</h1>
           <p className="sm" style={{ margin: "4px 0 0" }}>{dateLine}</p>
         </div>
       </div>

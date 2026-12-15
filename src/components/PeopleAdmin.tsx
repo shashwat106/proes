@@ -99,7 +99,7 @@ export default function PeopleAdmin({ me, people, teams, members }: {
           {shownPeople.length === 0 ? <div className="empty">No one matches &quot;{q}&quot;.</div> : (
             <div className="tblwrap">
               <table className="tbl">
-                <thead><tr><th>Name</th><th>Team</th><th style={{ width: 170 }}>Level</th><th style={{ width: 90 }}>Access</th></tr></thead>
+                <thead><tr><th>Name</th><th style={{ width: "30%" }}>Team</th><th style={{ width: "20%" }}>Level</th><th style={{ width: 96 }}>Access</th></tr></thead>
                 <tbody>
                   {shownPeople.map((p) => {
                     const self = p.id === me;
@@ -176,8 +176,9 @@ function LevelCell({ person, disabled, onPick }: { person: P; disabled: boolean;
   if (disabled) return <span className={label ? "" : "sm"}>{label || "Not set"}</span>;
   if (!editing) {
     return (
-      <button className={`ecell ${label ? "" : "need"}`} aria-label={`Level for ${person.full_name}: ${label || "not set"}, change`} onClick={() => setEditing(true)}>
-        {label || "Pick a level"}
+      <button className={`tcell ${label ? "" : "need"}`} aria-label={`Level for ${person.full_name}: ${label || "not set"}, change`} onClick={() => setEditing(true)}>
+        <span>{label || "Pick a level"}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
     );
   }

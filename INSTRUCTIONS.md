@@ -165,3 +165,9 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - Every list of subprojects uses the demo's row: 47px rows, 15px number, name and people, 13px column heads.
 - Fields everywhere use the demo's style: 42px high, firm border (#958C82), 7px corners; form and pop-up labels are small and grey.
 - Ask before removing any element from the app.
+- One page header everywhere: 28px title at the same height on every page, 22px to the content below.
+- Every button 42px with 9px corners (small tools 36px); every page search 42px.
+- Anything that can be changed in a table shows a small chevron (Team, Level); open pickers look alike.
+- With two or more teams side by side, each subproject is a two-line row: number, name, status on top; due date and doer → reviewer under it.
+- A date in the next 12 days carries its weekday ("Sun 20 Dec") on every screen, whatever its status.
+- In pop-ups, every second button has an outline (Cancel, Add comment, Not applicable).

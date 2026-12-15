@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
-import { daysBetween, fd, isoInDays, todayIso, weekEndIso } from "@/lib/labels";
+import { daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/labels";
 import WorkBoard, { type Card, type Column } from "@/components/WorkBoard";
 import SubList from "@/components/SubList";
 import ProjectSearch from "@/components/ProjectSearch";
@@ -52,7 +52,6 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
   const today = todayIso();
   const end1 = weekEndIso(0), end2 = weekEndIso(1);
   const later = isoInDays(30);
-  const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const card = (s: Sub): Card => {
     const d = daysBetween(today, s.due);
     const extra = {
@@ -63,8 +62,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     const open = s.status !== "submitted";
     if (open && d < 0) return { sub: s, when: `${-d} ${d === -1 ? "day" : "days"} late`, tone: "late", ...extra };
     if (open && d === 0) return { sub: s, when: "Today", tone: "today", ...extra };
-    if (open && d > 0 && d <= 12) return { sub: s, when: `${WD[new Date(s.due + "T00:00:00Z").getUTCDay()]} ${fd(s.due)}`, tone: "", ...extra };
-    return { sub: s, when: fd(s.due), tone: "", ...extra };
+    return { sub: s, when: nearDate(s.due), tone: "", ...extra };
   };
   const shown = tab === "do" ? todo : review;
   // By project: the tab picks my role; the filter picks statuses (To do: open work, To review: submitted, unless filtered).

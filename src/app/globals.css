@@ -534,3 +534,53 @@ input.in,select.in{height:42px}
 .panel .tbl td{padding:9px 10px;font-size:15px}
 .panel .tbl .pl2{font-weight:500}
 .panel .tbl .sm{font-size:14px}
+/* People & teams: cards fill the row, calm avatars; every table shares one rhythm with the subproject rows. */
+.tgrid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.tp .av.s{background:var(--soft);color:var(--ink)}
+.tcard .tname{font-size:16px}
+.tbl th{font-size:13px;font-weight:500;padding:8px 12px}
+.tbl td{padding:9px 12px;font-size:15px}
+.tbl th:first-child,.tbl td:first-child{padding-left:18px}
+.tbl th:last-child,.tbl td:last-child{padding-right:18px}
+.tbl .reg{font-size:13px;margin-top:1px}
+.tcell{font-size:15px;height:34px}
+.tcell.need{color:#7A5518;background:#F7EDD9}
+.tbl select.ein{height:34px;font-size:15px;border:1px solid #958C82;border-radius:7px}
+.sech{margin-top:4px}
+/* One page header everywhere: the title sits at the same height on every page, then 22px to the content. */
+h1{font-size:28px;font-weight:600;line-height:1.15}
+.head{align-items:center;min-height:42px}
+.head h1{margin:0}
+.head.mb{margin-bottom:22px}
+/* One button and one field height across pages, forms and pop-ups (the demo's 42px); small tools stay 36px. */
+.btn{height:42px;min-height:42px;border-radius:9px}
+.btn.s,.btn.sm,.btn.add2{height:36px;min-height:36px}
+.head .search{height:42px}
+/* Table rows line up with subproject rows: 47px for one line. */
+.tbl td{padding-top:12px;padding-bottom:12px}
+/* Narrow columns (two or three teams side by side): each subproject is a tidy two-line row.
+   Line 1: tick, number, name, status, open. Line 2: due date, then doer → reviewer. */
+.compact .srow{grid-template-columns:28px 40px minmax(0,1fr) auto 24px;gap:2px 10px;padding-top:8px;padding-bottom:8px}
+.compact .srow>*{grid-column:auto;grid-row:auto}
+.compact .srow>:nth-child(1){grid-column:1;grid-row:1/span 2}
+.compact .srow>:nth-child(2){grid-column:2;grid-row:1}
+.compact .srow>:nth-child(3){grid-column:3;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compact .srow>:nth-child(6){grid-column:4;grid-row:1;justify-self:end}
+.compact .srow>:nth-child(7){grid-column:5;grid-row:1/span 2}
+.compact .srow>:nth-child(4){grid-column:3;grid-row:2;font-size:14px}
+.compact .srow>:nth-child(5){grid-column:4;grid-row:2;justify-self:end;font-size:14px;color:var(--mut)}
+.compact .srow>:nth-child(4) *,.compact .srow>:nth-child(5) *{font-size:14px}
+/* The "None" team label reads at the same size as other cells. */
+.tbl .tcell .sm,.tbl td>.sm:only-child{font-size:15px}
+/* "Show N more due after …" looks the same on the board and in lists. */
+.bempty .lnk{font-weight:500;text-decoration:underline;text-underline-offset:3px}
+/* The Level picker, once open, looks like the Team picker's open state. */
+.tbl select.ein{height:34px;padding:0 10px;margin-left:-10px;border:1px solid #D3CBBF;border-radius:8px;background:#fff;font:inherit;font-size:15px;color:var(--ink)}
+.tbl select.ein:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+/* Menus read at the table's size. */
+.menu label{font-size:15px;font-weight:400}
+/* A search inside a pop-up matches the pop-up's fields. */
+.dlg .search{height:42px;border-color:#958C82;border-radius:7px}
+/* Subproject window: doer and reviewer pickers match the other fields; every second button has the same outline. */
+.dlg .pi select{height:42px;border-color:#958C82;border-radius:7px;font-size:15px;padding:0 10px}
+.dlg .btn.q{background:#fff;border:1px solid #D3CBBF;color:var(--ink);padding:0 16px}

@@ -36,7 +36,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   }
   const { data: teamRows } = await q;
   const teams = (teamRows ?? []) as unknown as { id: string; name: string; manager_id: string; manager: { full_name: string } }[];
-  if (!teams.length) return <><h1>Teams</h1><div className="card empty" style={{ marginTop: 20 }}>No teams yet.</div></>;
+  if (!teams.length) return <><div className="head mb"><h1>Teams</h1></div><div className="card empty">No teams yet.</div></>;
 
   // The address wins; otherwise the teams last picked on this computer.
   const sp = await searchParams;
@@ -93,7 +93,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <div className="head">
+      <div className="head mb">
         <div><h1>{n === 1 ? teams.find((t) => t.id === shown[0])!.name : "Teams"}</h1></div>
         <div className="bar">
           <ProjectSearch />
@@ -101,7 +101,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
           {canCreate && <Link className="btn" href="/projects/new">+ Create project</Link>}
         </div>
       </div>
-      {me.role === "admin" ? <div className="meta">View only. Open, import and close projects from Projects.</div> : <div style={{ height: 20 }} />}
+      {me.role === "admin" && <div className="meta" style={{ margin: "-10px 0 22px" }}>View only. Open, import and close projects from Projects.</div>}
       <div className={`cols n${n}`}>
         {shown.map((tid) => {
           const team = teams.find((t) => t.id === tid)!;
