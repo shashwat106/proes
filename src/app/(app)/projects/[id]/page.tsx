@@ -54,7 +54,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         {p.renewal_date && <span>Renewal <b>{dmy(p.renewal_date)}</b></span>}
         {(firm || boss) && p.fee != null && <span>Fee <b>{inr(p.fee)}</b>{p.fee_basis ? `, ${p.fee_basis.toLowerCase()}` : ""}{p.fee_status ? ` (${p.fee_status.toLowerCase()})` : ""}</span>}
       </div>
-      {p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
+      {/* The note is for the team that has to fix it, not for the admin or partner who wrote it. */}
+      {!firm && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
       <div className="card">
         <SubList subs={subs} me={me.id} people={people} peopleByTeam={me.role === "member" ? teamPpl : undefined}
           bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} viewOnly={me.role === "admin"} empty="No subprojects yet." />

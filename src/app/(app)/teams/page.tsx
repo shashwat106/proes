@@ -122,7 +122,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                       </summary>
                       <div className="inset">
                           <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} viewOnly={me.role === "admin"} tools={filterMenu} empty={ps.length ? FILTERS[show].empty : member ? "Nothing of yours here yet." : "No subprojects yet."} />
-                          {p.close_note && !p.close_requested_at && <div className="closeln back2">Sent back by the admin: {p.close_note}</div>}
+                          {!firmwide && p.close_note && !p.close_requested_at && <div className="closeln back2">Sent back by the admin: {p.close_note}</div>}
                           {allClosed && (boss || me.role === "admin") && <ProjectClose id={p.id} name={p.name} total={ps.length} waiting={!!p.close_requested_at} note={null} canSend={boss} />}
                           {me.role !== "admin" && !p.close_requested_at && (
                             <AddRow me={me.id} projectId={p.id} people={teamPpl[p.team_id] ?? []} manager={team.manager_id} />
