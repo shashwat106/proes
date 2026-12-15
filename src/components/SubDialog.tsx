@@ -23,8 +23,8 @@ const tidyDate = (t: string) => {
 };
 
 export default function SubDialog({
-  sub, me, boss, people, onClose,
-}: { sub: Sub; me: string; boss: boolean; people: Person[]; onClose: () => void }) {
+  sub, me, boss, people, editing = false, onClose,
+}: { sub: Sub; me: string; boss: boolean; people: Person[]; editing?: boolean; onClose: () => void }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [err, setErr] = useState("");
@@ -39,7 +39,7 @@ export default function SubDialog({
   const [filed, setFiled] = useState(sub.date_filed ?? (editable ? todayDisp() : ""));
   const [ack, setAck] = useState(sub.ack_no ?? "");
   const [cm, setCm] = useState("");
-  const [assign, setAssign] = useState(false);
+  const [assign, setAssign] = useState(editing);
   const [doer, setDoer] = useState(sub.doer.id);
   const [rev, setRev] = useState(sub.reviewer.id);
   const [due, setDue] = useState(sub.due);
@@ -106,6 +106,8 @@ export default function SubDialog({
   const onEnter = (e: React.KeyboardEvent) => {
     // Enter in a text field runs the main action. On a button (the paperclip included) Enter presses that button.
     const t = e.target as HTMLInputElement;
+    // Enter in the due date field saves the date, not the filing.
+    if (e.key === "Enter" && t.id === "sdue") { e.preventDefault(); saveAssign(); return; }
     if (e.key === "Enter" && primary && t.tagName === "INPUT" && t.type !== "file") { e.preventDefault(); run(primary); }
   };
   const note = detail?.comments.filter((c) => !AUTO.includes(c.body)).pop();

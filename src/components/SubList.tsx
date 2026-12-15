@@ -17,6 +17,10 @@ export default function SubList({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Sub | null>(null);
+  // Clicking the due date opens the pop-up with the date change already showing.
+  const [editing, setEditing] = useState(false);
+  const show = (s: Sub, edit = false) => { setEditing(edit); setOpen(s); };
+  const canChange = (s: Sub) => !["closed", "not_applicable"].includes(s.status) && (isBoss(s) || s.doer.id === me || s.reviewer.id === me);
   const [sel, setSel] = useState<string[]>([]);
   const [doer, setDoer] = useState("");
   const [rev, setRev] = useState("");
@@ -68,13 +72,15 @@ export default function SubList({
               : <span style={{ width: 16 }} />)}
             {mode === "work" && <span className={`dot ${s.status === "in_progress" ? "on" : ""}`} aria-hidden="true" />}
             <span style={{ flex: "1 1 200px", minWidth: 0 }}>
-              <button className="lnkrow" onClick={() => setOpen(s)}>{s.name}</button>
+              <button className="lnkrow" onClick={() => show(s)}>{s.name}</button>
               <span className="sm" style={{ display: "block" }}>
                 {mode === "work" && !hideClient ? `${s.project.client.name} · ` : ""}<span style={{ color: mode === "work" ? "var(--blue)" : undefined }}>{s.code}</span>
                 {mode === "work" && <> · {firstName(s.doer.full_name)} → {firstName(s.reviewer.full_name)}</>}
               </span>
             </span>
-            {mode === "team" && <span className={late ? "red" : "sm"} style={{ width: 84 }}>{late ? "Overdue" : `Due ${fd(s.due)}`}</span>}
+            {mode === "team" && (canChange(s)
+              ? <button className={`duebtn ${late ? "red" : "sm"}`} style={{ width: 84 }} aria-label={`${late ? "Overdue" : `Due ${fd(s.due)}`}, change due date`} title="Change due date" onClick={() => show(s, true)}>{late ? "Overdue" : `Due ${fd(s.due)}`}</button>
+              : <span className={late ? "red" : "sm"} style={{ width: 84 }}>{late ? "Overdue" : `Due ${fd(s.due)}`}</span>)}
             {mode === "team" && (
               <span className="pair" title={`Doer ${s.doer.full_name} · Reviewer ${s.reviewer.full_name}`}>
                 <span style={{ color: "var(--ink)", fontWeight: 500 }}>{firstName(s.doer.full_name)}</span>
@@ -97,7 +103,7 @@ export default function SubList({
           {msg && <span className="sm">{msg}</span>}
         </div>
       )}
-      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} people={peopleFor([open.project.team_id])} onClose={() => setOpen(null)} />}
+      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} people={peopleFor([open.project.team_id])} editing={editing} onClose={() => setOpen(null)} />}
     </>
   );
 }
