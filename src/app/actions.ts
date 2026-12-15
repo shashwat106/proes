@@ -23,6 +23,11 @@ export async function actOnSubproject(id: string, action: string, ack: string, f
   return rpc("act_on_subproject", { _sub: id, _action: action, _ack: ack, _filed: filed, _comment: comment });
 }
 
+export async function changeDue(id: string, due: string) {
+  if (!due) return { ok: false, error: "Pick a due date." } as Result;
+  return rpc("change_due", { _sub: id, _due: due });
+}
+
 export async function reassignSubproject(id: string, doer: string | null, reviewer: string | null) {
   return rpc("reassign_subproject", { _sub: id, _doer: doer, _reviewer: reviewer });
 }

@@ -78,6 +78,11 @@ select pg_temp.expect((select reviewer_id from public.subprojects where code = '
   'member changes the reviewer on her own subproject');
 select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-006'), auth.uid(), null)$$,
   'member cannot take over someone else''s subproject');
+select public.change_due(pg_temp.sid('20015-002'), current_date + 30);
+select pg_temp.expect((select due from public.subprojects where code = '20015-002') = current_date + 30, 'member changes the due date of her own subproject');
+select pg_temp.expect(exists (select 1 from public.activity_log where action = 'subproject.due' and summary like 'Changed 20015-002%'), 'due date change is logged');
+select pg_temp.blocked($$select public.change_due(pg_temp.sid('20015-006'), current_date + 5)$$, 'member cannot change the due date of someone else''s work');
+select pg_temp.blocked($$select public.change_due(pg_temp.sid('20015-001'), current_date + 5)$$, 'closed work keeps its due date');
 select public.reassign_many(array[pg_temp.sid('20015-002'), pg_temp.sid('20015-007')], null,
   (select id from public.profiles where email = 'kabir@acupro.in'));
 select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-002', '20015-007')
