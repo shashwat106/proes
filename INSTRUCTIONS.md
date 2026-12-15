@@ -89,3 +89,11 @@ Design: the "Acupro admin: projects" canvas. These change two rules above once b
 - **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
 - **Where it shows:** clicking a project name on My teams opens the project page (details plus subprojects). When **all** subprojects are reviewed and closed, a line appears at the bottom of that project on My teams, and on the project page, with **Send to admin to close**. Before that, nothing extra shows.
 - **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then the team can **send the project to the admin to close**. The admin reviews it, then either **closes the project** or **sends it back** with a note (the project becomes active again and Billing and archive goes back to Work in progress).
+
+## Importing subprojects from Excel (designed, not built yet)
+
+- **The admin can import subprojects from an Excel file** (.xlsx or .csv, one row per subproject). A template is downloadable.
+- Columns: project code, subproject name, due date (DD-MM-YYYY), and optionally doer and reviewer.
+- **The project code decides the team.** A row with an unknown code is shown in red and skipped; the rest import as Not started.
+- **Doer and reviewer left empty → the subproject goes to the whole team.** It shows in every member's My work until someone picks a doer.
+- **Team members can change doer and reviewer as they want** after the import.
