@@ -78,3 +78,13 @@ A subproject has exactly these four statuses. No others.
 - No service-role key in the app.
 - `ALLOW_TEST_LOGINS` must never be set in production.
 - Before finishing a change, run `npx tsc --noEmit`, `npx eslint src` and `npm run test:access`.
+
+## Projects and closing (designed, not built yet)
+
+Design: the "Acupro admin: projects" canvas. These change two rules above once built: the admin now creates and closes projects, and closing a project is the one approval step.
+
+- **The admin creates projects.** The form asks for: project name, group name, team, close date, renewal date, fee basis, fee status and fee. The project code is given automatically.
+- **No payment schedule** in the form.
+- **Close date** is the project's due date. **Renewal date** is when the engagement comes up for renewal. They replace start and end dates.
+- **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
+- **Closing:** once Billing and archive is reviewed and closed, the team can **send the project to the admin to close**. The admin reviews it, then either **closes the project** or **sends it back** with a note (the project becomes active again and Billing and archive goes back to Work in progress).
