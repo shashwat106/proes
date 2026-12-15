@@ -18,7 +18,12 @@ export default function ImportForm({ projects, initial }: { projects: Proj[]; in
   const [file, setFile] = useState("");
   const [data, setData] = useState<unknown[][] | null>(null);
   const [target, setTarget] = useState(initial && projects.some((p) => String(p.code) === initial) ? initial : "");
-  const rows = useMemo(() => (data ? toRows(data, target, projects) : null), [data, target, projects]);
+  // One project (picked here) or several (project code in the file's first column).
+  const [mode, setMode] = useState<"one" | "many">("one");
+  const eff = mode === "one" ? target : "";
+  const ready = mode === "many" || !!target;
+  const proj = projects.find((p) => String(p.code) === target);
+  const rows = useMemo(() => (data && ready ? toRows(data, eff, projects) : null), [data, ready, eff, projects]);
   const [over, setOver] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<number | null>(null);
@@ -51,7 +56,7 @@ export default function ImportForm({ projects, initial }: { projects: Proj[]; in
     });
 
   const template = () => {
-    const csv = target
+    const csv = mode === "one"
       ? "Subproject name,Due date (DD-MM-YYYY)\nGSTR-1 July,11-08-2027\n"
       : "Project code,Subproject name,Due date (DD-MM-YYYY)\n20015,GSTR-1 July,11-08-2027\n";
     const a = document.createElement("a");
@@ -73,67 +78,85 @@ export default function ImportForm({ projects, initial }: { projects: Proj[]; in
     );
   }
 
+  const cols = [...(mode === "one" ? [] : ["Project code"]), "Subproject name", "Due date (DD-MM-YYYY)"];
+  const choose = () => { if (ready) pick.current?.click(); };
+
   return (
-    <div className="stack" style={{ gap: 16 }}>
-      <div className="card" style={{ padding: "16px 20px" }}>
-        <label htmlFor="ip">Project</label>
-        <select id="ip" className="in" value={target} onChange={(e) => setTarget(e.target.value)}>
-          <option value="">From the file (first column is the project code)</option>
-          {projects.map((p) => <option key={p.code} value={String(p.code)}>{p.code} · {p.name} · {p.team}</option>)}
-        </select>
-        <div className="hint">{target ? "Every row in the file goes into this project." : "One file can fill several projects."}</div>
-      </div>
-      <input ref={pick} type="file" accept=".xlsx,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) read(f); e.target.value = ""; }} />
-      {!rows && (
-        <>
-          <button type="button" className={`drop ${over ? "on" : ""}`} onClick={() => pick.current?.click()}
-            onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
-            onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) read(f); }}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
-            <b>Drop the Excel file here, or click to choose</b>
-            <span className="sm">.xlsx or .csv · one row per subproject</span>
-          </button>
-          <div className="card" style={{ padding: "16px 20px" }}>
-            <div className="lblrow"><span className="lab">Columns in the file</span><button className="lnk" style={{ fontSize: 13 }} onClick={template}>Download template</button></div>
-            <div className="chips" style={{ margin: "10px 0" }}>{!target && <span className="chip">Project code</span>}<span className="chip">Subproject name</span><span className="chip">Due date (DD-MM-YYYY)</span></div>
-            <div className="sm">Subprojects go to the team the project was given when it was created.</div>
+    <div className="card imp">
+      <section className="isec">
+        <div className="ihd"><span className="stepn">1</span><h2>Where do the subprojects go?</h2></div>
+        <div className="seg" role="radiogroup" aria-label="Import into">
+          <button role="radio" aria-checked={mode === "one"} className={mode === "one" ? "on" : ""} onClick={() => setMode("one")}>One project</button>
+          <button role="radio" aria-checked={mode === "many"} className={mode === "many" ? "on" : ""} onClick={() => setMode("many")}>Several projects</button>
+        </div>
+        {mode === "one" ? (
+          <div style={{ marginTop: 14 }}>
+            <select className="in" aria-label="Project" value={target} onChange={(e) => setTarget(e.target.value)}>
+              <option value="">Pick a project</option>
+              {projects.map((p) => <option key={p.code} value={String(p.code)}>{p.code} · {p.name}</option>)}
+            </select>
+            <div className="hint">{proj ? `Goes to ${proj.team}, the team this project was given.` : "Every row in the file goes into this project."}</div>
           </div>
-        </>
-      )}
-      {err && <p className="err" role="alert">{err}</p>}
+        ) : (
+          <p className="sm" style={{ margin: "12px 0 0" }}>Put each row&apos;s project code in the first column. Each subproject goes to its project&apos;s team.</p>
+        )}
+      </section>
+
+      <section className="isec">
+        <div className="ihd"><span className="stepn">2</span><h2>Add the Excel file</h2>
+          <button className="lnk" style={{ marginLeft: "auto", fontSize: 13 }} onClick={template}>Download template</button></div>
+        <input ref={pick} type="file" accept=".xlsx,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) read(f); e.target.value = ""; }} />
+        {!rows && (
+          <>
+            <button type="button" className={`drop ${over ? "on" : ""}`} disabled={!ready} onClick={choose}
+              onDragOver={(e) => { e.preventDefault(); if (ready) setOver(true); }} onDragLeave={() => setOver(false)}
+              onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f && ready) read(f); }}>
+              <span className="dico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg></span>
+              <b>{ready ? "Drop the file here, or click to choose" : "Pick a project first"}</b>
+              <span className="sm">.xlsx or .csv · one row per subproject</span>
+            </button>
+            <div className="icols"><span className="sm">Columns, in this order</span>
+              {cols.map((c, i) => <span key={c} className="chip"><span className="cn">{i + 1}</span>{c}</span>)}</div>
+          </>
+        )}
+        {err && <p className="err" role="alert" style={{ marginTop: 12 }}>{err}</p>}
+        {rows && (
+          <div className="ipre">
+            <div className="lblrow" style={{ padding: "12px 14px", flexWrap: "wrap", gap: 10 }}>
+              <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <b>{file}</b>
+                <span className="chip ok">{good.length} ready</span>
+                {bad.length > 0 && <span className="chip no">{bad.length} skipped</span>}
+              </span>
+              <button className="lnk" style={{ fontSize: 13 }} onClick={choose}>Choose another file</button>
+            </div>
+            <div className="tblwrap">
+              <table className="tbl">
+                <thead><tr><th>Row</th>{!eff && <th>Project</th>}<th>Subproject</th><th>Due</th>{!eff && <th className="hide">Team</th>}{eff && <th className="hide" />}</tr></thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.line} className={r.problem ? "bad" : ""}>
+                      <td className="sm">{r.line}</td>
+                      {!eff && <td><span className="num" style={r.problem ? { color: "inherit" } : undefined}>{r.code}</span>{r.proj && <span className="sm"> · {r.proj.name}</span>}</td>}
+                      <td>{r.name}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{r.due ? dmy(r.due) : ""}</td>
+                      <td className="hide">{r.problem ?? (eff ? "" : r.proj!.team)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
+
       {rows && (
-        <div className="card">
-          <div className="lblrow" style={{ padding: "14px 16px", flexWrap: "wrap", gap: 10 }}>
-            <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <b>{file}</b>
-              <span className="chip ok">{good.length} ready</span>
-              {bad.length > 0 && <span className="chip no">{bad.length} skipped</span>}
-            </span>
-            <button className="lnk" style={{ fontSize: 13 }} onClick={() => pick.current?.click()}>Choose another file</button>
-          </div>
-          <div className="tblwrap">
-            <table className="tbl">
-              <thead><tr><th>Row</th><th>Project</th><th>Subproject</th><th>Due</th><th className="hide">Team</th></tr></thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.line} className={r.problem ? "bad" : ""}>
-                    <td className="sm">{r.line}</td>
-                    <td><span className="num" style={r.problem ? { color: "inherit" } : undefined}>{r.code}</span>{r.proj && <span className="sm"> · {r.proj.name}</span>}</td>
-                    <td>{r.name}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>{r.due ? dmy(r.due) : ""}</td>
-                    <td className="hide">{r.problem ?? r.proj!.team}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="lblrow" style={{ padding: "14px 16px", borderTop: "1px solid var(--soft)", flexWrap: "wrap", gap: 10 }}>
-            <span className="sm">{bad.length ? `${bad.length} row${bad.length > 1 ? "s are" : " is"} skipped (shown in red). ` : ""}{good.length ? `${good.length} go in as Not started${teams.length === 1 ? ` for ${teams[0]}` : ""}.` : "Nothing to import."}</span>
-            <span className="bar">
-              <button className="btn o" onClick={() => { setData(null); setFile(""); }}>Cancel</button>
-              <button className="btn" disabled={busy || !good.length} onClick={save}>Import {good.length} subproject{good.length === 1 ? "" : "s"}</button>
-            </span>
-          </div>
+        <div className="ifoot">
+          <span className="sm">{bad.length ? `${bad.length} row${bad.length > 1 ? "s" : ""} in red will be skipped. ` : ""}{good.length ? `${good.length} go${good.length === 1 ? "es" : ""} in as Not started${teams.length === 1 ? ` for ${teams[0]}` : ""}.` : "Nothing to import."}</span>
+          <span className="bar">
+            <button className="btn o" onClick={() => { setData(null); setFile(""); }}>Cancel</button>
+            <button className="btn" disabled={busy || !good.length} onClick={save}>Import {good.length} subproject{good.length === 1 ? "" : "s"}</button>
+          </span>
         </div>
       )}
     </div>
