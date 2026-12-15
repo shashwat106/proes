@@ -220,3 +220,13 @@ select.in{height:44px}
 .mitem:hover{background:var(--soft)}
 .mitem.on{color:var(--blue);font-weight:600}
 .mitem.on::after{content:" \2713"}
+/* Project search and the filter in each list's header line */
+.search{display:flex;align-items:center;gap:8px;height:44px;width:260px;max-width:100%;padding:0 12px;margin:0;border:1px solid #D5D7DC;border-radius:10px;background:#fff;color:var(--mut);font-weight:400}
+.search:focus-within{border-color:var(--blue);outline:2px solid rgba(51,70,211,.15)}
+.search input{border:0;outline:0;font:inherit;font-size:14px;width:100%;background:none;color:var(--ink)}
+.listhd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:10px}
+.listhd .selall{flex:1}
+.fbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mut);cursor:pointer}
+.fbtn:hover{background:var(--soft);color:var(--ink)}
+.fbtn.on{color:var(--blue);background:#EEF0FD}
+.listhd .fmenu .menu{top:36px}

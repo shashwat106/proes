@@ -11,10 +11,10 @@ import DueCell from "./DueCell";
 // Rows of subprojects. `bossOf` says which teams the viewer manages (or "all" for partners),
 // which decides whether the bulk doer/reviewer change is offered. The database checks it again.
 export default function SubList({
-  subs, me, people, peopleByTeam, bossOf, mode = "team", empty = "Nothing here.", hideClient = false,
+  subs, me, people, peopleByTeam, bossOf, mode = "team", empty = "Nothing here.", hideClient = false, tools,
 }: {
   subs: Sub[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; bossOf: string[] | "all";
-  mode?: "team" | "work"; empty?: string; hideClient?: boolean;
+  mode?: "team" | "work"; empty?: string; hideClient?: boolean; tools?: React.ReactNode;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Sub | null>(null);
@@ -51,16 +51,23 @@ export default function SubList({
       router.refresh();
     });
 
-  if (!subs.length) return <div className="empty">{empty}</div>;
-  return (
-    <>
-      {selectable && (
+  // The header line: select-all on the left, anything passed in `tools` (the filter) on the right.
+  const header = (selectable || tools) && (
+    <div className="listhd">
+      {selectable ? (
         <label className="selall">
           <input type="checkbox" className="ck" checked={sel.length === picks.length}
             onChange={(e) => setSel(e.target.checked ? picks.map((s) => s.id) : [])} />
           Select all to change doer or reviewer
         </label>
-      )}
+      ) : <span />}
+      {tools}
+    </div>
+  );
+  if (!subs.length) return <>{header}<div className="empty">{empty}</div></>;
+  return (
+    <>
+      {header}
       {subs.map((s) => {
         return (
           <div className="sub" key={s.id}>

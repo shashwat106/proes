@@ -7,6 +7,7 @@ import TeamPicker from "@/components/TeamPicker";
 import SubList from "@/components/SubList";
 import AddRow from "@/components/AddRow";
 import NewProject from "@/components/NewProject";
+import ProjectSearch from "@/components/ProjectSearch";
 
 type Project = { id: string; code: number; name: string; status: string; team_id: string; client: { name: string } };
 
@@ -20,7 +21,7 @@ const FILTERS: Record<string, { label: string; statuses: string[] | null; empty:
   all: { label: "All", statuses: null, empty: "No subprojects yet." },
 };
 
-export default async function Teams({ searchParams }: { searchParams: Promise<{ t?: string; show?: string }> }) {
+export default async function Teams({ searchParams }: { searchParams: Promise<{ t?: string; show?: string; q?: string }> }) {
   const me = await requireMe(["partner", "admin", "manager", "member"]);
   const db = await supabaseServer();
   const firmwide = me.role === "partner" || me.role === "admin";
@@ -50,7 +51,10 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
     assignablePeople(),
     db.from("client_groups").select("id, code, name").order("name"),
   ]);
-  const projects = (projRows ?? []) as unknown as Project[];
+  // Search: by project name, code or client.
+  const term = (sp.q ?? "").trim().toLowerCase();
+  const projects = ((projRows ?? []) as unknown as Project[]).filter((p) =>
+    !term || `${p.name} ${p.code} ${p.client.name}`.toLowerCase().includes(term));
   const subs = (subRows ?? []) as unknown as Sub[];
   const bossOf: string[] | "all" = me.role === "partner" ? "all" : me.role === "manager" ? shown : [];
   // Team members pick doer and reviewer only from the project's own team.
@@ -61,11 +65,26 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const showHref = (v: string) => {
     const q = new URLSearchParams();
     if (sp.t) q.set("t", sp.t);
+    if (sp.q) q.set("q", sp.q);
     if (v !== "open") q.set("show", v);
     const str = q.toString();
     return str ? `/teams?${str}` : "/teams";
   };
   const statuses = FILTERS[show].statuses;
+  // The filter sits in each project's header line, next to Select all. It applies to the whole page.
+  const filterMenu = (
+    <details className="fmenu" key={show}>
+      <summary className={`fbtn ${show !== "open" ? "on" : ""}`} aria-label="Filter subprojects">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+        {show === "open" ? "Filter" : FILTERS[show].label}
+      </summary>
+      <nav className="menu" aria-label="Show subprojects">
+        {Object.entries(FILTERS).map(([v, { label: l }]) => (
+          <Link key={v} href={showHref(v)} className={`mitem ${show === v ? "on" : ""}`} aria-current={show === v ? "true" : undefined}>{l}</Link>
+        ))}
+      </nav>
+    </details>
+  );
   const visible = (s: Sub) => !statuses || statuses.includes(s.status);
 
   return (
@@ -73,17 +92,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
       <div className="head">
         <div><div className="lab">{firmwide ? "Acupro Consulting" : me.full_name}</div><h1>{n === 1 ? teams.find((t) => t.id === shown[0])!.name : "Teams"}</h1></div>
         <div className="bar">
-          <details className="fmenu" key={show}>
-            <summary className={`btn o ${show !== "open" ? "on" : ""}`} aria-label="Filter subprojects">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-              {show === "open" ? "Filter" : FILTERS[show].label}
-            </summary>
-            <nav className="menu" aria-label="Show subprojects">
-              {Object.entries(FILTERS).map(([v, { label: l }]) => (
-                <Link key={v} href={showHref(v)} className={`mitem ${show === v ? "on" : ""}`} aria-current={show === v ? "true" : undefined}>{l}</Link>
-              ))}
-            </nav>
-          </details>
+          <ProjectSearch />
           {teams.length > 1 && <TeamPicker teams={teams.map(({ id, name }) => ({ id, name }))} selected={shown} />}
           {canCreate && <NewProject teams={teams.filter((t) => shown.includes(t.id)).map(({ id, name }) => ({ id, name }))} groups={groups ?? []} />}
         </div>
@@ -97,21 +106,21 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
             <section key={tid} className={n > 1 ? "compact" : ""}>
               {n > 1 && <div className="colhd"><h2>{team.name}</h2><span className="sm">{team.manager.full_name}</span></div>}
               <div className="card">
-                {tp.length === 0 && <div className="empty">No open projects.</div>}
+                {tp.length === 0 && <div className="empty">{term ? `No projects match "${sp.q}".` : "No open projects."}</div>}
                 {tp.map((p, i) => {
                   const ps = subs.filter((s) => s.project.id === p.id);
                   const open = ps.filter((s) => s.status === "not_started" || s.status === "in_progress").length;
                   return (
-                    <details key={p.id} className="proj" open={n === 1 && i === 0}>
+                    <details key={p.id} className="proj" open={!!term || (n === 1 && i === 0)}>
                       <summary className="row" style={i ? undefined : { borderTop: 0 }}>
                         <span className="chev" aria-hidden="true" />
                         <span className="pname">{p.name}</span>
                         <span className="code">{p.code}</span>
                         {n === 1 && <span className="cl">{p.client.name}</span>}
-                        <span className="sm">{`${open} open · ${ps.length} total`}</span>
+                        <span className="sm">{`${open} open`}</span>
                       </summary>
                       <div className="inset">
-                          <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} empty={ps.length ? FILTERS[show].empty : member ? "Nothing of yours here yet." : "No subprojects yet."} />
+                          <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} tools={filterMenu} empty={ps.length ? FILTERS[show].empty : member ? "Nothing of yours here yet." : "No subprojects yet."} />
                           {me.role !== "admin" && (
                             <AddRow me={me.id} projectId={p.id} people={teamPpl[p.team_id] ?? []} manager={team.manager_id} />
                           )}
