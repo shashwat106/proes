@@ -1,6 +1,10 @@
 -- Local test data only. Every test account uses the password demo123.
 -- Real sign-in is Google Workspace; these accounts exist so each level can be tried locally.
 
+-- The sample accounts use the made-up domain acupro.in, which is not a firm domain.
+-- Let it in only while they are created, then take it out again.
+update public.app_settings set allowed_domains = allowed_domains || array['acupro.in'];
+
 do $$
 declare
   u record;
@@ -29,6 +33,8 @@ begin
             'email', now(), now(), now());
   end loop;
 end $$;
+
+update public.app_settings set allowed_domains = array_remove(allowed_domains, 'acupro.in');
 
 update public.profiles set role = 'partner' where email = 'vikram@acupro.in';
 update public.profiles set role = 'admin'   where email = 'neha@acupro.in';

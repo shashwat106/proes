@@ -77,6 +77,7 @@ A subproject has exactly these four statuses. No others.
 - All writes go through database functions. The activity log is append-only.
 - No service-role key in the app.
 - `ALLOW_TEST_LOGINS` must never be set in production.
+- **Sign-in is Google, firm accounts only: `@acuproconsulting.com` and `@bb.associates`.** A new account gets no access until the admin gives it a level. The sample accounts (`@acupro.in`) are local test data only.
 - Before finishing a change, run `npx tsc --noEmit`, `npx eslint src` and `npm run test:access`.
 
 ## Projects and closing

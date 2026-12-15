@@ -219,6 +219,12 @@ select pg_temp.expect((select count(*) from public.subprojects) = 0, 'switched-o
 
 -- ------------------------------------------------------------ outsider sign-up
 reset role;
+insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'test.one@acuproconsulting.com', 'authenticated', 'authenticated'),
+  (gen_random_uuid(), 'Test.Two@BB.Associates', 'authenticated', 'authenticated');
+select pg_temp.expect((select count(*) from public.profiles where email in ('test.one@acuproconsulting.com', 'test.two@bb.associates') and role is null) = 2,
+  'acuproconsulting.com and bb.associates accounts can sign up, with no access until given a level');
+select pg_temp.blocked($$insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'someone@acupro.in', 'authenticated', 'authenticated')$$,
+  'the old sample domain acupro.in cannot sign up');
 select pg_temp.blocked($$insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'someone@gmail.com', 'authenticated', 'authenticated')$$,
   'non-firm Google account cannot sign up');
 
