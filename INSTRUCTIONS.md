@@ -87,4 +87,5 @@ Design: the "Acupro admin: projects" canvas. These change two rules above once b
 - **No payment schedule** in the form.
 - **Close date** is the project's due date. **Renewal date** is when the engagement comes up for renewal. They replace start and end dates.
 - **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
+- **Where it shows:** clicking a project name on My teams opens the project page (details plus subprojects). When Billing and archive is reviewed and closed, a line appears at the bottom of that project on My teams, and on the project page, with **Send to admin to close**. Before that, nothing extra shows.
 - **Closing:** once Billing and archive is reviewed and closed, the team can **send the project to the admin to close**. The admin reviews it, then either **closes the project** or **sends it back** with a note (the project becomes active again and Billing and archive goes back to Work in progress).
