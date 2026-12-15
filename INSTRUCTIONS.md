@@ -93,7 +93,11 @@ Design: the "Acupro admin: projects" canvas. These change two rules above once b
 ## Importing subprojects from Excel (designed, not built yet)
 
 - **The admin can import subprojects from an Excel file** (.xlsx or .csv, one row per subproject). A template is downloadable.
-- Columns: project code, subproject name, due date (DD-MM-YYYY), and optionally doer and reviewer.
-- **The project code decides the team.** A row with an unknown code is shown in red and skipped; the rest import as Not started.
-- **Doer and reviewer left empty → the subproject goes to the whole team.** It shows in every member's My work until someone picks a doer.
-- **Team members can change doer and reviewer as they want** after the import.
+- Columns: project code, subproject name, due date (DD-MM-YYYY).
+- **The team is set once, when the project is created.** Every subproject in that project, imported or added, goes to that team automatically. A row with an unknown project code is shown in red and skipped; the rest import as Not started.
+- No separate assignment screen: the team sets doer and reviewer with the existing **Select all** bulk change.
+
+## Client groups (designed, not built yet)
+
+- **The admin creates client groups** from a simple pop-up: the **group number is given automatically** (G-001, G-002, …), then the **group name** and the **client category** (for example Individual, HUF, Partnership firm, LLP, Private or Public limited company, Trust or society).
+- The Create project form has a **+ New group** link under Group name.
