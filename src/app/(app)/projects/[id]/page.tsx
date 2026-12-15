@@ -5,7 +5,6 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { SUB_SELECT, assignablePeople, teamPeople, type Sub } from "@/lib/data";
 import { dmy, inr } from "@/lib/labels";
 import SubList from "@/components/SubList";
-import AddRow from "@/components/AddRow";
 import ProjectClose from "@/components/ProjectClose";
 
 type P = {
@@ -58,10 +57,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       {!firm && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
       <div className="card">
         <SubList subs={subs} me={me.id} people={people} peopleByTeam={me.role === "member" ? teamPpl : undefined}
-          bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} viewOnly={me.role === "admin"} empty="No subprojects yet." />
-        {!closed && me.role !== "admin" && p.status === "active" && !p.close_requested_at && (
-          <AddRow me={me.id} projectId={p.id} people={teamPpl[p.team_id] ?? []} manager={p.team.manager_id} />
-        )}
+          bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} viewOnly={me.role === "admin"} empty="No subprojects yet."
+          addTo={!closed && me.role !== "admin" && p.status === "active" && !p.close_requested_at ? { projectId: p.id, manager: p.team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
         {!closed && allClosed && (boss || firm) && (
           <ProjectClose id={p.id} name={p.name} total={subs.length} waiting={!!p.close_requested_at} note={null} canSend={boss} />
         )}

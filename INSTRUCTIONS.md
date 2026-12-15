@@ -1,6 +1,7 @@
 # Acupro Practice: instructions and tags
 
 The rules the app is built to. Keep to these when changing anything, and add new instructions here.
+The design behind them (palette, screens, the decisions and why) is in [docs/design/DESIGN.md](docs/design/DESIGN.md) and [docs/design/DECISIONS.md](docs/design/DECISIONS.md).
 
 ## The four status tags
 
@@ -9,13 +10,14 @@ A subproject has exactly these four statuses. No others.
 | Tag | Means |
 | --- | --- |
 | **Not started** | Nobody has worked on it yet. |
-| **Work in progress** | The doer is working on it. |
-| **Sent for review** | The doer has sent it to the reviewer. |
+| **In progress** | The doer is working on it. |
+| **Submitted** | The doer has submitted it to the reviewer. |
 | **Reviewed and closed** | The reviewer has checked and closed it. |
 
-- **Send back:** when the reviewer sends work back, it goes to **Work in progress**. There is no "Sent back" tag.
+- Each tag is a small coloured box: Not started grey, In progress blue, Submitted amber, Reviewed and closed sage green. Late is shown in red on the due date, not as a tag.
+- **Send back:** when the reviewer sends work back, it goes to **In progress**. There is no "Sent back" tag.
 - **Not applicable:** the subproject closes, and its date filed shows **NA**.
-- **Starting work:** there is no Start work button. When the doer uploads a file, Not started becomes Work in progress.
+- **Starting work:** there is no Start work button. When the doer uploads a file, Not started becomes In progress.
 
 ## People and structure
 
@@ -24,7 +26,9 @@ A subproject has exactly these four statuses. No others.
   - **Partner** sees all teams.
   - **Admin** handles people, teams, client groups and projects (create, import, close). The admin does no client work: subprojects are view only.
   - **Manager** runs their team.
-  - **Member** sees only their own work.
+  - **Member** sees **all of their team's work** (not only their own), and their own work in any other team.
+- **Anyone in the team can change any open subproject's name, due date, doer and reviewer**, on anyone's behalf, one at a time or in bulk. Partners and the team's manager can too. Every change goes to the activity log with who made it. Members still pick people only from the project's own team.
+- Status actions stay with their owners: the doer submits, the reviewer closes or sends back; the doer or a boss marks Not applicable; the reviewer or a boss reopens.
 - There are **no approvals anywhere**, except closing a project (see below). Projects and subprojects are live as soon as they are added.
 - Manager and member screens look mostly the same.
 
@@ -35,42 +39,58 @@ A subproject has exactly these four statuses. No others.
 - Reference screenshots are for **inspiration** (layout and sorting), not to copy. Redesign in the app's own style.
 - Remove anything that doesn't earn its place: labels, help text, extra buttons, extra counts.
 - **Top bar:** a clean, light floating bar with the Acupro mark, the page links, and your name and role with a sign-out icon.
+- **Palette: sage and linen** (decision 0014). Page `#F8F6F2`, cards white, project bands linen `#F1ECE4`, lines `#E2DBD0`, ink `#2E2B28`, muted `#6B655F`, accent dark sage `#56684C`. The CSS keeps the old token names (`--blue` is now the sage accent). Font: IBM Plex Sans, tabular figures.
+- Accountants care about speed and function, not decoration: minimal, clean and fast comes first.
+- **Edit where the value is shown.** Name, due date and doer → reviewer change in the row itself; no "Change" links behind menus.
+- **Form controls are always light** (`color-scheme: light`, white backgrounds), even when the browser is in dark mode.
+- **Date fields are the browser's own date picker**, and one click anywhere on the field opens the calendar (the picker indicator is stretched over the field; `showPicker()` is blocked inside frames).
 
 ## Teams page
 
 - The header shows just the team name, with project search on the right. No name label, help text or summary counts.
 - **Search** finds projects by name, code or client.
-- By default each project shows only **Not started** and **Work in progress**.
-- **Sent for review** and **Reviewed and closed** appear through the **Filter** button, which sits in each project's "Select all" line.
-- A project's count shows only open work (Not started plus Work in progress), as "N open".
+- Each project opens to one tool line: **Select all**, a **search within the project's subprojects**, **Filter**, and **+ Add subproject**.
+- By default each project shows only **Not started** and **In progress**.
+- **Submitted** and **Reviewed and closed** appear through the **Filter** button. The filter also has **Only work I do or review** (both roles).
+- Rows: subcode only (the project number is already in the project's band), name, due, doer → reviewer, status, and **›** to open the work window.
+- **Click the name** to rename it in place (Enter saves, Esc cancels). **Click the due date** to get the calendar. **Click doer → reviewer** to get two pickers; each pick saves.
+- **Selecting:** tick a box; **Shift-click** a box selects the range; **Ctrl/Cmd-click** a row adds or removes it. The bulk bar changes **doer, reviewer and due date** together.
+- A project's count shows only open work (Not started plus In progress), as "N open".
 
 ## Adding subprojects
 
-- Add them like rows in Excel: open the row with **+ Add subproject**, type the name, Tab across, and press Enter to add. Esc clears the row, or closes it when it's empty.
+- Add them like rows in a sheet: **+ Add subproject** in the project's tool line opens the row **at the top** of the list. Type the name, Tab across, and press Enter to add. Esc clears the row, or closes it when it's empty.
+- The due date is a date field that **starts at today**; one click opens the calendar.
 - The row has name, due date, doer, reviewer, Add and ×. There is **no type picker**; new subprojects are saved as Statutory.
 
 ## Due dates
 
-- A due date can be changed by clicking it and editing it in place, like an Excel cell. No pop-up.
+- A due date is changed in place: one click on it opens the browser calendar, and picking a date saves. No pop-up.
+- Open work shows "4 days late" (red), "Today", a weekday within 12 days ("Fri 18 Jun"), or the date.
 
-## Filing pop-up (doer)
+## Work window (filing pop-up)
 
-- **Date filed** is prefilled with today's date.
+- Top: the name, then client | code, then the status box and the due date (changeable).
+- **Doer and reviewer** are two pickers with person and check icons, right in the window; each pick saves at once.
+- **Only the latest comment shows** (first name and text). If there are more, a history icon with the count sits on it, and hovering or focusing it shows the whole history.
+- **Date filed** is the browser's date picker, prefilled with today, and cannot be later than today.
 - **Tab** moves through the fields.
 - On the paperclip, **Enter** opens the file upload. After the upload, **Enter** sends the work for review.
-- The buttons are **Send for review** and **Not applicable**.
+- The buttons are **Submit for review** and **Not applicable**.
 - For the reviewer, the buttons are **Reviewed, close** and **Send back**.
 
 ## My work
 
-- Tabs: **To do** and **To review** only. No Submitted or Closed section.
-- Sorted into three columns of cards: **This week**, **Next week** and **Later**.
+- One lean bar under the top bar (no page title): **To do** and **To review** as underline tabs with count badges on the left; on the right the project search (project view only) and a two-icon view switch.
+- **By week:** three columns of cards: **This week**, **Next week** and **Later**. To do is my open work as doer; To review is Submitted work where I'm the reviewer.
+- **By project:** the team page's project sections, limited to my work. The tab picks my role (doer or reviewer); the Filter picks statuses (To do starts at open work, To review at Submitted). Projects with nothing matching are hidden.
 - There is no "+ Subproject" button on this page.
 
 ## Activity log
 
 - Grouped by project.
 - Team members can read their own team's log.
+- Every change is logged: status actions, comments, renames, due dates, doer and reviewer.
 
 ## Technical rules
 
@@ -90,7 +110,7 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 - **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
 - **Where it shows:** clicking a project name on My teams opens the project page (details plus subprojects). When **all** subprojects are reviewed and closed, a line appears at the bottom of that project on My teams, and on the project page, with **Send to admin to close**. Before that, nothing extra shows.
 - **Billing and archive and imported subprojects start with no doer or reviewer** ("Not set"). Anyone in the team can pick them up and set doer and reviewer.
-- **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then the team's manager (or a partner) can **send the project to the admin to close**. Members see only their own subprojects, so the line is not shown to them. The admin reviews it, then either **closes the project** or **sends it back** with a note (the note shows only to the team, not to the admin or partners) (the project becomes active again and Billing and archive goes back to Work in progress).
+- **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then the team's manager (or a partner) can **send the project to the admin to close**. Members see the team's work but cannot send a project to close, so the line is not shown to them. The admin reviews it, then either **closes the project** or **sends it back** with a note (the note shows only to the team, not to the admin or partners) (the project becomes active again and Billing and archive goes back to In progress).
 
 ## Importing subprojects from Excel
 

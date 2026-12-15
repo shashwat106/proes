@@ -4,23 +4,25 @@ import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
 import { actOnSubproject, reassignSubproject, recordAttachment, subprojectDetail } from "@/app/actions";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { firstName, fd, whenDue, todayIso } from "@/lib/labels";
 import DueCell from "./DueCell";
+import Tag from "./Tag";
 
 type Detail = Awaited<ReturnType<typeof subprojectDetail>>;
 const AUTO = ["Started", "Submitted for review", "Approved", "Reopened"];
 
-const toDisp = (iso: string) => `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}`;
-const todayDisp = () => {
-  const d = new Date();
-  return toDisp(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
+// Date filed is kept as DD-MM-YYYY text (or "NA"); the field is the browser's own date picker.
+const toDisp = (iso: string) => (iso ? `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}` : "");
+const toIso = (d: string) => {
+  const m = d.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
 };
-// Accepts DD-MM-YYYY, D/M/YY and similar; anything else is kept as typed (for example "Not applicable").
-const tidyDate = (t: string) => {
-  const m = t.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);
-  if (!m) return t.trim();
-  const y = m[3].length === 2 ? "20" + m[3] : m[3];
-  return `${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}-${y}`;
-};
+const Person = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+);
+const Check = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></svg>
+);
 
 export default function SubDialog({
   sub, me, boss, people, onClose, viewOnly = false,
@@ -34,16 +36,14 @@ export default function SubDialog({
   const editable = isDoer && ["not_started", "in_progress"].includes(sub.status);
   const reviewing = isRev && sub.status === "submitted";
   const closed = sub.status === "closed";
-  // Work nobody has been given yet can be picked up by anyone who can see it (their team).
-  const canAssign = !viewOnly && !closed && (isDoer || isRev || boss || !sub.doer || !sub.reviewer);
+  // Anyone in the team can change open work (decision 0011); the database checks it again.
+  const canAssign = !viewOnly && !closed;
   // Date filed starts as today for the doer; it can be changed or cleared.
-  const [filed, setFiled] = useState(sub.date_filed ?? (editable ? todayDisp() : ""));
+  const [filed, setFiled] = useState(sub.date_filed ?? (editable ? toDisp(todayIso()) : ""));
   const [ack, setAck] = useState(sub.ack_no ?? "");
   const [cm, setCm] = useState("");
-  const [assign, setAssign] = useState(false);
   const [doer, setDoer] = useState(sub.doer?.id ?? "");
   const [rev, setRev] = useState(sub.reviewer?.id ?? "");
-  const pick = useRef<HTMLInputElement>(null);
   const fileIn = useRef<HTMLInputElement>(null);
   const primaryBtn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -62,19 +62,22 @@ export default function SubDialog({
   const run = (action: string) =>
     start(async () => {
       setErr("");
-      const r = await actOnSubproject(sub.id, action, ack, tidyDate(filed), cm);
+      const r = await actOnSubproject(sub.id, action, ack, filed, cm);
       if (!r.ok) return setErr(r.error);
       router.refresh();
       if (action === "comment") { setCm(""); setDetail(await subprojectDetail(sub.id)); } else onClose();
     });
 
-  const saveAssign = () =>
+  // Each pick saves at once; a refused pick goes back to what it was.
+  const pickPerson = (role: "doer" | "reviewer", id: string) =>
     start(async () => {
+      if (!id) return;
       setErr("");
-      const r = await reassignSubproject(sub.id, doer || null, rev || null);
-      if (!r.ok) return setErr(r.error);
+      const was = role === "doer" ? doer : rev;
+      if (role === "doer") setDoer(id); else setRev(id);
+      const r = await reassignSubproject(sub.id, role === "doer" ? id : null, role === "reviewer" ? id : null);
+      if (!r.ok) { setErr(r.error); if (role === "doer") setDoer(was); else setRev(was); return; }
       router.refresh();
-      onClose();
     });
 
   const upload = (files: FileList | null) =>
@@ -90,9 +93,9 @@ export default function SubDialog({
         const r = await recordAttachment(sub.id, f.name, path);
         if (!r.ok) { setErr(r.error); return; }
       }
-      // Uploading proof is the start of the work: Not started becomes Work in progress.
+      // Uploading proof is the start of the work: Not started becomes In progress.
       if (isDoer && sub.status === "not_started") {
-        const s2 = await actOnSubproject(sub.id, "start", ack, tidyDate(filed), "");
+        const s2 = await actOnSubproject(sub.id, "start", ack, filed, "");
         if (s2.ok) router.refresh();
       }
       setDetail(await subprojectDetail(sub.id));
@@ -107,7 +110,11 @@ export default function SubDialog({
     const t = e.target as HTMLInputElement;
     if (e.key === "Enter" && primary && t.tagName === "INPUT" && t.type !== "file") { e.preventDefault(); run(primary); }
   };
-  const note = detail?.comments.filter((c) => !AUTO.includes(c.body)).pop();
+  // Only the latest comment shows; hovering or focusing it shows the whole history (decision 0012).
+  const notes = detail?.comments.filter((c) => !AUTO.includes(c.body)) ?? [];
+  const note = notes[notes.length - 1];
+  const w = whenDue(sub.due, sub.status);
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.full_name ?? (id === sub.doer?.id ? sub.doer?.full_name : sub.reviewer?.full_name) ?? "Not set";
 
   return (
     <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -115,42 +122,53 @@ export default function SubDialog({
         <div className="hd">
           <div>
             <h2 id="dlg-t">{sub.name}</h2>
-            <div className="sm">
-              <span style={{ color: "var(--blue)" }}>{sub.code}</span> ·{" "}
-              <DueCell key={sub.due} sub={sub} canChange={canAssign} long />
-            </div>
-            <div className="who2">
-              Doer {sub.doer?.full_name ?? "not set"} · Reviewer {sub.reviewer?.full_name ?? "not set"}
-              {canAssign && !assign && <> · <button className="lnk" onClick={() => setAssign(true)}>Change</button></>}
+            <div className="sm">{sub.project.client.name} <span style={{ color: "var(--line)" }}>|</span> {sub.code}</div>
+            <div className="chips2">
+              <Tag status={sub.status} />
+              {canAssign
+                ? <span className="chip2"><DueCell key={sub.due} sub={sub} canChange /></span>
+                : <span className={`chip2 ${w.tone === "late" ? "late" : w.tone === "today" ? "tdy" : ""}`}>Due {fd(sub.due)}</span>}
             </div>
           </div>
           <button className="x" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <div className="bd stack" style={{ gap: 14 }}>
-          {assign && (
-            <div className="grid" style={{ gap: 12 }}>
-              <div><label htmlFor="sd">Doer</label>
-                <select id="sd" className="in" value={doer} onChange={(e) => setDoer(e.target.value)}>{!doer && <option value="">Pick someone</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
-              <div><label htmlFor="sr">Reviewer</label>
-                <select id="sr" className="in" value={rev} onChange={(e) => setRev(e.target.value)}>{!rev && <option value="">Pick someone</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
-              <div className="bar"><button className="btn s" disabled={busy} onClick={saveAssign}>Save</button><button className="btn q s" onClick={() => setAssign(false)}>Cancel</button></div>
+          <div className="pp">
+            <label className="pi" title="Doer"><Person /><span className="sr">Doer</span>
+              {canAssign
+                ? <select value={doer} disabled={busy} onChange={(e) => pickPerson("doer", e.target.value)}>{!doer && <option value="">Pick a doer</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+                : <b>{nameOf(doer)}</b>}
+            </label>
+            <span aria-hidden="true" style={{ color: "var(--mut)" }}>→</span>
+            <label className="pi" title="Reviewer"><Check /><span className="sr">Reviewer</span>
+              {canAssign
+                ? <select value={rev} disabled={busy} onChange={(e) => pickPerson("reviewer", e.target.value)}>{!rev && <option value="">Pick a reviewer</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+                : <b>{nameOf(rev)}</b>}
+            </label>
+          </div>
+          {note && (
+            <div className="lc" tabIndex={notes.length > 1 ? 0 : undefined} aria-label={notes.length > 1 ? `Latest of ${notes.length} comments. Focus to see all.` : undefined}>
+              <strong>{firstName(note.who)}:</strong> {note.body}
+              {notes.length > 1 && (
+                <>
+                  <span className="hi" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 12a9 9 0 103-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>{notes.length}
+                  </span>
+                  <div className="pop" role="list">
+                    {[...notes].reverse().map((c, k) => (
+                      <div key={k} role="listitem"><strong>{firstName(c.who)}</strong> <span className="sm">{fd(c.at.slice(0, 10))}</span><br />{c.body}</div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
-          {note && <div style={{ background: "var(--soft)", borderRadius: 10, padding: "10px 12px", fontSize: 14 }}><strong>{note.who.split(" ")[0]}:</strong> {note.body}</div>}
           <div className="grid" style={{ gap: 12 }}>
             <div>
               <label htmlFor="fil">Date filed</label>
-              <div className="datebox">
-                <input id="fil" className="in" autoComplete="off" placeholder="DD-MM-YYYY" value={filed} disabled={!editable} onChange={(e) => setFiled(e.target.value)} />
-                {editable && (
-                  <>
-                    <button className="cal" tabIndex={-1} aria-label="Pick from calendar" onClick={() => pick.current?.showPicker()}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
-                    </button>
-                    <input ref={pick} type="date" className="picker" tabIndex={-1} aria-hidden="true" onChange={(e) => e.target.value && setFiled(toDisp(e.target.value))} />
-                  </>
-                )}
-              </div>
+              {filed === "NA" || !editable
+                ? <input id="fil" className="in" value={filed} disabled readOnly />
+                : <input id="fil" type="date" className="in datef" value={toIso(filed)} max={todayIso()} onChange={(e) => setFiled(toDisp(e.target.value))} />}
             </div>
             <div>
               <label htmlFor="ack">Ack. no.</label>
@@ -173,13 +191,13 @@ export default function SubDialog({
           </div>
           {err && <p className="err" role="alert">{err}</p>}
           <div className="bar" style={{ gap: 18 }}>
-            {editable && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("submit")}>Send for review</button>}
+            {editable && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("submit")}>Submit for review</button>}
             {(editable || (boss && !closed)) && <button className="btn q" disabled={busy} onClick={() => run("not_applicable")}>Not applicable</button>}
             {reviewing && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("approve")}>Reviewed, close</button>}
             {reviewing && <button className="btn o" disabled={busy} onClick={() => run("send_back")}>Send back</button>}
             {closed && (isRev || boss) && <button className="btn o" disabled={busy} onClick={() => run("reopen")}>Reopen</button>}
             {!editable && !reviewing && <button className="btn o" disabled={busy} onClick={() => run("comment")}>Add comment</button>}
-            {primary && <span className="kbd">Tab to move · Enter to {primary === "submit" ? "send for review" : "close"}</span>}
+            {primary && <span className="kbd">Tab to move · Enter to {primary === "submit" ? "submit" : "close"}</span>}
           </div>
         </div>
       </div>

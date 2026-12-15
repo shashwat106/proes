@@ -19,3 +19,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Product rules
 
 Read `INSTRUCTIONS.md` before changing the app: it lists the owner's instructions and the four status tags.
+
+## Design
+
+Read `docs/design/DESIGN.md` before changing any screen (palette, tokens, screen layouts, lessons). The decisions behind it, and what is still open, are in `docs/design/DECISIONS.md`.

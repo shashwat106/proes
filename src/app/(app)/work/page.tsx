@@ -5,9 +5,19 @@ import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
 import { daysBetween, fd, todayIso, weekEndIso } from "@/lib/labels";
 import WorkBoard, { type Card, type Column } from "@/components/WorkBoard";
 import SubList from "@/components/SubList";
+import ProjectSearch from "@/components/ProjectSearch";
 
 // My work: only the subprojects where I am the doer or the reviewer, for every level.
-export default async function Work({ searchParams }: { searchParams: Promise<{ tab?: string; by?: string }> }) {
+// Two views (decision 0013): By week (the board) and By project (the team page's sections, limited to my work).
+// One lean bar: To do / To review tabs with counts on the left; search (project view) and the view switch on the right.
+const FILTERS: Record<string, { label: string; statuses: string[] | null }> = {
+  open: { label: "Not started & in progress", statuses: ["not_started", "in_progress"] },
+  review: { label: "Submitted", statuses: ["submitted"] },
+  closed: { label: "Reviewed and closed", statuses: ["closed"] },
+  all: { label: "All", statuses: null },
+};
+
+export default async function Work({ searchParams }: { searchParams: Promise<{ tab?: string; by?: string; show?: string; q?: string }> }) {
   const me = await requireMe(["partner", "manager", "member"]);
   const sp = await searchParams;
   const tab = sp.tab === "review" ? "review" : "do";
@@ -31,11 +41,17 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     return { sub: s, when: fd(s.due), tone: "" };
   };
   const shown = tab === "do" ? todo : review;
-  // By project: one card per project, in project-code order, so a whole engagement can be handled together.
+  // By project: the tab picks my role; the filter picks statuses (To do: open work, To review: submitted, unless filtered).
+  const dflt = tab === "do" ? "open" : "review";
+  const show = sp.show && sp.show in FILTERS ? sp.show : dflt;
+  const statuses = FILTERS[show].statuses;
+  const term = (sp.q ?? "").trim().toLowerCase();
+  const mineByRole = all.filter((s) => (tab === "do" ? s.doer?.id === me.id : s.reviewer?.id === me.id)
+    && (!statuses || statuses.includes(s.status))
+    && (!term || `${s.project.name} ${s.project.code} ${s.project.client.name} ${s.name}`.toLowerCase().includes(term)));
   const byProj = new Map<string, Sub[]>();
-  for (const s of [...shown].sort((a, b) => a.code.localeCompare(b.code))) {
-    const k = `${s.project.code} · ${s.project.name} · ${s.project.client.name}`;
-    byProj.set(k, [...(byProj.get(k) ?? []), s]);
+  for (const s of [...mineByRole].sort((a, b) => a.project.code - b.project.code || a.code.localeCompare(b.code))) {
+    byProj.set(s.project.id, [...(byProj.get(s.project.id) ?? []), s]);
   }
   const board = !byProject;
   const columns: Column[] = [
@@ -44,7 +60,29 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     { title: "Later", cards: shown.filter((s) => s.due > end2).map(card) },
   ];
   const groups: [string, Sub[]][] = [...byProj.entries()];
-
+  const href = (o: { tab?: string; by?: boolean; show?: string }) => {
+    const q = new URLSearchParams();
+    const t = o.tab ?? tab, b = o.by ?? byProject;
+    if (t !== "do") q.set("tab", t);
+    if (b) q.set("by", "project");
+    if (b && o.show && o.show !== (t === "do" ? "open" : "review")) q.set("show", o.show);
+    if (b && sp.q && o.tab === undefined) q.set("q", sp.q);
+    const str = q.toString();
+    return str ? `/work?${str}` : "/work";
+  };
+  const filterMenu = (
+    <details className="fmenu" key={show}>
+      <summary className={`fbtn ${show !== dflt ? "on" : ""}`} aria-label="Filter subprojects">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+        {show === dflt ? "Filter" : FILTERS[show].label}
+      </summary>
+      <nav className="menu" aria-label="Show subprojects">
+        {Object.entries(FILTERS).map(([v, { label: l }]) => (
+          <Link key={v} href={href({ show: v })} className={`mitem ${show === v ? "on" : ""}`} aria-current={show === v ? "true" : undefined}>{l}</Link>
+        ))}
+      </nav>
+    </details>
+  );
 
   // Team members may only pick people from the project's own team.
   const byTeam = me.role === "member"
@@ -53,32 +91,48 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
 
   return (
     <>
-      <div className="head">
-        <div><div className="lab">{me.full_name}</div><h1>My work</h1></div>
-      </div>
-      <div className="bar" style={{ justifyContent: "space-between", margin: "18px 0 22px", flexWrap: "wrap", gap: 10 }}>
-      <div className="seg" role="tablist">
-        {[["do", `To do ${todo.length}`], ["review", `To review ${review.length}`]].map(([k, l]) => (
-          <Link key={k} href={`/work?tab=${k}${byProject ? "&by=project" : ""}`} role="tab" aria-selected={tab === k} className={`segl ${tab === k ? "on" : ""}`}>{l}</Link>
-        ))}
-      </div>
-      <div className="seg" aria-label="Group by">
-        <Link href={`/work?tab=${tab}`} className={`segl ${byProject ? "" : "on"}`}>By date</Link>
-        <Link href={`/work?tab=${tab}&by=project`} className={`segl ${byProject ? "on" : ""}`}>By project</Link>
-      </div>
+      <h1 className="sr">My work</h1>
+      <div className="wbar">
+        <nav className="wtabs" aria-label="My work">
+          {([["do", "To do", todo.length], ["review", "To review", review.length]] as const).map(([k, l, c]) => (
+            <Link key={k} href={href({ tab: k })} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l} <span className="bd">{c}</span></Link>
+          ))}
+        </nav>
+        <div className="wr">
+          {byProject && <ProjectSearch />}
+          <div className="vsw" role="group" aria-label="View">
+            <Link href={href({ by: false })} className={byProject ? "" : "on"} aria-label="By week" title="By week" aria-current={byProject ? undefined : "true"}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="11" rx="1" /><rect x="17" y="4" width="4" height="7" rx="1" /></svg>
+            </Link>
+            <Link href={href({ by: true })} className={byProject ? "on" : ""} aria-label="By project" title="By project" aria-current={byProject ? "true" : undefined}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </Link>
+          </div>
+        </div>
       </div>
       {board && <WorkBoard columns={columns} me={me.id} people={people} peopleByTeam={byTeam} />}
-      {!board && <div className="stack">
-        {groups.filter(([, l]) => l.length || (!byProject && groups.length === 1)).map(([title, list]) => (
-          <section key={title} className="stack" style={{ gap: 8 }}>
-            <h2 style={{ fontSize: 14, fontWeight: 600, color: title === "Overdue" ? "var(--red)" : "var(--mut)" }}>{title}{byProject ? ` · ${list.length}` : ""}</h2>
-            <div className="card">
-              <SubList subs={list} me={me.id} people={people} peopleByTeam={byTeam} bossOf={[]} mode="work" hideClient={byProject} empty="Nothing here." />
-            </div>
-          </section>
-        ))}
-        {byProject && !shown.length && <div className="card empty">Nothing here.</div>}
-      </div>}
+      {!board && (
+        <div className="card">
+          {groups.length === 0 && <div className="empty">{term ? `Nothing matches "${sp.q}".` : "Nothing here."}</div>}
+          {groups.map(([pid, list], i) => {
+            const p = list[0].project;
+            return (
+              <details key={pid} className="proj" open>
+                <summary className="row pband" style={i ? undefined : { borderTop: 0 }}>
+                  <span className="chev" aria-hidden="true" />
+                  <span className="pname"><Link href={`/projects/${p.id}`} className="plink">{p.name}</Link></span>
+                  <span className="code">{p.code}</span>
+                  <span className="cl">{p.client.name}</span>
+                  <span className="sm">{list.length}</span>
+                </summary>
+                <div className="inset">
+                  <SubList subs={list} me={me.id} people={people} peopleByTeam={byTeam} bossOf={me.role === "partner" ? "all" : []} tools={filterMenu} />
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

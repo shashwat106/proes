@@ -28,6 +28,16 @@ export async function changeDue(id: string, due: string) {
   return rpc("change_due", { _sub: id, _due: due });
 }
 
+export async function changeDueMany(ids: string[], due: string) {
+  if (!due) return { ok: false, error: "Pick a due date." } as Result;
+  return rpc("change_due_many", { _subs: ids, _due: due });
+}
+
+export async function renameSubproject(id: string, name: string) {
+  if (!name.trim()) return { ok: false, error: "Give the subproject a name." } as Result;
+  return rpc("rename_subproject", { _sub: id, _name: name });
+}
+
 export async function reassignSubproject(id: string, doer: string | null, reviewer: string | null) {
   return rpc("reassign_subproject", { _sub: id, _doer: doer, _reviewer: reviewer });
 }

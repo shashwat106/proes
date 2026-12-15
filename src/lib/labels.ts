@@ -4,8 +4,8 @@ export type Category = "statutory" | "non_statutory" | "meeting";
 
 export const TAG: Record<Status, [string, string]> = {
   not_started: ["Not started", ""],
-  in_progress: ["Work in progress", "p"],
-  submitted: ["Sent for review", "s"],
+  in_progress: ["In progress", "p"],
+  submitted: ["Submitted", "s"],
   closed: ["Reviewed and closed", "d"],
 };
 
@@ -52,3 +52,14 @@ export const CLIENT_CATEGORIES = [
 ];
 export const FEE_BASIS = ["Per month", "Per quarter", "Fixed", "Per deliverable", "Time-based"];
 export const FEE_STATUS = ["Final", "Not yet decided", "Likely to change"];
+
+// How a due date reads everywhere: "4 days late", "Today", "Fri 18 Jun" within 12 days, else "11 Jul".
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const isOpenStatus = (s: Status) => s === "not_started" || s === "in_progress";
+export function whenDue(due: string, status: Status): { text: string; tone: "late" | "today" | "" } {
+  const n = daysBetween(todayIso(), due);
+  if (isOpenStatus(status) && n < 0) return { text: `${-n} day${n === -1 ? "" : "s"} late`, tone: "late" };
+  if (isOpenStatus(status) && n === 0) return { text: "Today", tone: "today" };
+  if (isOpenStatus(status) && n > 0 && n <= 12) return { text: `${WD[new Date(due + "T00:00:00").getDay()]} ${fd(due)}`, tone: "" };
+  return { text: fd(due), tone: "" };
+}
