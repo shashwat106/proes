@@ -176,3 +176,4 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **New accounts come from Google only.** The database refuses any account the Auth service creates by password or email link (`20261215000700_google_only_signup.sql`). Seed and test accounts are made directly in the database and still sign in with demo123 locally.
 - Every write goes through a database function that checks the caller's level and team; tables are read-only to signed-in users and closed to everyone else. Keep it that way: never grant insert, update or delete on a table.
 - `npm run test:access` also tries to sign up over the real Auth API; it must stay refused.
+- **Fees are not secret from the team.** A member or manager can read the fee of their own team's projects through the database (screens show fees only to admin and partners). The owner chose to leave this as it is (15-12-2026).
