@@ -171,3 +171,8 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - With two or more teams side by side, each subproject is a two-line row: number, name, status on top; due date and doer → reviewer under it.
 - A date in the next 12 days carries its weekday ("Sun 20 Dec") on every screen, whatever its status.
 - In pop-ups, every second button has an outline (Cancel, Add comment, Not applicable).
+
+## Security
+- **New accounts come from Google only.** The database refuses any account the Auth service creates by password or email link (`20261215000700_google_only_signup.sql`). Seed and test accounts are made directly in the database and still sign in with demo123 locally.
+- Every write goes through a database function that checks the caller's level and team; tables are read-only to signed-in users and closed to everyone else. Keep it that way: never grant insert, update or delete on a table.
+- `npm run test:access` also tries to sign up over the real Auth API; it must stay refused.
