@@ -22,4 +22,4 @@ Read `INSTRUCTIONS.md` before changing the app: it lists the owner's instruction
 
 ## Design
 
-Read `docs/design/DESIGN.md` before changing any screen (palette, tokens, screen layouts, lessons). The decisions behind it, and what is still open, are in `docs/design/DECISIONS.md`.
+**Before any design decision, read `docs/design/RULES.md`**: every colour, size, spacing, component, click behaviour and the checklist a screen must pass. It also lists the skills and plugins to install. `docs/design/DESIGN.md` has the screens and lessons. The decisions behind it, and what is still open, are in `docs/design/DECISIONS.md`.

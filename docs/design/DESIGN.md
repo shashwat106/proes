@@ -1,6 +1,6 @@
 # Design guide
 
-How the app should look and behave, and the lessons behind it. Read this before changing any screen. Product rules are in [INSTRUCTIONS.md](../../INSTRUCTIONS.md); the decisions and why are in [DECISIONS.md](DECISIONS.md).
+How the app should look and behave, and the lessons behind it. The exact values, components, click behaviour and the done checklist are in [RULES.md](RULES.md). Read this before changing any screen. Product rules are in [INSTRUCTIONS.md](../../INSTRUCTIONS.md); the decisions and why are in [DECISIONS.md](DECISIONS.md).
 
 ## Who it is for
 

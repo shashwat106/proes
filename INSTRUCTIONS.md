@@ -1,7 +1,7 @@
 # Acupro Practice: instructions and tags
 
 The rules the app is built to. Keep to these when changing anything, and add new instructions here.
-The design behind them (palette, screens, the decisions and why) is in [docs/design/DESIGN.md](docs/design/DESIGN.md) and [docs/design/DECISIONS.md](docs/design/DECISIONS.md).
+The design behind them (palette, screens, the decisions and why) is in [docs/design/DESIGN.md](docs/design/DESIGN.md) and [docs/design/DECISIONS.md](docs/design/DECISIONS.md). **The exact design rules (every value, component and click) and the checklist are in [docs/design/RULES.md](docs/design/RULES.md): read it before any design decision.**
 
 ## The four status tags
 
