@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireMe, ROLE_LABEL } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { signOut } from "../actions";
@@ -18,12 +19,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="wrap wide">
-      <div className="top">
-        <div className="brand"><span className="mark">A</span>Acupro</div>
+      <header className="pillnav">
+        <Link href={items[0][0]} className="logo" aria-label="Acupro, home"><span className="mk" aria-hidden="true">A</span><span className="wm">Acupro</span></Link>
         <Nav items={items} />
-        <span className="who">{me.full_name} · {ROLE_LABEL[me.role]}</span>
-        <form action={signOut}><button className="lnk" type="submit">Sign out</button></form>
-      </div>
+        <div className="me">
+          <span className="av" aria-hidden="true">{me.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+          <span className="who"><b>{me.full_name}</b><span className="role">{ROLE_LABEL[me.role]}</span></span>
+          <form action={signOut}>
+            <button className="out" type="submit" aria-label="Sign out" title="Sign out">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" /></svg>
+            </button>
+          </form>
+        </div>
+      </header>
       {children}
       <IdleLogout minutes={settings?.idle_logout_minutes ?? 30} />
     </div>
