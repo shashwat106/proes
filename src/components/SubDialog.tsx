@@ -89,6 +89,11 @@ export default function SubDialog({
         const r = await recordAttachment(sub.id, f.name, path);
         if (!r.ok) { setErr(r.error); return; }
       }
+      // Uploading proof is the start of the work: Not started becomes Work in progress.
+      if (isDoer && sub.status === "not_started") {
+        const s2 = await actOnSubproject(sub.id, "start", ack, tidyDate(filed), "");
+        if (s2.ok) router.refresh();
+      }
       setDetail(await subprojectDetail(sub.id));
       if (fileIn.current) fileIn.current.value = "";
       // Uploaded: the next Enter submits.
@@ -168,7 +173,6 @@ export default function SubDialog({
           {err && <p className="err" role="alert">{err}</p>}
           <div className="bar" style={{ gap: 18 }}>
             {editable && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("submit")}>Send for review</button>}
-            {isDoer && sub.status === "not_started" && <button className="btn o" disabled={busy} onClick={() => run("start")}>Start work</button>}
             {(editable || (boss && !closed)) && <button className="btn q" disabled={busy} onClick={() => run("not_applicable")}>Not applicable</button>}
             {reviewing && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("approve")}>Reviewed, close</button>}
             {reviewing && <button className="btn o" disabled={busy} onClick={() => run("send_back")}>Send back</button>}
