@@ -175,7 +175,7 @@ select.in{height:44px}
 
 /* Sheet-style row for adding subprojects */
 .addrow{border-top:1px solid var(--soft);background:#FBFBFA;border-radius:0 0 10px 10px}
-.addrow .cells{display:grid;grid-template-columns:minmax(160px,1fr) 104px 128px 140px 140px 56px 40px}
+.addrow .cells{display:grid;grid-template-columns:minmax(200px,1fr) 112px 150px 150px 56px 40px}
 .cell{height:42px;min-width:0;border:0;border-right:1px solid var(--soft);border-radius:0;padding:0 12px;font:inherit;font-size:14px;background:transparent;color:var(--ink)}
 .cell:last-child{border-right:0}
 .cell::placeholder{color:#8A8F99}

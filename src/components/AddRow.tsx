@@ -5,7 +5,7 @@ import type { Person } from "@/lib/data";
 import { createSubproject } from "@/app/actions";
 
 // Add subprojects like rows in a sheet: type in the blank row under a project, Tab across,
-// Enter adds it. Type, doer and reviewer carry down to the next row; name and due clear.
+// Enter adds it. Doer and reviewer carry down to the next row; name and due clear.
 // Team members only see their own team in the lists (the database checks this too).
 
 // Due accepts 20-1, 20/01, 20.1.27 or 20-01-2027. With no year, the next such date from today.
@@ -69,9 +69,6 @@ export default function AddRow({ me, projectId, people, manager }: { me: string;
       <div className="cells">
         <input ref={nameRef} autoFocus className="cell" aria-label="New subproject name" placeholder="+ New subproject" autoComplete="off" value={f.name} onChange={set("name")} />
         <input className="cell" aria-label="Due date" placeholder="Due DD-MM" autoComplete="off" inputMode="numeric" value={f.due} onChange={set("due")} />
-        <select className="cell" aria-label="Type" value={f.category} onChange={set("category")}>
-          <option value="statutory">Statutory</option><option value="non_statutory">Non-statutory</option><option value="meeting">Meeting</option>
-        </select>
         <select className="cell" aria-label="Doer" value={f.doer} onChange={set("doer")}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
         <select className="cell" aria-label="Reviewer" value={f.reviewer} onChange={set("reviewer")}>{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
         <button className="cell add" onClick={add} disabled={busy}>Add</button>
