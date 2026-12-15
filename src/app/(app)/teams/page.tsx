@@ -12,7 +12,13 @@ type Project = { id: string; code: number; name: string; status: string; team_id
 
 // Team projects. Partners and admins can pick any teams (up to 3 side by side);
 // a manager sees the teams they lead. The database only returns what each level may see.
-const DONE = ["closed"];
+// Default view: work still to be done. Sent for review and closed only when filtered.
+const FILTERS: Record<string, { label: string; statuses: string[] | null; empty: string }> = {
+  open: { label: "Not started & in progress", statuses: ["not_started", "in_progress"], empty: "Nothing to work on here." },
+  review: { label: "Sent for review", statuses: ["submitted"], empty: "Nothing sent for review." },
+  closed: { label: "Reviewed and closed", statuses: ["closed"], empty: "Nothing closed yet." },
+  all: { label: "All", statuses: null, empty: "No subprojects yet." },
+};
 
 export default async function Teams({ searchParams }: { searchParams: Promise<{ t?: string; show?: string }> }) {
   const me = await requireMe(["partner", "admin", "manager", "member"]);
@@ -33,7 +39,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   // The address wins; otherwise the teams last picked on this computer.
   const sp = await searchParams;
   // Open work by default; completed (closed or not applicable) only when asked for.
-  const show = sp.show === "done" || sp.show === "all" ? sp.show : "open";
+  const show = sp.show === "done" ? "closed" : sp.show && sp.show in FILTERS ? sp.show : "open";
   const wanted = sp.t ?? (await cookies()).get("acupro_teams")?.value ?? "";
   const asked = wanted.split(",").filter((id) => teams.some((t) => t.id === id)).slice(0, 3);
   const shown = asked.length ? asked : firmwide ? [teams[0].id] : teams.slice(0, 3).map((t) => t.id);
@@ -59,23 +65,30 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
     const str = q.toString();
     return str ? `/teams?${str}` : "/teams";
   };
-  const visible = (s: Sub) => show === "all" || (show === "done") === DONE.includes(s.status);
+  const statuses = FILTERS[show].statuses;
+  const visible = (s: Sub) => !statuses || statuses.includes(s.status);
 
   return (
     <>
       <div className="head">
         <div><div className="lab">{firmwide ? "Acupro Consulting" : me.full_name}</div><h1>{n === 1 ? teams.find((t) => t.id === shown[0])!.name : "Teams"}</h1></div>
         <div className="bar">
+          <details className="fmenu" key={show}>
+            <summary className={`btn o ${show !== "open" ? "on" : ""}`} aria-label="Filter subprojects">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+              {show === "open" ? "Filter" : FILTERS[show].label}
+            </summary>
+            <nav className="menu" aria-label="Show subprojects">
+              {Object.entries(FILTERS).map(([v, { label: l }]) => (
+                <Link key={v} href={showHref(v)} className={`mitem ${show === v ? "on" : ""}`} aria-current={show === v ? "true" : undefined}>{l}</Link>
+              ))}
+            </nav>
+          </details>
           {teams.length > 1 && <TeamPicker teams={teams.map(({ id, name }) => ({ id, name }))} selected={shown} />}
           {canCreate && <NewProject teams={teams.filter((t) => shown.includes(t.id)).map(({ id, name }) => ({ id, name }))} groups={groups ?? []} />}
         </div>
       </div>
       <div className="meta">{me.role === "admin" ? "View only. Admins manage people and teams, not client work." : member ? "Your own work in each project. Click a subproject to fill it in or review it." : "Open a project to see its subprojects. Click a subproject to fill it in or review it."}</div>
-      <nav className="seg" aria-label="Show subprojects" style={{ marginBottom: 18 }}>
-        {([["open", "Open"], ["done", "Completed"], ["all", "All"]] as const).map(([v, l]) => (
-          <Link key={v} href={showHref(v)} className={`segl ${show === v ? "on" : ""}`} aria-current={show === v ? "true" : undefined}>{l}</Link>
-        ))}
-      </nav>
       <div className={`cols n${n}`}>
         {shown.map((tid) => {
           const team = teams.find((t) => t.id === tid)!;
@@ -87,7 +100,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                 {tp.length === 0 && <div className="empty">No open projects.</div>}
                 {tp.map((p, i) => {
                   const ps = subs.filter((s) => s.project.id === p.id);
-                  const open = ps.filter((s) => s.status !== "closed").length;
+                  const open = ps.filter((s) => s.status === "not_started" || s.status === "in_progress").length;
                   return (
                     <details key={p.id} className="proj" open={n === 1 && i === 0}>
                       <summary className="row" style={i ? undefined : { borderTop: 0 }}>
@@ -98,7 +111,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                         <span className="sm">{`${open} open · ${ps.length} total`}</span>
                       </summary>
                       <div className="inset">
-                          <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} empty={show === "done" ? "Nothing completed yet." : show === "open" ? (ps.length ? "All done. Nothing open." : member ? "Nothing of yours here yet." : "No subprojects yet.") : member ? "Nothing of yours here yet." : "No subprojects yet."} />
+                          <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf} empty={ps.length ? FILTERS[show].empty : member ? "Nothing of yours here yet." : "No subprojects yet."} />
                           {me.role !== "admin" && (
                             <AddRow me={me.id} projectId={p.id} people={teamPpl[p.team_id] ?? []} manager={team.manager_id} />
                           )}

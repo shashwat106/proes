@@ -210,3 +210,13 @@ select.in{height:44px}
 .bwhen.today{font-weight:700}
 .bempty{color:var(--mut);font-size:14px;margin:4px}
 @media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+/* Filter button on the Teams page */
+.fmenu{position:relative}
+.fmenu>summary{list-style:none}
+.fmenu>summary::-webkit-details-marker{display:none}
+.fmenu>summary.on{border-color:var(--blue);color:var(--blue)}
+.fmenu .menu{top:50px;min-width:230px;display:flex;flex-direction:column}
+.mitem{padding:9px 12px;border-radius:6px;color:var(--ink);font-weight:500;font-size:14px}
+.mitem:hover{background:var(--soft)}
+.mitem.on{color:var(--blue);font-weight:600}
+.mitem.on::after{content:" \2713"}
