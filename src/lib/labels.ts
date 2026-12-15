@@ -41,8 +41,8 @@ export const weekEndIso = (weeks = 0) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 
-// Group numbers are stored from 5000 up and shown as G-001, G-002, ...
-export const groupNo = (code: number) => `G-${String(code - 4999).padStart(3, "0")}`;
+// Group numbers are stored from 5001 up and shown as G-001, G-002, ...
+export const groupNo = (code: number) => `G-${String(code - 5000).padStart(3, "0")}`;
 // 2027-03-31 → 31-03-2027, the way the firm writes dates.
 export const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}` : "");
 export const inr = (n: number | null) => (n == null ? "" : `₹ ${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);

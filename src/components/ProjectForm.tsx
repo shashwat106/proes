@@ -10,15 +10,15 @@ type Team = { id: string; name: string; manager: string };
 
 // Create project. The code is automatic, and every project gets "Billing and archive",
 // due on the close date (the database adds it).
-export default function ProjectForm({ groups, teams, canAddGroup }: {
-  groups: Group[]; teams: Team[]; canAddGroup: boolean;
+export default function ProjectForm({ groups, teams, canAddGroup, initialGroup = "" }: {
+  groups: Group[]; teams: Team[]; canAddGroup: boolean; initialGroup?: string;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [err, setErr] = useState("");
   const [newGroup, setNewGroup] = useState(false);
   const [f, setF] = useState({
-    name: "", group: "", team: teams.length === 1 ? teams[0].id : "", close: "", renewal: "",
+    name: "", group: groups.some((g) => g.id === initialGroup) ? initialGroup : "", team: teams.length === 1 ? teams[0].id : "", close: "", renewal: "",
     feeBasis: "", feeStatus: "", fee: "",
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });

@@ -104,6 +104,8 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 
 - **The admin creates client groups** from a simple pop-up: the **group number is given automatically** (G-001, G-002, …; it is not shown before saving, since the number is only fixed then), then the **group name** and the **client category** (for example Individual, HUF, Partnership firm, LLP, Private or Public limited company, Trust or society).
 - The Create project form has a **+ New group** link under Group name.
+- **Groups page:** one row per group (number, name, category, active and closed project counts). **Clicking a group opens its projects** (code, project, team, close date, renewal, progress, fee), with **+ Create project** that pre-fills the group.
+- Group numbers: code 5001 shows as G-001. Numbers are never reused, so gaps can appear.
 
 ## People & teams (admin)
 
