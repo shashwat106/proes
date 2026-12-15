@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-// Search projects by name, code or client. Filters as you type; the term stays in the address.
-export default function ProjectSearch() {
+// Search a list (projects by default: name, code or client). Filters as you type; the term stays in the address.
+export default function ProjectSearch({ label = "Search projects" }: { label?: string }) {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -25,7 +25,7 @@ export default function ProjectSearch() {
   return (
     <label className="search">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
-      <input type="search" aria-label="Search projects" placeholder="Search projects" autoComplete="off" value={q}
+      <input type="search" aria-label={label} placeholder={label} autoComplete="off" value={q}
         onChange={(e) => { setQ(e.target.value); go(e.target.value); }}
         onKeyDown={(e) => { if (e.key === "Escape" && q) { setQ(""); go(""); } }} />
     </label>

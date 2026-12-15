@@ -10,10 +10,5 @@ export default async function Admin() {
     db.from("teams").select("id, name, manager_id").order("name"),
     db.from("team_members").select("team_id, user_id"),
   ]);
-  return (
-    <>
-      <h1 style={{ marginBottom: 24 }}>People &amp; teams</h1>
-      <PeopleAdmin me={me.id} people={people ?? []} teams={teams ?? []} members={members ?? []} />
-    </>
-  );
+  return <PeopleAdmin me={me.id} people={people ?? []} teams={teams ?? []} members={members ?? []} />;
 }

@@ -110,7 +110,7 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 - **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
 - **Where it shows:** clicking a project name on My teams opens the project page (details plus subprojects). When **all** subprojects are reviewed and closed, a line appears at the bottom of that project on My teams, and on the project page, with **Send to admin to close**. Before that, nothing extra shows.
 - **Billing and archive and imported subprojects start with no doer or reviewer** ("Not set"). Anyone in the team can pick them up and set doer and reviewer.
-- **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then the team's manager (or a partner) can **send the project to the admin to close**. Members see the team's work but cannot send a project to close, so the line is not shown to them. The admin reviews it, then either **closes the project** or **sends it back** with a note (the note shows only to the team, not to the admin or partners) (the project becomes active again and Billing and archive goes back to In progress).
+- **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then the team's manager (or a partner) can **send the project to the admin to close**. Members see the team's work but cannot send a project to close, so the line is not shown to them. The admin reviews it from **To close** (the project page and the team page show **Review in To close** to the admin and partners while it waits), then either **closes the project** or **sends it back** with a note. The note box appears only after **Send back**, and the send button stays disabled until there is a note (the note shows only to the team, not to the admin or partners) (the project becomes active again and Billing and archive goes back to In progress).
 
 ## Importing subprojects from Excel
 
@@ -125,14 +125,29 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 
 - **The admin creates client groups** from a simple pop-up: the **group number is given automatically** (G-001, G-002, …; it is not shown before saving, since the number is only fixed then), then the **group name** and the **client category** (for example Individual, HUF, Partnership firm, LLP, Private or Public limited company, Trust or society).
 - The Create project form has a **+ New group** link under Group name.
-- **Groups page:** one row per group (number, name, category, active and closed project counts). **Clicking a group opens its projects** (code, project, team, close date, renewal, progress, fee), with **+ Create project** that pre-fills the group.
+- **Groups page:** a search, then one row per group (number, name, category, active and closed project counts). **Clicking a group opens its projects** (the same list as Projects, plus renewal), with **+ Create project** that pre-fills the group.
 - Group numbers: code 5001 shows as G-001. Numbers are never reused, so gaps can appear.
+
+## Admin screens follow the member screens
+
+The admin's pages use the same parts as My work and the team page, so moving between them shows no seams:
+- **Header:** the title on the left; search and actions on the right (primary button last).
+- **Views are underline tabs with count badges** in the same lean bar as My work (Projects: Active, Waiting to close, Closed; People & teams: People, Teams). No pill tabs.
+- **Lists** have a quiet header line, the code in sage, the name as the link and the client or email in small text under it.
+- **A project's progress is words, as on the team page:** "3 of 5 closed", "Waiting to close", "Closed", "No subprojects". Status boxes are only for the four subproject statuses, never for a project.
+- **Dates** read "11 Jul", with the year only when it isn't this year ("31 Mar 2027"). DD-MM-YYYY is only for the import file.
+- **Buttons in pop-ups and forms:** primary first, then Cancel, on the left, as in the work window. Esc closes a pop-up.
+- **A disabled button looks disabled** (faded), so a required field is visibly required before the click.
 
 ## People & teams (admin)
 
-- **Teams on top**, as cards: each shows the team name, its manager and every member. Click a card to edit it.
-- Below, **one people table**: Name, Email, Team, Level, Access (an on/off switch).
-- **Team is changed in the table itself**: click the Team cell and tick or untick teams. Each tick saves at once. A team the person manages stays ticked; change its manager from the team card.
+- **Team cards stay on top** (the user's choice over Amogh's People/Teams tabs): each card shows the team, its manager and every member; click one to edit it. "+ Create team" sits by the search.
+- Below the cards, **People** with one search on the right.
+- **People:** Name (email under it), Team, Level, Access. People with no level yet (new sign-ins) sort to the top and their Level reads **Pick a level** in amber; the People heading says how many are waiting.
+- **Team is changed in the table itself**: click the Team cell and tick or untick teams. Each tick saves at once. A team the person manages stays ticked; change its manager from the team.
+- **Level is changed in place:** click it to get the picker; a pick saves. There is no "No access" level: **switching access off is the Access switch's job.** Someone with no level has no switch yet.
+- **Editing a team** (from its card): name, manager, and members picked from a list with its own search. Changing the manager takes them out of the member list.
+- Saved messages appear at the bottom of the screen and leave on their own.
 - No extra labels or help text on this page.
 
 ## Matching the round 8 demo (Acupro demo artifact)
@@ -143,3 +158,10 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 - The Team page's project band shows the project number as a green pill, the name with the client under it, and "N open".
 - The Activity log has just its title, no subtitle.
 - The demo's made-up data and its "Signed in as" switcher are demo-only. Never add them to the app.
+
+## Visual decisions after Amogh's 0015 (admin screens)
+- Applied from Amogh's branch: underline tabs, one list style (ProjectTable), the Groups list as a table with a search, the close note shown only after **Send back**, no **Import subprojects** while a project waits to close, no "No access" level.
+- **Kept at the user's request:** team cards on People & teams; the **progress bar** (bar plus 3/5, with Waiting to close and Closed as boxes) on a group's page; the **status box** on the project page (members still see "Active").
+- Every list of subprojects uses the demo's row: 47px rows, 15px number, name and people, 13px column heads.
+- Fields everywhere use the demo's style: 42px high, firm border (#958C82), 7px corners; form and pop-up labels are small and grey.
+- Ask before removing any element from the app.

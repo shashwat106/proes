@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { SUB_SELECT, assignablePeople, teamPeople, type Sub } from "@/lib/data";
-import { dmy, inr } from "@/lib/labels";
+import { fdy, inr, projectState } from "@/lib/labels";
 import SubList from "@/components/SubList";
 import ProjectClose from "@/components/ProjectClose";
 
@@ -33,24 +33,28 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const firm = me.role === "partner" || me.role === "admin";
   const allClosed = subs.length > 0 && subs.every((s) => s.status === "closed");
   const closed = p.status === "closed";
-  const doneN = subs.filter((s) => s.status === "closed").length;
+
+  const st = projectState(p, subs);
+  const back = me.role === "admin" ? ["/projects", "Projects"] : me.role === "partner" ? ["/teams", "Teams"] : ["/teams", "My teams"];
 
   return (
     <>
-      <Link href={firm && me.role === "admin" ? "/projects" : "/teams"} className="back">← {me.role === "admin" ? "Projects" : "My teams"}</Link>
-      <div className="head" style={{ marginTop: 8 }}>
-        <h1 style={{ margin: 0 }}>{p.name}</h1>
+      <Link href={back[0]} className="back">← {back[1]}</Link>
+      <div className="head">
+        <div>
+          <div className="eyebrow"><span className="code">{p.code}</span>{p.client.name}</div>
+          <h1>{p.name}</h1>
+        </div>
         <span className="bar">
-          {firm && !closed && <Link className="btn o s" href={`/projects/import?p=${p.code}`}>Import subprojects</Link>}
-          <span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : `${doneN} of ${subs.length} closed`}</span>
+          {/* The status box stays here, as the user chose (members see "Active"). */}
+          <span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : st.text}</span>
+          {firm && !closed && !p.close_requested_at && <Link className="btn o" href={`/projects/import?p=${p.code}`}>Import subprojects</Link>}
         </span>
       </div>
       <div className="pmeta">
-        <span><span className="num" style={{ color: "var(--blue)", fontWeight: 600 }}>{p.code}</span></span>
-        <span>Group <b>{p.client.name}</b></span>
         <span>Team <b>{p.team.name}</b></span>
-        {p.close_date && <span>Close date <b>{dmy(p.close_date)}</b></span>}
-        {p.renewal_date && <span>Renewal <b>{dmy(p.renewal_date)}</b></span>}
+        {p.close_date && <span>Close date <b>{fdy(p.close_date)}</b></span>}
+        {p.renewal_date && <span>Renewal <b>{fdy(p.renewal_date)}</b></span>}
         {(firm || boss) && p.fee != null && <span>Fee <b>{inr(p.fee)}</b>{p.fee_basis ? `, ${p.fee_basis.toLowerCase()}` : ""}{p.fee_status ? ` (${p.fee_status.toLowerCase()})` : ""}</span>}
       </div>
       {/* The note is for the team that has to fix it, not for the admin or partner who wrote it. */}
@@ -60,10 +64,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} viewOnly={me.role === "admin"} empty="No subprojects yet."
           addTo={!closed && me.role !== "admin" && p.status === "active" && !p.close_requested_at ? { projectId: p.id, manager: p.team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
         {!closed && allClosed && (boss || firm) && (
-          <ProjectClose id={p.id} name={p.name} total={subs.length} waiting={!!p.close_requested_at} note={null} canSend={boss} />
+          <ProjectClose id={p.id} name={p.name} total={subs.length} waiting={!!p.close_requested_at} note={null} canSend={boss}
+            reviewHref={firm ? "/close" : undefined} />
         )}
       </div>
-      {me.role === "admin" && p.close_requested_at && !closed && <p style={{ marginTop: 14 }}><Link href="/close">Review it in To close →</Link></p>}
     </>
   );
 }
