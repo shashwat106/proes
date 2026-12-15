@@ -11,7 +11,8 @@ const lanAddresses = Object.values(networkInterfaces())
 // Every page depends on who is signed in, so nothing is prerendered or cached between users.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  allowedDevOrigins: lanAddresses,
+  // 127.0.0.1 must be listed too: once the server listens on every address, Next.js stops trusting it by default.
+  allowedDevOrigins: ["127.0.0.1", ...lanAddresses],
 };
 
 export default nextConfig;
