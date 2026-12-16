@@ -2,14 +2,14 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importProjects, type ImportProjectRow } from "@/app/actions";
-import { dmy, FEE_BASIS, FEE_STATUS, groupNo, inr } from "@/lib/labels";
+import { dmy, FEE_STATUS, groupNo, inr } from "@/lib/labels";
 import { parseCsv, toIso } from "@/lib/sheet";
 
 type Group = { id: string; code: number; name: string };
 type Team = { id: string; name: string };
 type Row = {
   line: number; groupText: string; group?: Group; name: string; teamText: string; team?: Team;
-  close: string; renewal: string; feeBasis: string; feeStatus: string; fee: string; problem?: string;
+  close: string; renewal: string; feeStatus: string; fee: string; problem?: string;
 };
 
 // Import projects from Excel (.xlsx or .csv), built like the subproject import.
@@ -57,7 +57,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
     start(async () => {
       const out: ImportProjectRow[] = good.map((g) => ({
         group: g.group!.id, name: g.name, team: g.team!.id, close: g.close, renewal: g.renewal,
-        fee_basis: g.feeBasis, fee_status: g.feeStatus, fee: g.fee,
+        fee_basis: "", fee_status: g.feeStatus, fee: g.fee,
       }));
       const r = await importProjects(out);
       if (!r.ok) return setErr(r.error);
@@ -65,9 +65,9 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
       router.refresh();
     });
 
-  const cols = [...(mode === "one" ? [] : ["Group"]), "Project name", "Team", "Close date (DD-MM-YYYY)", "Renewal date", "Fee basis", "Fee status", "Fee (INR)"];
+  const cols = [...(mode === "one" ? [] : ["Group"]), "Project name", "Team", "Close date (DD-MM-YYYY)", "Renewal date", "Fee status", "Fee (INR)"];
   const template = () => {
-    const sample = [...(mode === "one" ? [] : ["ABC Group"]), "Tax audit FY 2027-28", teams[0]?.name ?? "Team A", "31-03-2028", "30-04-2028", "Fixed", "Final", "150000"];
+    const sample = [...(mode === "one" ? [] : ["ABC Group"]), "Tax audit FY 2027-28", teams[0]?.name ?? "Team A", "31-03-2028", "30-04-2028", "Likely to change", "150000"];
     const csv = [cols, sample].map((r) => r.map((c) => (/[",]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -124,7 +124,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
             </button>
             <div className="icols"><span className="sm">Columns, in this order</span>
               {cols.map((c, i) => <span key={c} className="chip"><span className="cn">{i + 1}</span>{c}</span>)}</div>
-            <p className="sm" style={{ margin: "10px 0 0" }}>Project name, team and close date are needed. Renewal date and fee can be left empty.</p>
+            <p className="sm" style={{ margin: "10px 0 0" }}>Project name, team and close date are needed. Renewal date and fee can be left empty; an empty fee status means Likely to change.</p>
           </>
         )}
         {err && <p className="err" role="alert" style={{ marginTop: 12 }}>{err}</p>}
@@ -192,24 +192,23 @@ function toRows(data: unknown[][], target: string, groups: Group[], teams: Team[
     let group: Group | undefined;
     if (target) {
       group = groups.find((g) => g.id === target);
-      if (cells.length >= 8 && findGroup(String(cells[0]))) rest = cells.slice(1);
+      if (cells.length >= 7 && findGroup(String(cells[0]))) rest = cells.slice(1);
       groupText = group?.name ?? "";
     } else {
       groupText = String(cells[0] ?? "");
       group = findGroup(groupText);
       rest = cells.slice(1);
     }
-    const [n, t, c, rn, fb, fs, fe] = rest;
+    const [n, t, c, rn, fs, fe] = rest;
     const close = toIso(c);
     const renewal = toIso(rn);
     if (i === 0 && !close) return; // header row
     const name = String(n ?? "");
     const teamText = String(t ?? "");
     const team = teams.find((x) => norm(x.name) === norm(teamText));
-    const feeBasisText = String(fb ?? "");
     const feeStatusText = String(fs ?? "");
-    const feeBasis = feeBasisText ? pickFrom(FEE_BASIS, feeBasisText) ?? "" : "";
-    const feeStatus = feeStatusText ? pickFrom(FEE_STATUS, feeStatusText) ?? "" : "";
+    // Empty fee status means "Likely to change", the same default as the Create project form.
+    const feeStatus = feeStatusText ? pickFrom(FEE_STATUS, feeStatusText) ?? "" : "Likely to change";
     const feeText = String(fe ?? "").replace(/[₹,\s]/g, "").replace(/^rs\.?/i, "");
     const feeOk = !feeText || (/^\d+(\.\d+)?$/.test(feeText));
     const key = `${group?.id}|${norm(name)}`;
@@ -222,13 +221,12 @@ function toRows(data: unknown[][], target: string, groups: Group[], teams: Team[
       !close ? "Close date must be DD-MM-YYYY" :
       rn && String(rn).trim() && !renewal ? "Renewal date must be DD-MM-YYYY" :
       renewal && renewal < close ? "Renewal is before the close date" :
-      feeBasisText && !feeBasis ? `Fee basis must be one of: ${FEE_BASIS.join(", ")}` :
       feeStatusText && !feeStatus ? `Fee status must be one of: ${FEE_STATUS.join(", ")}` :
       !feeOk ? "Fee must be a number" :
       dup ? "This group already has a project with this name" : undefined;
     out.push({
       line: i + 1, groupText, group, name, teamText, team, close, renewal,
-      feeBasis, feeStatus, fee: feeOk ? feeText : "", problem,
+      feeStatus, fee: feeOk ? feeText : "", problem,
     });
   });
   return out;

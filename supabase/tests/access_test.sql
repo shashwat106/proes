@@ -341,4 +341,14 @@ select pg_temp.blocked($$select public.import_projects(jsonb_build_array(
   'import refuses an unknown fee basis');
 select pg_temp.expect(not exists (select 1 from public.projects where name = 'Good row'), 'a refused import adds nothing, not even the good rows');
 
+-- Create project with its subprojects file, the way the form does it: create_project, then import_subprojects by code.
+create temp table np on commit drop as
+  select * from public.create_project('Form project FY 2027-28', '33333333-0000-0000-0000-000000000001',
+    '22222222-0000-0000-0000-00000000000a', '2028-03-31', null, null, 'Likely to change', null);
+select pg_temp.expect((select fee_basis is null and fee_status = 'Likely to change' from np), 'a project can be created with no fee basis');
+select pg_temp.expect(public.import_subprojects(jsonb_build_array(
+  jsonb_build_object('code', (select code from np), 'name', 'GSTR-1 April', 'due', '2027-05-11'),
+  jsonb_build_object('code', (select code from np), 'name', 'GSTR-3B April', 'due', '2027-05-20'))) = 2, 'the new project takes its subprojects file');
+select pg_temp.expect((select count(*) from public.subprojects where project_id = (select id from np)) = 3, 'new project has the 2 subprojects plus Billing and archive');
+
 rollback;
