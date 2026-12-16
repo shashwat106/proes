@@ -113,27 +113,34 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   );
   const visible = (s: Sub) => closedView || ((!statuses || statuses.includes(s.status)) && (!mine || s.doer?.id === me.id || s.reviewer?.id === me.id));
 
+  // With no actions (members, managers who cannot import), the picker and search join the tabs line,
+  // like My work, instead of sitting alone on a row of their own (0023).
+  const hasActions = canCreate || canImport;
+  const pickers = (
+    <>
+      {teams.length > 1 && <TeamPicker teams={teams.map(({ id, name }) => ({ id, name }))} selected={shown} />}
+      <WorkSearch shown={shown} />
+    </>
+  );
+
   return (
     <>
-      <div className="head mb">
-        {/* The menu and the team picker already name what is shown, so the title is for screen readers only (0019). */}
-        <h1 className="sr">{me.role === "admin" ? "Subprojects" : "Teams"}{n === 1 ? `: ${teams.find((t) => t.id === shown[0])!.name}` : ""}</h1>
+      <h1 className="sr">{me.role === "admin" ? "Subprojects" : "Teams"}{n === 1 ? `: ${teams.find((t) => t.id === shown[0])!.name}` : ""}</h1>
+      {hasActions && <div className="head mb">
         {/* Actions on the left; the team picker, then the search, on the right (same place on every page). */}
         <div className="bar tl">
           {canCreate && <Link className="btn" href="/projects/new">+ Create project</Link>}
           {canImport && <Link className="btn o" href="/projects/import?what=subprojects&from=subprojects">Import subprojects</Link>}
         </div>
-        <div className="bar tr">
-          {teams.length > 1 && <TeamPicker teams={teams.map(({ id, name }) => ({ id, name }))} selected={shown} />}
-          <WorkSearch shown={shown} />
-        </div>
-      </div>
+        <div className="bar tr">{pickers}</div>
+      </div>}
       {/* Open | Closed as tabs, like To do | To review on My work (0023). */}
       <div className="wbar">
         <nav className="wtabs" aria-label="Open or closed projects">
           <Link href={viewHref(false)} className={closedView ? "" : "on"} aria-current={closedView ? undefined : "page"}>Open <span className="bd">{openCount}</span></Link>
           <Link href={viewHref(true)} className={closedView ? "on" : ""} aria-current={closedView ? "page" : undefined}>Closed <span className="bd">{closedCount}</span></Link>
         </nav>
+        {!hasActions && <div className="wr">{pickers}</div>}
       </div>
       <div className={`cols n${n}`}>
         {shown.map((tid) => {

@@ -158,4 +158,5 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
   - Open | Closed are underline tabs with counts, like To do | To review.
 - **Project page:**
   - the status sits under the title;
-  - there is no "Team" line, because the team is in the top bar.
+  - the "Team" line shows only to admins and partners; members and managers see their team in the top bar.
+- **Subprojects without actions:** where there are no actions (members), the team picker and the search sit on the Open | Closed line instead of a row of their own.

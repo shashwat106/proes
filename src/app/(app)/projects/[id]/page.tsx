@@ -55,8 +55,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <span id="sub-tools" className="btools" />
         </span>
       </div>
-      {/* No "Team" line: the team is shown in the top bar (0023). */}
+      {/* Admins and partners see the team here; a member or manager already sees it in the top bar (0023). */}
       <div className="pmeta">
+        {firm && <span>Team <b>{p.team.name}</b></span>}
         {p.close_date && <span>Close date <b>{fdy(p.close_date)}</b></span>}
         {p.renewal_date && <span>Renewal <b>{fdy(p.renewal_date)}</b></span>}
         {(firm || boss) && p.fee != null && <span>Fee <b>{inr(p.fee)}</b>{p.fee_basis ? `, ${p.fee_basis.toLowerCase()}` : ""}{p.fee_status ? ` (${p.fee_status.toLowerCase()})` : ""}</span>}
