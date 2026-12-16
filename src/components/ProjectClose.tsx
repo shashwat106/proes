@@ -22,11 +22,11 @@ export default function ProjectClose({ id, name, total, waiting, note, canSend, 
     });
 
   if (waiting) {
-    // The admin and partners act on it from To close; the team only waits.
+    // The admin and partners act on it from the close page; the team only waits.
     return (
       <div className="closeln wait">
         <Tick /><span style={{ flex: "1 1 260px" }}>{reviewHref ? "The team has sent this project to close." : "Sent to admin to close. Waiting for the admin to review it."}</span>
-        {reviewHref && <Link className="btn s" href={reviewHref}>Review in To close</Link>}
+        {reviewHref && <Link className="btn s" href={reviewHref}>Review and close</Link>}
       </div>
     );
   }

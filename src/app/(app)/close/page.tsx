@@ -18,7 +18,7 @@ export default async function ToClose() {
   }));
   return (
     <>
-      <div className="head mb"><h1>To close</h1></div>
+      <div className="head mb"><h1>Waiting to close</h1></div>
       <CloseReview list={list} />
     </>
   );

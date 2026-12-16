@@ -36,7 +36,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   }
   const { data: teamRows } = await q;
   const teams = (teamRows ?? []) as unknown as { id: string; name: string; manager_id: string; manager: { full_name: string } }[];
-  if (!teams.length) return <><div className="head mb"><h1>Teams</h1></div><div className="card empty">No teams yet.</div></>;
+  if (!teams.length) return <><div className="head mb"><h1>{me.role === "admin" ? "Subprojects" : "Teams"}</h1></div><div className="card empty">No teams yet.</div></>;
 
   // The address wins; otherwise the teams last picked on this computer.
   const sp = await searchParams;

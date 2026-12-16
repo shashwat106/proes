@@ -102,7 +102,7 @@ A subproject has exactly these four statuses. No others.
 
 ## Projects and closing
 
-Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To close (with a count), Teams, Activity log, People & teams.
+Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 2026): **Groups, Projects, Subprojects, People & teams, Activity log**. "Subprojects" is the teams' work page (`/teams`). There is no To close tab: projects waiting to close are under Projects → Waiting to close, and each opens the close page ("Waiting to close", `/close`) with "Review and close". **Activity log is always the last tab, at every level.**
 
 - **The admin creates projects** (partners can too; a manager for their own teams). The form asks for: project name, group name, team, close date, renewal date, fee basis, fee status and fee. The project code is given automatically.
 - **No payment schedule** in the form.

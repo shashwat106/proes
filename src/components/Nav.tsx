@@ -3,7 +3,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export default function Nav({ items }: { items: [string, string, number?][] }) {
-  const path = usePathname();
+  // The close page has no tab of its own; it belongs under Projects.
+  const raw = usePathname();
+  const path = raw.startsWith("/close") ? "/projects" : raw;
   return (
     <nav aria-label="Main">
       {items.map(([href, label, badge]) => (

@@ -12,10 +12,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const items: [string, string, number?][] = [];
   if (me.role === "admin") {
-    // The admin opens projects, keeps client groups and closes finished projects.
-    const { count } = await db.from("projects").select("id", { count: "exact", head: true })
-      .eq("status", "active").not("close_requested_at", "is", null);
-    items.push(["/projects", "Projects"], ["/groups", "Groups"], ["/close", "To close", count ?? 0], ["/teams", "Teams"]);
+    // The admin's menu, as the user ordered it: Groups, Projects, Subprojects (the teams' work).
+    // Projects waiting to close are reached from Projects → Waiting to close, not a tab of their own.
+    items.push(["/groups", "Groups"], ["/projects", "Projects"], ["/teams", "Subprojects"]);
   } else if (me.role === "partner") {
     // Partners lead with the firm-wide overview; they do no day-to-day work list.
     items.push(["/overview", "Overview"], ["/teams", "Teams"]);
@@ -32,13 +31,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const names = [...(led ?? []).map((t) => t.name), ...((mem ?? []) as unknown as { team: { name: string } | null }[]).map((m) => m.team?.name ?? "")];
     teamName = [...new Set(names.filter(Boolean))].sort().join(", ");
   }
-  items.push(["/log", "Activity log"]);
+  // Activity log always comes last.
   if (me.role === "admin") items.push(["/admin", "People & teams"]);
+  items.push(["/log", "Activity log"]);
 
   return (
     <div className="wrap wide">
       <header className="pillnav">
-        <Link href={items[0][0]} className="logo" aria-label="Acupro, home"><span className="mk" aria-hidden="true">A</span><span className="wm">Acupro</span></Link>
+        <Link href="/" className="logo" aria-label="Acupro, home"><span className="mk" aria-hidden="true">A</span><span className="wm">Acupro</span></Link>
         <Nav items={items} />
         <div className="me">
           <span className="av" aria-hidden="true">{me.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
