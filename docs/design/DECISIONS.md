@@ -100,6 +100,21 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
 - Every colour is a token in `:root` of `globals.css`; the values are in [DESIGN.md](DESIGN.md).
 - Replaces 0014. Decided by us (Amogh and Claude) on 2026-12-16. The firm has still to confirm it.
 
+## 0017: one team per team member; partners and admins in every team
+
+- A new sign-in is a **team member** at once, in **no team**: the Team column reads "Unassigned". With no team they see no client work.
+- A team member is in **one team** at most. A manager can lead and join several. Partners and admins are in every team, so they are never added to one, and a partner can be picked as doer or reviewer in any team.
+- Enforced in the database: a trigger on `team_members`, `set_member_team`, and checks in `save_team` and `set_user_level`.
+- Decided by Amogh on 2026-12-16. The firm has still to confirm it.
+
+## 0018: Active and Left
+
+- People & teams has **People** and **Teams** tabs. People shows **Active** and **Left**, with filters by team and level and a search by name or email.
+- **Move to Left** (the last column on Active, after a confirm) takes away access and the team place, and keeps the person on record. **Bring back** restores access with no team.
+- Open work stays assigned to the person who left until someone reassigns it; the confirm says how many subprojects. A team's manager cannot leave until the team has a new manager.
+- The Access switch stays, for a pause. Left is for someone who has gone.
+- Decided by Amogh on 2026-12-16. The firm has still to confirm it.
+
 ## Still open
 
 - **The firm's own branding.** The firm has not yet given us a logo, colours or typeface. This palette stands until they do.

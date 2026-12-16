@@ -129,6 +129,16 @@ export async function setUserLevel(id: string, role: Role | null, active: boolea
   return rpc("set_user_level", { _user: id, _role: role, _active: active });
 }
 
+// A team member is in one team or none (null = Unassigned).
+export async function setMemberTeam(id: string, team: string | null) {
+  return rpc("set_member_team", { _user: id, _team: team });
+}
+
+// Move someone to Left (no access, no team) or bring them back.
+export async function setLeft(id: string, left: boolean) {
+  return rpc("set_left", { _user: id, _left: left });
+}
+
 export async function saveTeam(id: string | null, name: string, manager: string, members: string[]) {
   if (!name.trim()) return { ok: false, error: "Give the team a name." } as Result;
   return rpc("save_team", { _team: id, _name: name, _manager: manager, _members: members });

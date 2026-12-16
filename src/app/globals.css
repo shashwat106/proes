@@ -599,3 +599,16 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 .seg a{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:7px;color:var(--mut);font-weight:500;font-size:14px;text-decoration:none}
 .seg a.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(var(--shade-rgb),.12)}
 .seg a:not(.on):hover{color:var(--ink)}
+/* People & teams: People tab tool line (Active / Left, team and level filters, search), icon button, radio menu */
+.ptools{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin:0 0 16px}
+.ptools .search{margin-left:auto}
+.segn{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
+.seg button.on .segn{color:var(--blue2)}
+.fsel{height:44px;padding:0 34px 0 12px;border:1px solid var(--edge);border-radius:10px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235C636B' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;-webkit-appearance:none;appearance:none;font:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+.fsel:hover{border-color:var(--edge-strong)}
+.ib{width:36px;height:36px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:none;color:var(--mut);cursor:pointer}
+.ib:hover{color:var(--ink);border-color:var(--line);background:var(--card)}
+.ib:disabled{opacity:.5;cursor:default}
+.menu input[type=radio]{width:16px;height:16px;margin:0;accent-color:var(--blue);flex:none}
+.mnote{margin:4px 10px 6px;font-size:12px;color:var(--mut)}
+@media(max-width:640px){.ptools .search{margin-left:0;flex:1 1 100%;width:auto}.fsel{flex:1}}

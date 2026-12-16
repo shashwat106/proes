@@ -27,6 +27,8 @@ A subproject has exactly these four statuses. No others.
   - **Admin** handles people, teams, client groups and projects (create, import, close). The admin does no client work: subprojects are view only.
   - **Manager** runs their team.
   - **Member** sees **all of their team's work** (not only their own), and their own work in any other team.
+- **Who is in which team** (decision 0017): a team member is in **one team, or none** ("Unassigned"). A manager can lead and join any number of teams. Partners and admins are in **every team**: they are not added to teams, and a partner can be picked as doer or reviewer in any team. The database enforces this (`20261216000000_people_rules.sql`).
+- **People who leave the firm move to Left** (decision 0018): no access, out of their team, kept for the record, and they can be brought back (with no team). Their open work stays assigned to them until someone reassigns it. Someone who manages a team cannot leave until the team has a new manager.
 - **Anyone in the team can change any open subproject's name, due date, doer and reviewer**, on anyone's behalf, one at a time or in bulk. Partners and the team's manager can too. Every change goes to the activity log with who made it. Members still pick people only from the project's own team.
 - Status actions stay with their owners: the doer submits, the reviewer closes or sends back; the doer or a boss marks Not applicable; the reviewer or a boss reopens.
 - There are **no approvals anywhere**, except closing a project (see below). Projects and subprojects are live as soon as they are added.
@@ -97,7 +99,7 @@ A subproject has exactly these four statuses. No others.
 - All writes go through database functions. The activity log is append-only.
 - No service-role key in the app.
 - `ALLOW_TEST_LOGINS` must never be set in production.
-- **Sign-in is Google, firm accounts only: `@acuproconsulting.com` and `@bb.associates`.** A new account gets no access until the admin gives it a level. The sample accounts (`@acupro.in`) are local test data only.
+- **Sign-in is Google, firm accounts only: `@acuproconsulting.com` and `@bb.associates`.** A new account is a team member in no team ("Unassigned"), so it sees no client work until the admin puts it in a team. The sample accounts (`@acupro.in`) are local test data only.
 - Before finishing a change, run `npx tsc --noEmit`, `npx eslint src` and `npm run test:access`.
 
 ## Projects and closing
@@ -141,12 +143,13 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 
 ## People & teams (admin)
 
-- **Team cards stay on top** (the user's choice over Amogh's People/Teams tabs): each card shows the team, its manager and every member; click one to edit it. "+ Create team" sits by the search.
-- Below the cards, **People** with one search on the right.
-- **People:** Name (email under it), Team, Level, Access. People with no level yet (new sign-ins) sort to the top and their Level reads **Pick a level** in amber; the People heading says how many are waiting.
-- **Team is changed in the table itself**: click the Team cell and tick or untick teams. Each tick saves at once. A team the person manages stays ticked; change its manager from the team.
-- **Level is changed in place:** click it to get the picker; a pick saves. There is no "No access" level: **switching access off is the Access switch's job.** Someone with no level has no switch yet.
-- **Editing a team** (from its card): name, manager, and members picked from a list with its own search. Changing the manager takes them out of the member list.
+- **Two tabs, People and Teams** (2026-12-16, Amogh's call, replacing cards-on-top), as underline tabs with counts. `/admin` is People, `/admin?tab=teams` is Teams.
+- **People tab, one tool line:** Active / Left as a segmented control with counts, then filters **Team** (All teams, Unassigned, each team; not shown on Left) and **Level**, and on the right a **search by name or email**. When nothing matches, the empty state offers "Clear search and filters".
+- **Active:** Name (email under it), Team, Level, Access, and a last column with a **Move to Left** icon (not on your own row). It opens a confirm: who they leave, and how many open subprojects stay assigned to them. For a team's manager it says to pick a new manager first, with only Close.
+- **Left:** Name, Level when they left, Left on, and **Bring back**. Newest leavers first.
+- **Team is changed in the table itself**, by level: a team member picks **one team or Unassigned** (radio list, saves at once); a manager ticks any number of teams (a team they lead stays ticked); partners and admins read **All teams** and have no picker.
+- **Level is changed in place:** click it to get the picker; a pick saves. There is no "No access" level: **switching access off is the Access switch's job** (a pause), and leaving is Left's. People with no level (only accounts from before 2026-12-16) read **Pick a level** in amber.
+- **Teams tab:** one card per team (manager and members; partners and admins are not listed, being in every team), "+ Create team" on the right. **Editing a team** (from its card): name, manager, and members picked from a list with its own search (name or email). Picking a team member who is in another team says **Moves from Team B**; saving moves them.
 - Saved messages appear at the bottom of the screen and leave on their own.
 - No extra labels or help text on this page.
 
@@ -161,7 +164,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 
 ## Visual decisions after Amogh's 0015 (admin screens)
 - Applied from Amogh's branch: underline tabs, one list style (ProjectTable), the Groups list as a table with a search, the close note shown only after **Send back**, no **Import subprojects** while a project waits to close, no "No access" level.
-- **Kept at the user's request:** team cards on People & teams; the **progress bar** (bar plus 3/5, with Waiting to close and Closed as boxes) on a group's page; the **status box** on the project page (members still see "Active").
+- **Kept at the user's request:** the team cards (now on their own Teams tab, since 2026-12-16); the **progress bar** (bar plus 3/5, with Waiting to close and Closed as boxes) on a group's page; the **status box** on the project page (members still see "Active").
 - Every list of subprojects uses the demo's row: 47px rows, 15px number, name and people, 13px column heads.
 - Fields everywhere use the demo's style: 42px high, firm border (`--edge-strong`, #8A929B), 7px corners; form and pop-up labels are small and grey.
 - Ask before removing any element from the app.
