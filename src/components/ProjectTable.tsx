@@ -3,7 +3,7 @@ import { fdy, inr, projectState } from "@/lib/labels";
 
 export type ProjectRow = {
   id: string; code: number; name: string; status: string; close_date: string | null; renewal_date?: string | null;
-  fee: number | null; close_requested_at: string | null; client?: { name: string }; team: { name: string };
+  fee: number | null; close_requested_at: string | null; closed_at?: string | null; client?: { name: string }; team: { name: string };
   subs: { status: string; approval: string }[];
 };
 

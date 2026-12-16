@@ -208,3 +208,10 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **Group name is typed or picked:** typing narrows the list by name or number (G-001); arrow keys and Enter pick. If no group matches, the list offers **+ Create group "…"**, which opens the New group pop-up with that name filled in.
 - **Fee status starts at Likely to change.** There is **no fee basis** on the form, in project import or in Export (the user removed it). Old projects keep any basis they had.
 - **Import subprojects (optional, admin and partners):** pick an Excel file of Subproject name and Due date. The rows show before saving, bad ones in red and skipped, and the button says "Create project and N subprojects". If the project is created but the subprojects are refused, the project page says so and they can be imported again.
+
+## Closed projects and the Archive
+- **Archive = closed more than a year ago.** Nothing has to run: the database works it out from the closing time each time (`is_archived`), so a project moves to the Archive on its own, on the day it turns a year closed. A project closed before the closing time was recorded uses its close date.
+- **Only the admin and partners see archived projects** (Projects → **Archive** tab). For managers and team members the database hides the project and everything under it (subprojects, comments, files); opening its address shows "page not found". Nobody else can change anything in it, whichever action they use (a trigger refuses it).
+- **Team page: Open | Closed switch** (top right). Open is the usual work. Closed lists the team's projects closed in the last year, newest first, with all their subprojects, **view only**. After a year they leave this list and go to the Archive.
+- Projects tabs: Active, Waiting to close, Closed (last year), Archive. Export marks archived projects "Archived".
+

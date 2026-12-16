@@ -383,4 +383,29 @@ select pg_temp.expect(public.import_subprojects(jsonb_build_array(
   jsonb_build_object('code', (select code from np), 'name', 'GSTR-3B April', 'due', '2027-05-20'))) = 2, 'the new project takes its subprojects file');
 select pg_temp.expect((select count(*) from public.subprojects where project_id = (select id from np)) = 3, 'new project has the 2 subprojects plus Billing and archive');
 
+-- Archive: closed more than a year ago -> only the admin and partners see it, and nobody else can change it.
+reset role;
+update public.projects set status = 'closed', closed_at = now() - interval '13 months' where code = 20015;
+update public.projects set status = 'closed', closed_at = now() - interval '1 month' where code = 20021;
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(not exists (select 1 from public.projects where code = 20015), 'a team member cannot see a project archived for over a year');
+select pg_temp.expect(not exists (select 1 from public.subprojects where code like '20015-%'), 'nor its subprojects');
+select pg_temp.expect(not exists (select 1 from public.comments c join public.subprojects s on s.id = c.subproject_id where s.code like '20015-%'), 'nor its comments');
+select pg_temp.expect(exists (select 1 from public.projects where code = 20021), 'a team member still sees a project closed last month');
+select pg_temp.expect(exists (select 1 from public.subprojects where code = '20021-002'), 'and its subprojects');
+reset role;
+create temp table arch_sub on commit drop as select id from public.subprojects where code = '20015-004';
+grant select on arch_sub to authenticated;
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$select public.rename_subproject((select id from arch_sub), 'Renamed')$$, 'a team member cannot change work in an archived project');
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.expect(not exists (select 1 from public.projects where code = 20015), 'the team''s manager cannot see an archived project either');
+select pg_temp.blocked($$select public.change_due((select id from arch_sub), current_date + 3)$$, 'the manager cannot change work in an archived project');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.expect((select public.is_archived(p) from public.projects p where code = 20015), 'the admin sees the archived project, marked archived');
+select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%') > 0, 'and its subprojects');
+select pg_temp.expect(not (select public.is_archived(p) from public.projects p where code = 20021), 'a project closed last month is not archived yet');
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect(exists (select 1 from public.projects where code = 20015), 'partners see the archive');
+
 rollback;

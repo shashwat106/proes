@@ -113,13 +113,13 @@ export async function importProjects(rows: ImportProjectRow[]): Promise<Result &
 // Every project the caller may see, for Export. The database decides what that is.
 export type ExportProject = {
   code: number; name: string; status: string; close_date: string | null; renewal_date: string | null;
-  fee_basis: string | null; fee_status: string | null; fee: number | null; close_requested_at: string | null;
+  fee_basis: string | null; fee_status: string | null; fee: number | null; close_requested_at: string | null; closed_at: string | null;
   client: { code: number; name: string } | null; team: { name: string } | null; subs: { status: string; approval: string }[];
 };
 export async function exportProjects(): Promise<ExportProject[]> {
   const db = await supabaseServer();
   const { data } = await db.from("projects")
-    .select("code, name, status, close_date, renewal_date, fee_basis, fee_status, fee, close_requested_at, client:client_groups(code, name), team:teams(name), subs:subprojects(status, approval)")
+    .select("code, name, status, close_date, renewal_date, fee_basis, fee_status, fee, close_requested_at, closed_at, client:client_groups(code, name), team:teams(name), subs:subprojects(status, approval)")
     .in("status", ["active", "closed"]).order("code", { ascending: false });
   return (data ?? []) as unknown as ExportProject[];
 }

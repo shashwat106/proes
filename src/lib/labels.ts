@@ -31,6 +31,15 @@ const addDays = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 export const isoInDays = (n: number) => addDays(todayIso(), n);
+// Archived: closed more than a year ago (the database decides the same way, in is_archived).
+// A project closed before the closing time was recorded uses its close date.
+export const isArchived = (p: { status: string; closed_at?: string | null; close_date?: string | null }) => {
+  if (p.status !== "closed") return false;
+  const at = p.closed_at ?? (p.close_date ? `${p.close_date}T00:00:00+05:30` : null);
+  if (!at) return false;
+  const yearAgo = new Date(); yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  return new Date(at) < yearAgo;
+};
 export const isLate = (s: { due: string; status: Status }) =>
   !["closed", "submitted"].includes(s.status) && s.due < todayIso();
 

@@ -4,11 +4,13 @@ import { supabaseServer } from "@/lib/supabase/server";
 import ProjectSearch from "@/components/ProjectSearch";
 import ProjectTable, { type ProjectRow } from "@/components/ProjectTable";
 import ExportProjects from "@/components/ExportProjects";
+import { isArchived } from "@/lib/labels";
 
 const TABS: Record<string, { label: string; empty: string }> = {
   active: { label: "Active", empty: "No active projects." },
   waiting: { label: "Waiting to close", empty: "Nothing is waiting to close." },
-  closed: { label: "Closed", empty: "No closed projects yet." },
+  closed: { label: "Closed", empty: "No projects closed in the last year." },
+  archive: { label: "Archive", empty: "Nothing archived yet. Projects move here a year after they close." },
 };
 
 // All projects, for the admin and partners. Built like My work: the title and actions, then one lean bar
@@ -19,12 +21,13 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const show = sp.show && sp.show in TABS ? sp.show : "active";
   const db = await supabaseServer();
   const { data } = await db.from("projects")
-    .select("id, code, name, status, close_date, fee, close_requested_at, client:client_groups(name), team:teams(name), subs:subprojects(status, approval)")
+    .select("id, code, name, status, close_date, fee, close_requested_at, closed_at, client:client_groups(name), team:teams(name), subs:subprojects(status, approval)")
     .in("status", ["active", "closed"]).order("code", { ascending: false });
   const term = (sp.q ?? "").trim().toLowerCase();
   const all = ((data ?? []) as unknown as ProjectRow[])
     .filter((p) => !term || `${p.name} ${p.code} ${p.client?.name ?? ""}`.toLowerCase().includes(term));
-  const tabOf = (p: ProjectRow) => (p.status === "closed" ? "closed" : p.close_requested_at ? "waiting" : "active");
+  // Closed for more than a year: Archive, which only the admin and partners can see.
+  const tabOf = (p: ProjectRow) => (isArchived(p) ? "archive" : p.status === "closed" ? "closed" : p.close_requested_at ? "waiting" : "active");
   const list = all.filter((p) => tabOf(p) === show);
   const count = (t: string) => all.filter((p) => tabOf(p) === t).length;
   const href = (k: string) => {

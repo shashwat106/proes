@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { exportProjects } from "@/app/actions";
-import { groupNo, todayIso } from "@/lib/labels";
+import { groupNo, isArchived, todayIso } from "@/lib/labels";
 
 // Export every project (active, waiting to close and closed) to one Excel file, as the user chose.
 // The rows come from the database with the user's own access, so nobody exports more than they can see.
@@ -17,7 +17,7 @@ export default function ExportProjects() {
         .map((value) => ({ value, fontWeight: "bold" as const }));
       const rows = list.map((p) => {
         const subs = p.subs.filter((s) => s.approval !== "rejected");
-        const status = p.status === "closed" ? "Closed" : p.close_requested_at ? "Waiting to close" : "Active";
+        const status = isArchived(p) ? "Archived" : p.status === "closed" ? "Closed" : p.close_requested_at ? "Waiting to close" : "Active";
         return [
           { value: p.code, type: Number }, p.name, p.client ? groupNo(p.client.code) : "", p.client?.name ?? "", p.team?.name ?? "", status,
           date(p.close_date), date(p.renewal_date),
