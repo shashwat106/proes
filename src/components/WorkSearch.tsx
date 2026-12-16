@@ -72,7 +72,7 @@ export default function WorkSearch({ shown }: { shown: string[] }) {
     <div className="wsearch" ref={box}>
       <label className="search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
-        <input type="search" role="combobox" aria-label="Search projects and subprojects" placeholder="Search projects and subprojects" autoComplete="off"
+        <input type="search" role="combobox" aria-label="Search projects/subprojects" placeholder="Search projects/subprojects" autoComplete="off"
           aria-expanded={open && !!found} aria-controls={list} aria-autocomplete="list" aria-activedescendant={hi >= 0 ? `${list}-${hi}` : undefined}
           value={q}
           onFocus={() => { if (found) setOpen(true); }}

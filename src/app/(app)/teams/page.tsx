@@ -102,11 +102,14 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
       <div className="head mb">
         {/* The menu and the team picker already name what is shown, so the title is for screen readers only (0019). */}
         <h1 className="sr">{me.role === "admin" ? "Subprojects" : "Teams"}{n === 1 ? `: ${teams.find((t) => t.id === shown[0])!.name}` : ""}</h1>
-        <div className="bar">
-          <WorkSearch shown={shown} />
-          {teams.length > 1 && <TeamPicker teams={teams.map(({ id, name }) => ({ id, name }))} selected={shown} />}
-          {canImport && <Link className="btn o" href="/projects/import?what=subprojects&from=subprojects">Import subprojects</Link>}
+        {/* Actions on the left; the team picker, then the search, on the right (same place on every page). */}
+        <div className="bar tl">
           {canCreate && <Link className="btn" href="/projects/new">+ Create project</Link>}
+          {canImport && <Link className="btn o" href="/projects/import?what=subprojects&from=subprojects">Import subprojects</Link>}
+        </div>
+        <div className="bar tr">
+          {teams.length > 1 && <TeamPicker teams={teams.map(({ id, name }) => ({ id, name }))} selected={shown} />}
+          <WorkSearch shown={shown} />
         </div>
       </div>
       <div className={`cols n${n}`}>

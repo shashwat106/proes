@@ -52,8 +52,9 @@ A subproject has exactly these four statuses. No others.
 - The header shows just the team name, with project search on the right. No name label, help text or summary counts.
 - **Search** finds projects by name, code or client.
 - Each project opens with a click on its band or chevron; the project's band, once it is open, holds a **search within the project's subprojects**, **Filter** and **+ Add subproject** (decision 0021: no separate tool row). **Select all** is the checkbox in the column header (on narrow screens, the header shows only it, with its words). On a project's own page the search and + Add subproject sit on the title line.
-- **Subproject numbers start at 101** within a project: 20015-101, 20015-102, … (decision 0021). The list shows the last part (101).
-- **The search at the top of Subprojects** finds projects and subprojects in every team you can see, by name or number. A list of matches updates as you type; picking one shows its team (it stays if already on screen, otherwise it takes the place of the last team shown, so the number of columns stays the same), opens its project and, for a subproject, its work window. Enter with nothing picked filters the projects on screen.
+- **Subproject numbers start at 101** within a project: 20015-101, 20015-102, … (decision 0021). Older numbers never change; a project with older numbers gets 101 next, and numbering always continues from the highest (added or imported). The list shows the last part (101).
+- **Selecting:** Shift-click a box selects the range; Ctrl/Cmd-click a row adds or removes it. Every selected row's box is ticked. The bulk bar that appears is tinted, so it stands out over the white list.
+- **The search at the top of Subprojects** ("Search projects/subprojects") finds projects and subprojects in every team you can see, by name or number. A list of matches updates as you type; picking one shows its team (it stays if already on screen, otherwise it takes the place of the last team shown, so the number of columns stays the same), opens its project and, for a subproject, its work window. Enter with nothing picked filters the projects on screen.
 - **Import subprojects** (admin and partners) is on the Subprojects page too: it opens Import on the Subprojects section and comes back to Subprojects.
 - By default each project shows only **Not started** and **In progress**.
 - **Submitted** and **Reviewed and closed** appear through the **Filter** button. The filter also has **Only work I do or review** (both roles).
@@ -137,6 +138,7 @@ Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 202
 
 The admin's pages use the same parts as My work and the team page, so moving between them shows no seams:
 - **Header:** the title on the left; search and actions on the right (primary button last).
+- **One top bar layout on every page** (decision 0022): actions (Create, Import, Export) on the left; pickers (team picker, view switch, filters), then the search, on the right. The search is always the last thing on the right and always 320 px wide, so it sits in the same place on every page. The page keeps room for the scrollbar, so long and short pages line up.
 - **No visible title on a page the menu already names** (Groups, Projects, Subprojects, People & teams, Activity log, My work): the menu says where you are. The page keeps its `<h1>` for screen readers (`className="sr"`), and its tools sit on the right (`.head>.bar`). Pages the menu does not name keep a visible title: a project, a group, a single team, Create project, Import, Waiting to close, and the partner Overview headline. (Amogh, 2026-12-16)
 - **Views are underline tabs with count badges** in the same lean bar as My work (Projects: Active, Waiting to close, Closed; People & teams: People, Teams). No pill tabs.
 - **Lists** have a quiet header line, the code in the accent colour, the name as the link and the client or email in small text under it.

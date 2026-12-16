@@ -203,6 +203,21 @@ select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Adm
   'admin adds a subproject; it takes the next number (0021)');
 select pg_temp.blocked($$select public.rename_subproject((select id from public.subprojects where code = '20015-101'), 'x')$$,
   'closed work still cannot be renamed, even by the admin');
+-- numbering (0021): older numbers stay; new ones start at 101, then continue from the highest, imported or added
+reset role;
+alter table public.subprojects disable trigger sub_number_from_101;
+insert into public.subprojects (project_id, seq, code, name, category, due, approval, created_by)
+select id, 3, code || '-003', 'An older subproject', 'statutory', current_date + 5, 'approved', '11111111-0000-0000-0000-000000000003'
+from public.projects where code = 20030;
+alter table public.subprojects enable trigger sub_number_from_101;
+select pg_temp.as_user('neha@acupro.in');
+select public.import_subprojects('[{"code": 20030, "name": "Imported after an old one", "due": "2027-02-01"}]');
+select pg_temp.expect((select code from public.subprojects where name = 'Imported after an old one') = '20030-101'
+  and exists (select 1 from public.subprojects where code = '20030-003'), 'an older number stays; the next one is 101 (0021)');
+select public.create_subproject((select id from public.projects where code = 20030), 'Added after the import', 'statutory', current_date + 9,
+  (select id from public.profiles where email = 'riya@acupro.in'), (select id from public.profiles where email = 'arjun@acupro.in'));
+select pg_temp.expect((select code from public.subprojects where name = 'Added after the import') = '20030-102',
+  'numbering continues from the highest, after an import (0021)');
 select pg_temp.blocked($$select public.import_subprojects('[{"code": 99999, "name": "x", "due": "2027-01-01"}]')$$,
   'import with an unknown project code is refused');
 

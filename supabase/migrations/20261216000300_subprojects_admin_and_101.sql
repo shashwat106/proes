@@ -3,21 +3,17 @@
 -- 1. The admin can now change any open subproject's name, due date, doer and reviewer, and add subprojects,
 --    like a partner. This replaces "the admin stays view only for client work" (2026-12-15).
 --    Status actions (submit, review, send back, reopen) stay with the doer, reviewer and bosses.
--- 2. Subprojects within a project are numbered from 101: 20015-101, 20015-102, ... (was 20015-001).
---    Existing subprojects are renumbered; the activity log keeps the codes it was written with.
+-- 2. New subprojects within a project are numbered from 101: 20015-101, 20015-102, ... (was 20015-001).
+--    Existing numbers never change (a number is permanent). A project that has older numbers gets 101 next;
+--    once it has 101 or more (added or imported), the next takes one more than the highest.
 
 -- ---------------------------------------------------------------- numbering
-update public.subprojects s
-set seq = s.seq + 100, code = p.code || '-' || (s.seq + 100)
-from public.projects p
-where p.id = s.project_id and s.seq < 101;
-
--- The next number in a project: 101 for the first, then one more than the highest.
+-- The next number in a project: 101 at the least, otherwise one more than the highest.
 create function public.next_sub_seq(_project uuid) returns int
   language plpgsql stable security definer set search_path = '' as $$
 declare n int;
 begin
-  select coalesce(max(seq), 100) + 1 into n from public.subprojects where project_id = _project;
+  select greatest(coalesce(max(seq), 0), 100) + 1 into n from public.subprojects where project_id = _project;
   if n > 999 then raise exception 'This project has reached its last subproject number (999).'; end if;
   return n;
 end $$;
@@ -101,7 +97,7 @@ create function public.sub_number_from_101() returns trigger
   language plpgsql security definer set search_path = '' as $$
 begin
   if new.seq < 101 then
-    new.seq := new.seq + 100;
+    new.seq := public.next_sub_seq(new.project_id);
     new.code := (select code from public.projects where id = new.project_id) || '-' || new.seq;
   end if;
   return new;

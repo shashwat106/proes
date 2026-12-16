@@ -21,6 +21,8 @@ import AddRow from "./AddRow";
 // Name, due date and doer → reviewer are changed in place; › opens the work window.
 // Anyone in the team may change any open subproject (decision 0011); the database checks it again.
 // Selecting: click a box; Shift-click selects a range; Ctrl/Cmd-click a row adds or removes it.
+// The box's own click is never cancelled (that would leave a highlighted row with an empty box); the range is read
+// from the change event's Shift key, and the box always shows the selection.
 export default function SubList({
   subs, me, people, peopleByTeam, bossOf, empty = "Nothing here.", tools, viewOnly = false, addTo, laterAfter, toolsIn, openFirst, openKey,
 }: {
@@ -116,7 +118,8 @@ export default function SubList({
         </label>
       )}
       {tools}
-      {addTo && !adding && <button type="button" className="btn add2" onClick={() => setAdding(true)}>+ Add subproject</button>}
+      {/* In narrow columns the words after "+ Add" hide, so the tools keep one line. */}
+      {addTo && !adding && <button type="button" className="btn add2" aria-label="Add subproject" onClick={() => setAdding(true)}>+ Add<span className="addw"> subproject</span></button>}
     </>
   );
 
@@ -144,7 +147,7 @@ export default function SubList({
                 }}>
                 <span>{canEdit(s) && (
                   <input type="checkbox" className="ck" aria-label={`Select ${s.code}`} checked={on}
-                    onClick={(e) => { e.preventDefault(); toggle(s.id, e.shiftKey); }} onChange={() => {}} />
+                    onChange={(e) => toggle(s.id, (e.nativeEvent as MouseEvent).shiftKey)} />
                 )}</span>
                 <span className="no" title={s.code}>{subcode(s.code)}</span>
                 <span><NameCell key={s.name} id={s.id} name={s.name} canChange={canEdit(s)} onOpen={() => setOpen(s)} /></span>

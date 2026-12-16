@@ -138,3 +138,10 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
 - The search at the top of Subprojects lists matching projects and subprojects across every team you can see as you type; a pick shows its team (keeping the number of columns), opens the project and the subproject's work window.
 - Import subprojects is also on the Subprojects page.
 - No visible heading that repeats a tab or menu name (the "Teams" heading under the Teams tab is gone; a single team's name is no longer a title, since the team picker shows it).
+
+## 0022: One top bar layout; search fixed on the right
+
+- Actions on the left; pickers, then the search, on the right. The search is always last and 320 px wide, so it does not move between pages. `html{scrollbar-gutter:stable}` keeps long and short pages aligned.
+- Subprojects: older numbers never change; new ones start at 101 and continue from the highest (amends 0021).
+- The bulk bar is tinted (`--pick`) with a firmer edge, so it shows over white rows.
+- Narrow columns: band title smaller, tools on one line ("+ Add"), names wrap.

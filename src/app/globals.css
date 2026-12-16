@@ -679,3 +679,32 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 .wsearch .search{width:320px}
 .compact .pblock>.phd .pname{flex:1 1 0;min-width:0}
 @media(max-width:860px){.pblock>.phd .pname{flex:1 1 0;min-width:0}}
+/* The bulk bar floats over white rows: a light accent tint, a firmer edge and shadow keep it apart from them. */
+.bulk{background:var(--pick);border-color:var(--edge-strong);box-shadow:0 10px 30px rgba(var(--shade-rgb),.22)}
+.bulk .in,.bulk select,.bulk input[type=date]{background:var(--card)}
+/* Narrow columns (2 or 3 teams side by side) and small screens: a smaller band title, the tools on one line under it,
+   and subproject names that wrap instead of being cut. */
+.compact .pblock>.phd{padding:12px 14px;gap:6px 12px}
+.compact .pblock>.phd .code{font-size:13px;padding:2px 8px}
+.compact .pn2 .plink{font-size:15px}
+.compact .pn2 .sm{font-size:13px}
+.compact .pblock.open .btools,.compact .btools{flex-wrap:nowrap}
+.compact .btools .search.sm2{flex:1 1 0;min-width:0}
+.compact .btools .fbtn{padding:0 8px}
+.compact .addw{display:none}
+.compact .srow>:nth-child(3){white-space:normal;overflow:visible;text-overflow:clip}
+.compact .srow>:nth-child(3) *{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:860px){
+  .pblock.open .btools{flex-wrap:nowrap}.btools .search.sm2{flex:1 1 0;min-width:0}.addw{display:none}
+  .srow>:nth-child(3),.srow>:nth-child(3) *{white-space:normal;overflow-wrap:anywhere}
+}
+/* Page top bars (decision 0022): actions on the left, pickers then the search on the right. The search is always the last
+   thing on the right and always the same width, so it stays in one place from page to page. */
+.head>.bar.tl{margin-left:0;margin-right:auto}
+.head>.bar.tr{margin-left:auto}
+.head>.bar.tl:empty{display:none}
+.head .search,.wr .search,.pfil .search,.search-ph{width:320px;flex:none}
+.search-ph{display:block;height:44px}
+@media(max-width:640px){.head>.bar.tr{width:100%}.head .search,.wr .search,.pfil .search{width:100%;flex:1}.search-ph{display:none}}
+.wlist{left:auto;right:0}
+html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar never shifts the layout */
