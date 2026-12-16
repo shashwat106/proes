@@ -595,3 +595,7 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 .chip2.late .dwrap,.chip2.late .red,.chip2.tdy .dwrap{color:inherit;font-weight:600}
 .chip2.late .dwrap,.chip2.tdy .dwrap{padding:0;margin:0}
 .chip2 > span:has(> .dwrap){display:inline}
+/* The Import page's Projects | Subprojects switch: the segmented control, as links. */
+.seg a{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:7px;color:var(--mut);font-weight:500;font-size:14px;text-decoration:none}
+.seg a.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(var(--shade-rgb),.12)}
+.seg a:not(.on):hover{color:var(--ink)}

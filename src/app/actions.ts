@@ -90,6 +90,32 @@ export async function importSubprojects(rows: { code: number; name: string; due:
   return { ok: true, added: data as number };
 }
 
+export type ImportProjectRow = {
+  group: string; name: string; team: string; close: string; renewal: string; fee_basis: string; fee_status: string; fee: string;
+};
+export async function importProjects(rows: ImportProjectRow[]): Promise<Result & { added?: number }> {
+  if (!rows.length) return { ok: false, error: "There are no rows to import." };
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("import_projects", { _rows: rows });
+  if (error) return fail(error);
+  revalidatePath("/", "layout");
+  return { ok: true, added: data as number };
+}
+
+// Every project the caller may see, for Export. The database decides what that is.
+export type ExportProject = {
+  code: number; name: string; status: string; close_date: string | null; renewal_date: string | null;
+  fee_basis: string | null; fee_status: string | null; fee: number | null; close_requested_at: string | null;
+  client: { code: number; name: string } | null; team: { name: string } | null; subs: { status: string; approval: string }[];
+};
+export async function exportProjects(): Promise<ExportProject[]> {
+  const db = await supabaseServer();
+  const { data } = await db.from("projects")
+    .select("code, name, status, close_date, renewal_date, fee_basis, fee_status, fee, close_requested_at, client:client_groups(code, name), team:teams(name), subs:subprojects(status, approval)")
+    .in("status", ["active", "closed"]).order("code", { ascending: false });
+  return (data ?? []) as unknown as ExportProject[];
+}
+
 export async function requestClose(project: string) {
   return rpc("request_close", { _project: project });
 }

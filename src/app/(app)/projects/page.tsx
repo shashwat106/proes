@@ -3,6 +3,7 @@ import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import ProjectSearch from "@/components/ProjectSearch";
 import ProjectTable, { type ProjectRow } from "@/components/ProjectTable";
+import ExportProjects from "@/components/ExportProjects";
 
 const TABS: Record<string, { label: string; empty: string }> = {
   active: { label: "Active", empty: "No active projects." },
@@ -40,7 +41,8 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         <h1>Projects</h1>
         <div className="bar">
           <ProjectSearch />
-          <Link className="btn o" href="/projects/import">Import subprojects</Link>
+          <Link className="btn o" href="/projects/import">Import</Link>
+          <ExportProjects />
           <Link className="btn" href="/projects/new">+ Create project</Link>
         </div>
       </div>

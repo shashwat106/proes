@@ -190,3 +190,8 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **The app's own address comes from `SITE_URL`** on the live app (`src/lib/siteUrl.ts`); locally it is worked out from the request. Never write `127.0.0.1` or a domain into code.
 - **Settings live in environment variables,** listed in `.env.example` with no real values. The test logins (`@acupro.in`, demo123) exist only in the local seed and only show with `ALLOW_TEST_LOGINS=1`.
 
+## Import and export (Projects)
+- **One Import button** on Projects opens the Import page, which asks **Projects or Subprojects** first (`/projects/import?what=…`). A group's page has **Import projects** (starts on that group); a project's page keeps **Import subprojects** (starts on that project).
+- **Project import:** one group picked, or several (group name or number such as G-001 in the first column). Columns: Project name, Team, Close date (DD-MM-YYYY), Renewal date, Fee basis, Fee status, Fee (INR). Name, team and close date are needed. Each row goes through `create_project`, so it gets its code and Billing and archive; the whole file goes in or none of it (`import_projects`, admin and partners only). Rows with a problem show in red and are skipped, including a name the group already has.
+- **Export** on Projects downloads **every project** (active, waiting to close, closed) as one Excel file, as the user chose. It contains only what the person exporting may see.
+

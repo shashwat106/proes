@@ -28,7 +28,10 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           <div className="eyebrow"><span className="code">{groupNo(g.code)}</span>{g.category}</div>
           <h1>{g.name}</h1>
         </div>
-        <Link className="btn" href={`/projects/new?g=${g.id}`}>+ Create project</Link>
+        <div className="bar">
+          <Link className="btn o" href={`/projects/import?what=projects&g=${g.id}`}>Import projects</Link>
+          <Link className="btn" href={`/projects/new?g=${g.id}`}>+ Create project</Link>
+        </div>
       </div>
       <div className="pmeta">
         <span><b>{active.length}</b> active</span>

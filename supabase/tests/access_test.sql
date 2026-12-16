@@ -246,4 +246,25 @@ select pg_temp.blocked($$insert into auth.users (id, email, aud, role) values (g
 select pg_temp.blocked($$insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'someone@gmail.com', 'authenticated', 'authenticated')$$,
   'non-firm Google account cannot sign up');
 
+-- ---------------------------------------------------------------- project import (Excel)
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$select public.import_projects(jsonb_build_array(jsonb_build_object('group', '33333333-0000-0000-0000-000000000001',
+  'name', 'Sneaky project', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2027-03-31')))$$,
+  'member cannot import projects');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.expect(public.import_projects(jsonb_build_array(
+  jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Imported audit FY 2027-28',
+    'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31', 'renewal', '2028-04-30',
+    'fee_basis', 'Fixed', 'fee_status', 'Final', 'fee', '150000'),
+  jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Imported GST FY 2027-28',
+    'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31'))) = 2, 'admin imports two projects for a group');
+select pg_temp.expect((select count(*) from public.projects p join public.subprojects s on s.project_id = p.id and s.is_billing
+  where p.name in ('Imported audit FY 2027-28', 'Imported GST FY 2027-28')) = 2, 'each imported project gets Billing and archive');
+select pg_temp.expect((select fee from public.projects where name = 'Imported audit FY 2027-28') = 150000, 'imported fee is kept');
+select pg_temp.blocked($$select public.import_projects(jsonb_build_array(
+  jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Good row', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31'),
+  jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Bad row', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31', 'fee_basis', 'Weekly')))$$,
+  'import refuses an unknown fee basis');
+select pg_temp.expect(not exists (select 1 from public.projects where name = 'Good row'), 'a refused import adds nothing, not even the good rows');
+
 rollback;
