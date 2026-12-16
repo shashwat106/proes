@@ -49,6 +49,7 @@ function Progress({ p }: { p: ProjectRow }) {
   const done = subs.filter((s) => s.status === "closed").length;
   if (p.status === "closed") return <span className="tag d">Closed</span>;
   if (p.close_requested_at) return <span className="tag p">Waiting to close</span>;
+  if (!subs.length) return <span className="sm">No subprojects</span>;
   return (
     <span className="prog" title={`${done} of ${subs.length} subprojects closed`}>
       <span className="bar2"><span style={{ width: `${subs.length ? (done / subs.length) * 100 : 0}%` }} /></span>

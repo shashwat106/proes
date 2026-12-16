@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
 import { actOnSubproject, reassignSubproject, recordAttachment, subprojectDetail } from "@/app/actions";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { firstName, fd, whenDue, todayIso, firmDate } from "@/lib/labels";
+import { firstName, fd, whenDue, todayIso, firmDate, NONE } from "@/lib/labels";
 import DueCell from "./DueCell";
 import Tag from "./Tag";
 
@@ -121,7 +121,7 @@ export default function SubDialog({
   // Work back in progress whose latest comment is the reviewer's was sent back: show it in the warning colour.
   const sentBack = !!note && sub.status === "in_progress" && !!sub.reviewer && note.who === sub.reviewer.full_name;
   const w = whenDue(sub.due, sub.status);
-  const nameOf = (id: string) => people.find((p) => p.id === id)?.full_name ?? (id === sub.doer?.id ? sub.doer?.full_name : sub.reviewer?.full_name) ?? "Not set";
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.full_name ?? (id === sub.doer?.id ? sub.doer?.full_name : sub.reviewer?.full_name) ?? NONE;
 
   return (
     <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>

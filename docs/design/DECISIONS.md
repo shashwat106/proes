@@ -160,3 +160,22 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
   - the status sits under the title;
   - the "Team" line shows only to admins and partners; members and managers see their team in the top bar.
 - **Subprojects without actions:** where there are no actions (members), the team picker and the search sit on the Open | Closed line instead of a row of their own.
+
+## 0024: Light, quick motion; a consistency pass
+
+- **Motion tokens:** `--ease-out`, `--t-hover` (110 ms), `--t-pop` (140 ms), `--t-enter` (170 ms), `--rise` (6 px).
+- **What moves:**
+  - dialogs fade in and rise; the dim behind them fades;
+  - menus, the search list and the group list drop 4 px;
+  - toasts, the bulk bar and an opened project rise 6 px;
+  - the arrow turns;
+  - buttons press 1 px.
+- **Hover:** controls ease their colour on hover. Rows don't; ticking and filtering stay instant.
+- **No exit motion.** Reduced motion turns everything instant.
+- **Consistency fixes:**
+  - "No subprojects" wherever a project has none (group page progress, Subprojects band);
+  - leftover "Not set" became "–";
+  - the overview table uses the same card as every other table;
+  - Waiting to close has "← Projects";
+  - Import's Projects | Subprojects are underline tabs;
+  - the Activity log team filter sits on the right.

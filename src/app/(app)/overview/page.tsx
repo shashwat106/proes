@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { daysBetween, fd, inr, isoInDays, nearDate, todayIso } from "@/lib/labels";
+import { daysBetween, fd, inr, isoInDays, nearDate, NONE, todayIso } from "@/lib/labels";
 import Tag from "@/components/Tag";
 import type { Status } from "@/lib/labels";
 
@@ -66,7 +66,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </Link>
         ))}
       </nav>
-      <div className="panel tblwrap">
+      <div className="card tblwrap">
         {show === "fee" || show === "renew" ? (
           sets[show].length === 0 ? <p className="empty">Nothing under &ldquo;{label}&rdquo;.</p> : (
             <table className="tbl">
@@ -76,7 +76,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                   <tr key={p.id}>
                     <td><Link className="pl2" href={`/projects/${p.id}`}>{p.client.name}</Link><div className="sm">{p.name} <span className="num">{p.code}</span></div></td>
                     <td>{show === "fee"
-                      ? <>{p.fee_status ?? "Not set"}{p.fee ? <span className="sm">, {inr(p.fee)} now</span> : null}</>
+                      ? <>{p.fee_status ?? NONE}{p.fee ? <span className="sm">, {inr(p.fee)} now</span> : null}</>
                       : <>{fd(p.renewal_date!)}<div className="sm">{(() => { const d = daysBetween(today, p.renewal_date!); return d < 0 ? `${-d} days ago` : d === 0 ? "today" : `in ${d} days`; })()}</div></>}</td>
                   </tr>
                 ))}
@@ -91,7 +91,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                 <tr key={s.id}>
                   <td style={{ whiteSpace: "nowrap" }}>{when(s)}</td>
                   <td><Link className="pl2" href={`/projects/${s.project.id}`}>{s.name}</Link><div className="sm">{s.project.client.name} <span className="num">{s.code}</span></div></td>
-                  <td className="hide">{(s.status === "submitted" ? s.reviewer : s.doer)?.full_name ?? "Not set"}<div className="sm">{s.project.team.name}</div></td>
+                  <td className="hide">{(s.status === "submitted" ? s.reviewer : s.doer)?.full_name ?? NONE}<div className="sm">{s.project.team.name}</div></td>
                   <td><Tag status={s.status} /></td>
                 </tr>
               ))}

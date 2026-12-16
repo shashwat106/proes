@@ -39,12 +39,12 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }}>
       <span className="pe">
         <select aria-label="Doer" autoFocus disabled={busy} defaultValue={sub.doer?.id ?? ""} onChange={(e) => e.target.value && pick(e.target.value, null)}>
-          {!sub.doer && <option value="">Not set</option>}
+          {!sub.doer && <option value="">{NONE}</option>}
           {people.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
         </select>
         <span aria-hidden="true">→</span>
         <select aria-label="Reviewer" disabled={busy} defaultValue={sub.reviewer?.id ?? ""} onChange={(e) => e.target.value && pick(null, e.target.value)}>
-          {!sub.reviewer && <option value="">Not set</option>}
+          {!sub.reviewer && <option value="">{NONE}</option>}
           {people.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
         </select>
       </span>

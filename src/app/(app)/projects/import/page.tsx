@@ -46,9 +46,9 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   return (
     <div className="narrow">
       <Link href={back.href} className="back">← {back.label}</Link>
-      <div className="head mb">
-        <h1>Import</h1>
-        <nav className="seg" aria-label="What to import">
+      <div className="head mb"><h1>Import</h1></div>
+      <div className="wbar">
+        <nav className="wtabs" aria-label="What to import">
           <Link href={q("projects")} className={what === "projects" ? "on" : ""} aria-current={what === "projects" ? "page" : undefined}>Projects</Link>
           <Link href={q("subprojects")} className={what === "subprojects" ? "on" : ""} aria-current={what === "subprojects" ? "page" : undefined}>Subprojects</Link>
         </nav>

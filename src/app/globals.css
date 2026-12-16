@@ -1,4 +1,4 @@
-:root,:root[data-theme]{color-scheme:light;--bg:#F3F4F6;--ink:#212529;--mut:#5C636B;--line:#DEE2E6;--soft:#ECEEF1;--blue:#1F2E4A;--blue2:#15203A;--red:#B3261E;--pick:#E2E7EF;--linen:#E9ECEF;--card:#FFFFFF;--on:#FFFFFF;--tint:#F8F9FA;--hover:#EEF0F3;--band-hover:#DFE3E8;--tag-bg:#ECEEF1;--ink2:#495057;--faint:#687079;--faint2:#9AA1A9;--edge:#CED4DA;--edge-soft:#CED4DA;--edge-strong:#8A929B;--check:#8A929B;--acc-mid:#4A5A78;--acc-tint:#EEF1F5;--acc-tint2:#E9EDF3;--ok-bg:#E4EFE3;--ok-ink:#2F5A36;--ok-edge:#C5DCC4;--warn-bg:#F7EDD9;--warn-ink:#7A5518;--warn-edge:#EBD8B2;--info-bg:#E5EBF1;--info-ink:#38567A;--info-edge:#CCD8E5;--bad-bg:#FBEDEB;--bad-bg2:#FDEEEC;--bad-edge:#EFCFCB;--shade-rgb:33,37,41;--acc-rgb:31,46,74;--card-rgb:255,255,255}
+:root,:root[data-theme]{color-scheme:light;--bg:#F3F4F6;--ink:#212529;--mut:#5C636B;--line:#DEE2E6;--soft:#ECEEF1;--blue:#1F2E4A;--blue2:#15203A;--red:#B3261E;--pick:#E2E7EF;--linen:#E9ECEF;--card:#FFFFFF;--on:#FFFFFF;--tint:#F8F9FA;--hover:#EEF0F3;--band-hover:#DFE3E8;--tag-bg:#ECEEF1;--ink2:#495057;--faint:#687079;--faint2:#9AA1A9;--edge:#CED4DA;--edge-soft:#CED4DA;--edge-strong:#8A929B;--check:#8A929B;--acc-mid:#4A5A78;--acc-tint:#EEF1F5;--acc-tint2:#E9EDF3;--ok-bg:#E4EFE3;--ok-ink:#2F5A36;--ok-edge:#C5DCC4;--warn-bg:#F7EDD9;--warn-ink:#7A5518;--warn-edge:#EBD8B2;--info-bg:#E5EBF1;--info-ink:#38567A;--info-edge:#CCD8E5;--bad-bg:#FBEDEB;--bad-bg2:#FDEEEC;--bad-edge:#EFCFCB;--shade-rgb:33,37,41;--acc-rgb:31,46,74;--card-rgb:255,255,255;--ease-out:cubic-bezier(.23,1,.32,1);--t-hover:110ms;--t-pop:140ms;--t-enter:170ms;--rise:6px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-plex),system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 a{color:var(--blue);text-decoration:none}a:where(:hover){color:var(--blue2)} /* :where keeps this weaker than any class, so a link styled as a button keeps its own colours on hover */
@@ -717,3 +717,31 @@ html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar nev
 .pstat{margin-top:8px}
 .head:has(.pstat){margin-bottom:18px}
 .pmeta:empty{display:none}
+
+/* ---- Motion (decision 0024): short, ease-out, transform and opacity only. ----
+   Things that appear (dialogs, menus, lists, toasts, the bulk bar, an opened project) fade in and rise a few pixels;
+   controls ease their colour on hover. Repeated work (ticking, filtering, sorting) stays instant (Motion Rules 2). */
+@keyframes m-in{from{opacity:0;transform:translateY(var(--rise))}to{opacity:1;transform:none}}
+@keyframes m-drop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes m-fade{from{opacity:0}to{opacity:1}}
+@keyframes m-dlg{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes m-toast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.btn,.seg button,.segl,.navl,.wtabs a,.vsw a,.mitem,.chevb,.back,.lnk,.split>.btn.o,.menu label,.witem,.combo-list li,.pcards>.pblock>.phd,details.proj>summary,.in,.search,select{
+  transition:background-color var(--t-hover) var(--ease-out),color var(--t-hover) var(--ease-out),border-color var(--t-hover) var(--ease-out),box-shadow var(--t-hover) var(--ease-out)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.ov{animation:m-fade var(--t-enter) var(--ease-out)}
+.ov>.dlg{animation:m-dlg var(--t-enter) var(--ease-out)}
+.menu,.wlist,.combo-list{animation:m-drop var(--t-pop) var(--ease-out);transform-origin:top}
+.toast{animation:m-in var(--t-enter) var(--ease-out)}
+.toast.fl{animation:m-toast var(--t-enter) var(--ease-out)}
+.bulk{animation:m-in var(--t-pop) var(--ease-out)}
+.pblock.open>:not(.phd),details.proj[open]>:not(summary){animation:m-in var(--t-pop) var(--ease-out)}
+/* One arrow that turns, instead of two characters swapping. */
+.chevb .chev::before,.chevb[aria-expanded=true] .chev::before,details.proj>summary .chev::before,details.proj[open]>summary .chev::before{content:"▸";display:inline-block;transition:transform var(--t-pop) var(--ease-out)}
+.chevb[aria-expanded=true] .chev::before,details.proj[open]>summary .chev::before{transform:rotate(90deg)}
+.wtabs a{transition:color var(--t-hover) var(--ease-out),border-color var(--t-pop) var(--ease-out)}
+.wtabs .bd{transition:background-color var(--t-pop) var(--ease-out),color var(--t-pop) var(--ease-out)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+  .btn:active:not(:disabled){transform:none}
+}

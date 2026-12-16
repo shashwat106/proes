@@ -169,7 +169,7 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
 function LevelCell({ person, disabled, onPick }: { person: P; disabled: boolean; onPick: (r: Role) => void }) {
   const [editing, setEditing] = useState(false);
   const label = levelName(person.role);
-  if (disabled) return <span className={label ? "" : "sm"}>{label || "Not set"}</span>;
+  if (disabled) return <span className={label ? "" : "sm"}>{label || NONE}</span>;
   if (!editing) {
     return (
       <button className={`tcell ${label ? "" : "need"}`} aria-label={`Level for ${person.full_name}: ${label || "not set"}, change`} onClick={() => setEditing(true)}>

@@ -43,10 +43,10 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
     <>
       <h1 className="sr">Activity log</h1>
       {many && (
-        <div className="seg" style={{ marginBottom: 18 }}>
+        <div className="head mb"><div className="bar tr"><div className="seg">
           <Link href="/log" className={`segl ${team ? "" : "on"}`}>All</Link>
           {teams!.map((t) => <Link key={t.id} href={`/log?team=${t.id}`} className={`segl ${team === t.id ? "on" : ""}`}>{t.name}</Link>)}
-        </div>
+        </div></div></div>
       )}
       <div className="pcards">
         {groups.size === 0 && <div className="empty">Nothing yet.</div>}

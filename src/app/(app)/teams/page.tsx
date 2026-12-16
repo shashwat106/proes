@@ -159,7 +159,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                   const boss = bossOf === "all" || bossOf.includes(p.team_id);
                   return (
                     <ProjectBlock key={p.id} id={p.id} code={p.code} name={p.name} client={p.client.name} first={i === 0}
-                      count={closedView ? `Closed ${fdy(p.closed_at ? firmDate(p.closed_at) : p.close_date)}` : p.close_requested_at ? "Waiting to close" : allClosed ? "All closed" : `${open} open`} countOk={!closedView && allClosed && !member}
+                      count={closedView ? `Closed ${fdy(p.closed_at ? firmDate(p.closed_at) : p.close_date)}` : p.close_requested_at ? "Waiting to close" : !ps.length ? "No subprojects" : allClosed ? "All closed" : `${open} open`} countOk={!closedView && allClosed && !member}
                       defaultOpen={!!term || sp.open === p.id} focus={sp.open === p.id ? sp.k ?? "1" : undefined}>
                       {closedView ? (
                         <SubList subs={ps} me={me.id} people={people} peopleByTeam={byTeam} bossOf={[]} viewOnly />

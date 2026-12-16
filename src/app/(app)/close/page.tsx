@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import CloseReview, { type Waiting } from "@/components/CloseReview";
@@ -18,6 +19,7 @@ export default async function ToClose() {
   }));
   return (
     <>
+      <Link href="/projects" className="back">← Projects</Link>
       <div className="head mb"><h1>Waiting to close</h1></div>
       <CloseReview list={list} />
     </>
