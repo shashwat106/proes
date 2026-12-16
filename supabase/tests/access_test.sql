@@ -2,6 +2,10 @@
 -- Run: npm run test:access   (everything runs in one transaction and is rolled back)
 begin;
 
+-- The tests expect every sample account switched on. Someone may have switched one off while
+-- trying the app; turn them on here only (rolled back at the end, so the real data is untouched).
+update public.profiles set active = true where email like '%@acupro.in';
+
 create function pg_temp.as_user(email text) returns void language plpgsql as $$
 declare uid uuid;
 begin
