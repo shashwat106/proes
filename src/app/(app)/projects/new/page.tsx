@@ -23,6 +23,7 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
         groups={groups ?? []}
         teams={((teams ?? []) as unknown as { id: string; name: string; manager: { full_name: string } }[]).map((t) => ({ id: t.id, name: t.name, manager: t.manager.full_name }))}
         canAddGroup={me.role !== "manager"}
+        canImport={me.role !== "manager"}
       />
     </div>
   );

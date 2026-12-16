@@ -4,10 +4,10 @@ import { createGroup } from "@/app/actions";
 import { CLIENT_CATEGORIES } from "@/lib/labels";
 
 // The "New group" pop-up: the number is automatic, so only a name and a client category.
-export default function GroupDialog({ onClose, onCreated }: {
-  onClose: () => void; onCreated: (id: string) => void;
+export default function GroupDialog({ onClose, onCreated, initialName = "" }: {
+  onClose: () => void; onCreated: (id: string) => void; initialName?: string;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
   const [cat, setCat] = useState("Private limited company");
   const [err, setErr] = useState("");
   const [busy, start] = useTransition();

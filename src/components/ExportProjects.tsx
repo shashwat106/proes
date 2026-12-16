@@ -13,7 +13,7 @@ export default function ExportProjects() {
     try {
       const [list, { default: writeXlsxFile }] = await Promise.all([exportProjects(), import("write-excel-file/browser")]);
       const date = (iso: string | null) => (iso ? { value: new Date(iso + "T00:00:00Z"), type: Date, format: "dd-mm-yyyy" } : null);
-      const head = ["Code", "Project", "Group no.", "Group", "Team", "Status", "Close date", "Renewal date", "Subprojects closed", "Subprojects", "Fee basis", "Fee status", "Fee (INR)"]
+      const head = ["Code", "Project", "Group no.", "Group", "Team", "Status", "Close date", "Renewal date", "Subprojects closed", "Subprojects", "Fee status", "Fee (INR)"]
         .map((value) => ({ value, fontWeight: "bold" as const }));
       const rows = list.map((p) => {
         const subs = p.subs.filter((s) => s.approval !== "rejected");
@@ -22,12 +22,12 @@ export default function ExportProjects() {
           { value: p.code, type: Number }, p.name, p.client ? groupNo(p.client.code) : "", p.client?.name ?? "", p.team?.name ?? "", status,
           date(p.close_date), date(p.renewal_date),
           { value: subs.filter((s) => s.status === "closed").length, type: Number }, { value: subs.length, type: Number },
-          p.fee_basis ?? "", p.fee_status ?? "", p.fee == null ? null : { value: Number(p.fee), type: Number, format: "#,##0" },
+          p.fee_status ?? "", p.fee == null ? null : { value: Number(p.fee), type: Number, format: "#,##0" },
         ];
       });
       await writeXlsxFile([head, ...rows], {
         sheet: "Projects", stickyRowsCount: 1,
-        columns: [8, 36, 10, 24, 12, 16, 12, 13, 17, 12, 15, 16, 13].map((width) => ({ width })),
+        columns: [8, 36, 10, 24, 12, 16, 12, 13, 17, 12, 16, 13].map((width) => ({ width })),
       }).toFile(`Acupro projects ${todayIso()}.xlsx`);
     } catch {
       setErr("The file could not be made. Try again.");
