@@ -22,7 +22,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <div className="head mb"><h1>People &amp; teams</h1></div>
+      <h1 className="sr">People &amp; teams</h1>
       <div className="wbar">
         <nav className="wtabs" aria-label="People and teams">
           <Link href="/admin" className={tab === "people" ? "on" : ""} aria-current={tab === "people" ? "page" : undefined}>

@@ -134,6 +134,7 @@ Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 202
 
 The admin's pages use the same parts as My work and the team page, so moving between them shows no seams:
 - **Header:** the title on the left; search and actions on the right (primary button last).
+- **No visible title on a page the menu already names** (Groups, Projects, Subprojects, People & teams, Activity log, My work): the menu says where you are. The page keeps its `<h1>` for screen readers (`className="sr"`), and its tools sit on the right (`.head>.bar`). Pages the menu does not name keep a visible title: a project, a group, a single team, Create project, Import, Waiting to close, and the partner Overview headline. (Amogh, 2026-12-16)
 - **Views are underline tabs with count badges** in the same lean bar as My work (Projects: Active, Waiting to close, Closed; People & teams: People, Teams). No pill tabs.
 - **Lists** have a quiet header line, the code in the accent colour, the name as the link and the client or email in small text under it.
 - **A project's progress is words, as on the team page:** "3 of 5 closed", "Waiting to close", "Closed", "No subprojects". Status boxes are only for the four subproject statuses, never for a project.

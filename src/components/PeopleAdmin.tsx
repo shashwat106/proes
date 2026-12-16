@@ -73,22 +73,25 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
             </button>
           ))}
         </div>
-        {show === "active" && (
-          <select className="fsel" aria-label="Filter by team" value={team} onChange={(e) => setTeam(e.target.value)}>
-            <option value="">All teams</option>
-            <option value="none">Unassigned</option>
-            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        {/* Filters and search sit together on the right, so Active / Left keeps its space. */}
+        <div className="pfil">
+          {show === "active" && (
+            <select className="fsel" aria-label="Filter by team" value={team} onChange={(e) => setTeam(e.target.value)}>
+              <option value="">All teams</option>
+              <option value="none">Unassigned</option>
+              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          )}
+          <select className="fsel" aria-label="Filter by level" value={lvl} onChange={(e) => setLvl(e.target.value)}>
+            <option value="">All levels</option>
+            {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
-        )}
-        <select className="fsel" aria-label="Filter by level" value={lvl} onChange={(e) => setLvl(e.target.value)}>
-          <option value="">All levels</option>
-          {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <label className="search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
-          <input type="search" aria-label="Search people by name or email" placeholder="Search name or email"
-            autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQ(""); }} />
-        </label>
+          <label className="search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
+            <input type="search" aria-label="Search people by name or email" placeholder="Search name or email"
+              autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQ(""); }} />
+          </label>
+        </div>
       </div>
 
       <div className="card">

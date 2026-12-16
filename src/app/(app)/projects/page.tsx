@@ -38,7 +38,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   return (
     <>
       <div className="head mb">
-        <h1>Projects</h1>
+        <h1 className="sr">Projects</h1>
         <div className="bar">
           <ProjectSearch />
           <Link className="btn o" href="/projects/import">Import</Link>

@@ -41,7 +41,7 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
 
   return (
     <>
-      <div className="head mb"><h1>Activity log</h1></div>
+      <h1 className="sr">Activity log</h1>
       {many && (
         <div className="seg" style={{ marginBottom: 18 }}>
           <Link href="/log" className={`segl ${team ? "" : "on"}`}>All</Link>
