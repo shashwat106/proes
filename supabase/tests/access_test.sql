@@ -290,8 +290,12 @@ select pg_temp.blocked($$select public.set_user_level((select id from public.pro
 -- handover on leaving (0020): every open subproject and managed team goes to a named person, in one step
 reset role;
 create function pg_temp.pid(_email text) returns uuid language sql as $f$ select id from public.profiles where email = _email $f$;
-create function pg_temp.items(_who text, _to text) returns jsonb language sql as $f$
-  select coalesce(jsonb_agg(jsonb_build_object('sub', id, 'to', pg_temp.pid(_to))), '[]') from public.subprojects
+-- Hands each open subproject of _who to _to, or to _alt where _to already holds the other role on it
+-- (nobody may be both doer and reviewer), so the tests do not depend on exactly which local data exists.
+create function pg_temp.items(_who text, _to text, _alt text default null) returns jsonb language sql as $f$
+  select coalesce(jsonb_agg(jsonb_build_object('sub', id, 'to',
+    case when _alt is not null and pg_temp.pid(_to) in (doer_id, reviewer_id) then pg_temp.pid(_alt) else pg_temp.pid(_to) end)), '[]')
+  from public.subprojects
   where status <> 'closed' and pg_temp.pid(_who) in (doer_id, reviewer_id) $f$;
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.blocked($$select public.set_left(pg_temp.pid('sana@acupro.in'), true)$$, 'leaving without a handover is refused');
@@ -321,7 +325,7 @@ select pg_temp.as_user('sana@acupro.in');
 select pg_temp.expect((select count(*) from public.subprojects) = 0, 'someone who has left sees nothing');
 select pg_temp.as_user('neha@acupro.in');
 -- a manager leaving: their team gets the new manager picked in the same step
-select public.hand_over_and_leave(pg_temp.pid('dev@acupro.in'), current_date - 1, pg_temp.items('dev@acupro.in', 'arjun@acupro.in'),
+select public.hand_over_and_leave(pg_temp.pid('dev@acupro.in'), current_date - 1, pg_temp.items('dev@acupro.in', 'arjun@acupro.in', 'meera@acupro.in'),
   jsonb_build_array(jsonb_build_object('team', '22222222-0000-0000-0000-00000000000c', 'manager', pg_temp.pid('meera@acupro.in'))));
 select pg_temp.expect((select manager_id from public.teams where id = '22222222-0000-0000-0000-00000000000c') = pg_temp.pid('meera@acupro.in'),
   'the new manager takes over the leaver''s team');
