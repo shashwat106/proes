@@ -1,4 +1,4 @@
-:root,:root[data-theme]{color-scheme:light;--bg:#F8F6F2;--ink:#2E2B28;--mut:#6B655F;--line:#E2DBD0;--soft:#EFEAE2;--blue:#56684C;--blue2:#45553D;--red:#B3261E;--pick:#E6ECE0;--linen:#F1ECE4;--card:#fff;--on:#fff;--tint:#FAF8F4;--hover:#F3EFE8;--band-hover:#E7E0D4;--tag-bg:#F0ECE6;--ink2:#5C564F;--faint:#857E76;--faint2:#A39B91;--edge:#D3CBBF;--edge-soft:#CBC3B7;--edge-strong:#958C82;--check:#9C9388;--acc-mid:#6F8463;--acc-tint:#F1F4EC;--acc-tint2:#EEF1EA;--ok-bg:#E6ECE0;--ok-ink:#3F5636;--ok-edge:#CBD7C0;--warn-bg:#F7EDD9;--warn-ink:#7A5518;--warn-edge:#EBD8B2;--info-bg:#E5EBF1;--info-ink:#38567A;--info-edge:#CCD8E5;--bad-bg:#FBEDEB;--bad-bg2:#FDEEEC;--bad-edge:#EFCFCB;--shade-rgb:46,43,40;--acc-rgb:86,104,76;--card-rgb:255,255,255}
+:root,:root[data-theme]{color-scheme:light;--bg:#F3F4F6;--ink:#212529;--mut:#5C636B;--line:#DEE2E6;--soft:#ECEEF1;--blue:#1F2E4A;--blue2:#15203A;--red:#B3261E;--pick:#E2E7EF;--linen:#E9ECEF;--card:#FFFFFF;--on:#FFFFFF;--tint:#F8F9FA;--hover:#EEF0F3;--band-hover:#DFE3E8;--tag-bg:#ECEEF1;--ink2:#495057;--faint:#687079;--faint2:#9AA1A9;--edge:#CED4DA;--edge-soft:#CED4DA;--edge-strong:#8A929B;--check:#8A929B;--acc-mid:#4A5A78;--acc-tint:#EEF1F5;--acc-tint2:#E9EDF3;--ok-bg:#E4EFE3;--ok-ink:#2F5A36;--ok-edge:#C5DCC4;--warn-bg:#F7EDD9;--warn-ink:#7A5518;--warn-edge:#EBD8B2;--info-bg:#E5EBF1;--info-ink:#38567A;--info-edge:#CCD8E5;--bad-bg:#FBEDEB;--bad-bg2:#FDEEEC;--bad-edge:#EFCFCB;--shade-rgb:33,37,41;--acc-rgb:31,46,74;--card-rgb:255,255,255}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-plex),system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 a{color:var(--blue);text-decoration:none}a:hover{color:var(--blue2)}
@@ -319,7 +319,7 @@ input,select,textarea{background-color:var(--card);color:var(--ink)}
 /* One click anywhere on a date field opens the browser calendar (also inside frames). */
 input[type=date]{position:relative;cursor:pointer}
 input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0;cursor:pointer}
-input.datef{background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%236B655F' stroke-width='1.9' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:36px!important}
+input.datef{background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235C636B' stroke-width='1.9' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:36px!important}
 /* Due date in a row: the text, with the date field invisibly on top. */
 .dwrap{position:relative;display:inline-block;vertical-align:middle;padding:3px 6px;margin-left:-6px;border-radius:6px;cursor:pointer;font-size:14px}
 .dwrap:hover{background:var(--soft);text-decoration:underline;text-underline-offset:3px}
@@ -587,7 +587,7 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 /* Subproject pop-up, as in the demo: light pickers with a thin chevron, a quiet "Not applicable",
    and the late chip in red throughout. (Replaces the heavier picker and outlined button set earlier.) */
 .dlg .pi select{height:38px;border:1px solid var(--line);border-radius:7px;font-size:14px;padding:0 26px 0 8px;
-  -webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236B655F' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center;color:var(--ink);cursor:pointer}
+  -webkit-appearance:none;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235C636B' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center;color:var(--ink);cursor:pointer}
 .dlg .pi select:hover{border-color:var(--edge-strong)}
 .dlg .pi select:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
 .dlg .btn.q{background:none;border-color:transparent;color:var(--mut);font-weight:500;padding:0 10px}

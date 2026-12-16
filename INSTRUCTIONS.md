@@ -14,7 +14,7 @@ A subproject has exactly these four statuses. No others.
 | **Submitted** | The doer has submitted it to the reviewer. |
 | **Reviewed and closed** | The reviewer has checked and closed it. |
 
-- Each tag is a small coloured box: Not started grey, In progress blue, Submitted amber, Reviewed and closed sage green. Late is shown in red on the due date, not as a tag.
+- Each tag is a small coloured box: Not started grey, In progress blue, Submitted amber, Reviewed and closed green. Late is shown in red on the due date, not as a tag.
 - **Send back:** when the reviewer sends work back, it goes to **In progress**. There is no "Sent back" tag.
 - **Not applicable:** the subproject closes, and its date filed shows **NA**.
 - **Starting work:** there is no Start work button. When the doer uploads a file, Not started becomes In progress.
@@ -39,7 +39,7 @@ A subproject has exactly these four statuses. No others.
 - Reference screenshots are for **inspiration** (layout and sorting), not to copy. Redesign in the app's own style.
 - Remove anything that doesn't earn its place: labels, help text, extra buttons, extra counts.
 - **Top bar:** a clean, light floating bar with the Acupro mark, the page links, and your name and role with a sign-out icon.
-- **Palette: sage and linen** (decision 0014). Page `#F8F6F2`, cards white, project bands linen `#F1ECE4`, lines `#E2DBD0`, ink `#2E2B28`, muted `#6B655F`, accent dark sage `#56684C`. The CSS keeps the old token names (`--blue` is now the sage accent). Font: IBM Plex Sans, tabular figures.
+- **Palette: Legal Eminence** (decision 0016, replacing 0014). Page `#F3F4F6`, cards white, project bands `#E9ECEF`, lines `#DEE2E6`, borders `#CED4DA`, ink `#212529`, muted `#5C636B`, accent navy `#1F2E4A`. Every colour is a token in `:root`; the CSS keeps old token names (`--blue` is the navy accent, `--linen` the band grey). Font: IBM Plex Sans, tabular figures.
 - Accountants care about speed and function, not decoration: minimal, clean and fast comes first.
 - **Edit where the value is shown.** Name, due date and doer → reviewer change in the row itself; no "Change" links behind menus.
 - **Form controls are always light** (`color-scheme: light`, white backgrounds), even when the browser is in dark mode.
@@ -133,7 +133,7 @@ Design: the "Acupro admin: projects" canvas. Admin nav: Projects, Groups, To clo
 The admin's pages use the same parts as My work and the team page, so moving between them shows no seams:
 - **Header:** the title on the left; search and actions on the right (primary button last).
 - **Views are underline tabs with count badges** in the same lean bar as My work (Projects: Active, Waiting to close, Closed; People & teams: People, Teams). No pill tabs.
-- **Lists** have a quiet header line, the code in sage, the name as the link and the client or email in small text under it.
+- **Lists** have a quiet header line, the code in the accent colour, the name as the link and the client or email in small text under it.
 - **A project's progress is words, as on the team page:** "3 of 5 closed", "Waiting to close", "Closed", "No subprojects". Status boxes are only for the four subproject statuses, never for a project.
 - **Dates** read "11 Jul", with the year only when it isn't this year ("31 Mar 2027"). DD-MM-YYYY is only for the import file.
 - **Buttons in pop-ups and forms:** primary first, then Cancel, on the left, as in the work window. Esc closes a pop-up.
@@ -163,7 +163,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - Applied from Amogh's branch: underline tabs, one list style (ProjectTable), the Groups list as a table with a search, the close note shown only after **Send back**, no **Import subprojects** while a project waits to close, no "No access" level.
 - **Kept at the user's request:** team cards on People & teams; the **progress bar** (bar plus 3/5, with Waiting to close and Closed as boxes) on a group's page; the **status box** on the project page (members still see "Active").
 - Every list of subprojects uses the demo's row: 47px rows, 15px number, name and people, 13px column heads.
-- Fields everywhere use the demo's style: 42px high, firm border (#958C82), 7px corners; form and pop-up labels are small and grey.
+- Fields everywhere use the demo's style: 42px high, firm border (`--edge-strong`, #8A929B), 7px corners; form and pop-up labels are small and grey.
 - Ask before removing any element from the app.
 - One page header everywhere: 28px title at the same height on every page, 22px to the content below.
 - Every button 42px with 9px corners (small tools 36px); every page search 42px.
