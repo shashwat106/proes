@@ -39,11 +39,14 @@ export default async function Projects({ searchParams }: { searchParams: Promise
     <>
       <div className="head mb">
         <h1 className="sr">Projects</h1>
-        <div className="bar">
-          <ProjectSearch />
+        {/* Every page: actions on the left; pickers, then the search, on the right (the search always last, same width). */}
+        <div className="bar tl">
+          <Link className="btn" href="/projects/new">+ Create project</Link>
           <Link className="btn o" href="/projects/import">Import</Link>
           <ExportProjects />
-          <Link className="btn" href="/projects/new">+ Create project</Link>
+        </div>
+        <div className="bar tr">
+          <ProjectSearch />
         </div>
       </div>
       <div className="wbar">

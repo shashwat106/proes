@@ -639,3 +639,72 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 .hgrp td{background:var(--tint);font-size:13px;padding:7px 14px!important}
 .hfoot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .lday{margin-left:8px;vertical-align:1px}
+/* Project band as a client block (ProjectBlock): open/close by the chevron or the band; tools on the band while open (0021). */
+.pcards>.pblock>.phd{border-top:0;padding:13px 18px;min-height:62px;cursor:pointer}
+.pcards>.pblock>.phd:hover{background:var(--band-hover)}
+.chevb{display:grid;place-items:center;width:26px;height:26px;margin:0 -6px 0 -6px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer;flex:none}
+.chevb:hover{background:var(--soft);color:var(--ink)}
+.chevb:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.chevb .chev::before{content:"▸"}
+.chevb[aria-expanded=true] .chev::before{content:"▾"}
+.btools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;cursor:default}
+.btools:empty{display:none}
+.btools .fmenu .menu{top:42px}
+.pblock.hit{border-color:var(--edge-strong)}
+/* Narrow columns (two or three teams side by side) and small screens: the tools take the band's second line. */
+.compact .pblock.open .btools{order:5;flex:1 1 100%}
+.compact .btools .search.sm2{flex:1 1 140px;width:auto;min-width:0}
+@media(max-width:860px){.pblock.open .btools{order:5;flex:1 1 100%}.btools .search.sm2{flex:1 1 140px;width:auto;min-width:0}}
+/* Select all is the checkbox in the column header; where the header is hidden (narrow), only it shows, with its words. */
+.hsel{display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:13px;font-weight:500;color:var(--mut)}
+.hsel-t{display:none}
+.compact .srow.hd:has(.hsel){display:flex}
+.compact .srow.hd>:not(:first-child){display:none}
+.compact .hsel-t{display:inline}
+@media(max-width:860px){.srow.hd:has(.hsel){display:flex}.srow.hd>:not(:first-child){display:none}.hsel-t{display:inline}}
+/* Search across teams at the top of Subprojects: the live list of matches under the box. */
+.wsearch{position:relative}
+.wlist{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:min(560px,calc(100vw - 32px));max-height:min(62vh,520px);overflow:auto;padding:6px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(var(--shade-rgb),.16)}
+.wgrp{font-size:12px;font-weight:600;color:var(--mut);padding:8px 10px 4px;text-transform:none}
+.witem{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 10px;border-radius:8px;cursor:pointer}
+.witem.hi{background:var(--soft)}
+.wcode{font-weight:600;color:var(--blue);font-size:14px;font-variant-numeric:tabular-nums}
+.wmain{display:flex;flex-direction:column;min-width:0}
+.wmain b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmain .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wside{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.wnone{padding:12px 10px;color:var(--mut)}
+.sech>.btn{margin-left:auto}
+.wsearch .search{width:320px}
+.compact .pblock>.phd .pname{flex:1 1 0;min-width:0}
+@media(max-width:860px){.pblock>.phd .pname{flex:1 1 0;min-width:0}}
+/* The bulk bar floats over white rows: a light accent tint, a firmer edge and shadow keep it apart from them. */
+.bulk{background:var(--pick);border-color:var(--edge-strong);box-shadow:0 10px 30px rgba(var(--shade-rgb),.22)}
+.bulk .in,.bulk select,.bulk input[type=date]{background:var(--card)}
+/* Narrow columns (2 or 3 teams side by side) and small screens: a smaller band title, the tools on one line under it,
+   and subproject names that wrap instead of being cut. */
+.compact .pblock>.phd{padding:12px 14px;gap:6px 12px}
+.compact .pblock>.phd .code{font-size:13px;padding:2px 8px}
+.compact .pn2 .plink{font-size:15px}
+.compact .pn2 .sm{font-size:13px}
+.compact .pblock.open .btools,.compact .btools{flex-wrap:nowrap}
+.compact .btools .search.sm2{flex:1 1 0;min-width:0}
+.compact .btools .fbtn{padding:0 8px}
+.compact .addw{display:none}
+.compact .srow>:nth-child(3){white-space:normal;overflow:visible;text-overflow:clip}
+.compact .srow>:nth-child(3) *{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:860px){
+  .pblock.open .btools{flex-wrap:nowrap}.btools .search.sm2{flex:1 1 0;min-width:0}.addw{display:none}
+  .srow>:nth-child(3),.srow>:nth-child(3) *{white-space:normal;overflow-wrap:anywhere}
+}
+/* Page top bars (decision 0022): actions on the left, pickers then the search on the right. The search is always the last
+   thing on the right and always the same width, so it stays in one place from page to page. */
+.head>.bar.tl{margin-left:0;margin-right:auto}
+.head>.bar.tr{margin-left:auto}
+.head>.bar.tl:empty{display:none}
+.head .search,.wr .search,.pfil .search,.search-ph{width:320px;flex:none}
+.search-ph{display:block;height:44px}
+@media(max-width:640px){.head>.bar.tr{width:100%}.head .search,.wr .search,.pfil .search{width:100%;flex:1}.search-ph{display:none}}
+.wlist{left:auto;right:0}
+html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar never shifts the layout */

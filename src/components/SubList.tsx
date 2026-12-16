@@ -1,6 +1,8 @@
 "use client";
 import { fd } from "@/lib/labels";
-import { useRef, useState, useTransition } from "react";
+import { useContext, useEffect, useRef, useState, useTransition } from "react";
+import { ToolSlot } from "./toolslot";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
 import { reassignMany, changeDueMany } from "@/app/actions";
@@ -12,22 +14,40 @@ import PeopleCell from "./PeopleCell";
 import AddRow from "./AddRow";
 
 // One project's subprojects (decision 0012 in docs/design/DECISIONS.md).
-// The tool line holds Select all, a search within the project, the filter (`tools`) and
-// "+ Add subproject", which opens the add row at the top. The number column shows only the subcode.
+// The tools (a search within the project, the filter `tools`, and "+ Add subproject", which opens the add row at the
+// top) sit on the project's own title line: `toolsIn` is the slot for them, an element or an element id
+// (ProjectBlock's band, or the project page's header). There is no tool row of its own (decision 0021).
+// Select all is the checkbox in the column header. The number column shows only the subcode (101, 102, ...).
 // Name, due date and doer → reviewer are changed in place; › opens the work window.
 // Anyone in the team may change any open subproject (decision 0011); the database checks it again.
 // Selecting: click a box; Shift-click selects a range; Ctrl/Cmd-click a row adds or removes it.
+// The box's own click is never cancelled (that would leave a highlighted row with an empty box); the range is read
+// from the change event's Shift key, and the box always shows the selection.
 export default function SubList({
-  subs, me, people, peopleByTeam, bossOf, empty = "Nothing here.", tools, viewOnly = false, addTo, laterAfter,
+  subs, me, people, peopleByTeam, bossOf, empty = "Nothing here.", tools, viewOnly = false, addTo, laterAfter, toolsIn, openFirst, openKey,
 }: {
   subs: Sub[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; bossOf: string[] | "all";
   empty?: string; tools?: React.ReactNode; viewOnly?: boolean;
+  toolsIn?: HTMLElement | string | null;
+  // Open this subproject's work window on arrival (picked in the search at the top).
+  openFirst?: Sub; openKey?: string;
   // Not-started work due after this date (ISO) waits behind "Show N more", so the list stays short.
   laterAfter?: string;
   addTo?: { projectId: string; manager: string; people: Person[] };
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState<Sub | null>(null);
+  const [open, setOpen] = useState<Sub | null>(openFirst ?? null);
+  // The tools go into the band of the ProjectBlock around this list, or into toolsIn (an element id) if given.
+  const band = useContext(ToolSlot);
+  const [byId, setById] = useState<HTMLElement | null>(null);
+  // Finding an element by id needs the page to be on screen, so it happens after the first render.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setById(typeof toolsIn === "string" ? document.getElementById(toolsIn) : null); }, [toolsIn]);
+  const slot = toolsIn === undefined ? band : typeof toolsIn === "string" ? byId : toolsIn;
+  // A new pick in the search at the top opens its work window, even if it is the same subproject again.
+  const pick = openFirst ? `${openFirst.id}|${openKey ?? ""}` : "";
+  const [picked, setPicked] = useState(pick);
+  if (pick !== picked) { setPicked(pick); if (openFirst) setOpen(openFirst); }
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const [allLater, setAllLater] = useState(false);
@@ -88,37 +108,32 @@ export default function SubList({
     });
 
   const allOn = picks.length > 0 && picks.every((s) => sel.includes(s.id));
-  const header = (
-    <div className="listhd">
-      {picks.length > 0 ? (
-        <label className="selall">
-          <input type="checkbox" className="ck" checked={allOn}
-            onChange={(e) => setSel(e.target.checked ? picks.map((s) => s.id) : [])} />
-          Select all
+  const toolbar = (
+    <>
+      {subs.length > 0 && (
+        <label className="search sm2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
+          <input type="search" aria-label="Search subprojects" placeholder="Search subprojects" autoComplete="off" value={q}
+            onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQ(""); }} />
         </label>
-      ) : <span style={{ flex: 1 }} />}
-      <div className="ltools">
-        {subs.length > 3 && (
-          <label className="search sm2">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
-            <input type="search" aria-label="Search subprojects" placeholder="Search subprojects" autoComplete="off" value={q}
-              onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQ(""); }} />
-          </label>
-        )}
-        {tools}
-        {addTo && !adding && <button className="btn add2" onClick={() => setAdding(true)}>+ Add subproject</button>}
-      </div>
-    </div>
+      )}
+      {tools}
+      {/* In narrow columns the words after "+ Add" hide, so the tools keep one line. */}
+      {addTo && !adding && <button type="button" className="btn add2" aria-label="Add subproject" onClick={() => setAdding(true)}>+ Add<span className="addw"> subproject</span></button>}
+    </>
   );
 
   return (
     <>
-      {header}
+      {slot && createPortal(toolbar, slot)}
       {addTo && adding && <AddRow me={me} projectId={addTo.projectId} people={addTo.people} manager={addTo.manager} onClose={() => setAdding(false)} />}
       {!shown.length ? <div className="empty">{term ? "No subproject matches that search." : empty}</div> : (
         <div role="table" aria-label="Subprojects">
           <div className="srow hd" role="row">
-            <span /><span role="columnheader">No.</span><span role="columnheader">Subproject</span><span role="columnheader">Due</span>
+            <span>{picks.length > 0 && (
+              <label className="hsel"><input type="checkbox" className="ck" aria-label="Select all" checked={allOn}
+                onChange={(e) => setSel(e.target.checked ? picks.map((s) => s.id) : [])} /><span className="hsel-t">Select all</span></label>
+            )}</span><span role="columnheader">No.</span><span role="columnheader">Subproject</span><span role="columnheader">Due</span>
             <span role="columnheader">Doer → reviewer</span><span role="columnheader">Status</span><span />
           </div>
           {shown.map((s) => {
@@ -132,7 +147,7 @@ export default function SubList({
                 }}>
                 <span>{canEdit(s) && (
                   <input type="checkbox" className="ck" aria-label={`Select ${s.code}`} checked={on}
-                    onClick={(e) => { e.preventDefault(); toggle(s.id, e.shiftKey); }} onChange={() => {}} />
+                    onChange={(e) => toggle(s.id, (e.nativeEvent as MouseEvent).shiftKey)} />
                 )}</span>
                 <span className="no" title={s.code}>{subcode(s.code)}</span>
                 <span><NameCell key={s.name} id={s.id} name={s.name} canChange={canEdit(s)} onOpen={() => setOpen(s)} /></span>

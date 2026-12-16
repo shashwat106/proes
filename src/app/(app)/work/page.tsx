@@ -5,6 +5,7 @@ import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
 import { daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/labels";
 import WorkBoard, { type Card, type Column } from "@/components/WorkBoard";
 import SubList from "@/components/SubList";
+import ProjectBlock from "@/components/ProjectBlock";
 import ProjectSearch from "@/components/ProjectSearch";
 
 // My work: only the subprojects where I am the doer or the reviewer, for every level.
@@ -122,8 +123,8 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
             <Link key={k} href={href({ tab: k })} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l} <span className="bd">{c}</span></Link>
           ))}
         </nav>
+        {/* The view switch, then the search, on the right; by week there is no search, but its place is kept. */}
         <div className="wr">
-          {byProject && <ProjectSearch />}
           <div className="vsw" role="group" aria-label="View">
             <Link href={href({ by: false })} className={byProject ? "" : "on"} aria-label="By week" title="By week" aria-current={byProject ? undefined : "true"}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="11" rx="1" /><rect x="17" y="4" width="4" height="7" rx="1" /></svg>
@@ -132,6 +133,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </Link>
           </div>
+          {byProject ? <ProjectSearch /> : <span className="search-ph" aria-hidden="true" />}
         </div>
       </div>
       {board && <WorkBoard laterAfter={fd(later)} columns={columns} me={me.id} people={people} peopleByTeam={byTeam} />}
@@ -141,18 +143,9 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
           {groups.map(([pid, list], i) => {
             const p = list[0].project;
             return (
-              <details key={pid} className="proj" open>
-                <summary className="row pband" style={i ? undefined : { borderTop: 0 }}>
-                  <span className="chev" aria-hidden="true" />
-                  <span className="pname"><Link href={`/projects/${p.id}`} className="plink">{p.name}</Link></span>
-                  <span className="code">{p.code}</span>
-                  <span className="cl">{p.client.name}</span>
-                  <span className="sm">{list.length}</span>
-                </summary>
-                <div className="inset">
-                  <SubList subs={list} me={me.id} people={people} peopleByTeam={byTeam} bossOf={me.role === "partner" ? "all" : []} tools={filterMenu} />
-                </div>
-              </details>
+              <ProjectBlock key={pid} id={p.id} code={p.code} name={p.name} client={p.client.name} first={i === 0} count={String(list.length)} defaultOpen>
+                <SubList subs={list} me={me.id} people={people} peopleByTeam={byTeam} bossOf={me.role === "partner" ? "all" : []} tools={filterMenu} />
+              </ProjectBlock>
             );
           })}
         </div>

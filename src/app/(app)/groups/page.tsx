@@ -21,9 +21,11 @@ export default async function Groups({ searchParams }: { searchParams: Promise<{
     <>
       <div className="head mb">
         <h1 className="sr">Groups</h1>
-        <div className="bar">
-          {all.length > 0 && <ProjectSearch label="Search groups" />}
+        <div className="bar tl">
           <NewGroupButton />
+        </div>
+        <div className="bar tr">
+          {all.length > 0 && <ProjectSearch label="Search groups" />}
         </div>
       </div>
       <div className="card">
