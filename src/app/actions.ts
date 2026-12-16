@@ -137,6 +137,39 @@ export async function setUserLevel(id: string, role: Role | null, active: boolea
   return rpc("set_user_level", { _user: id, _role: role, _active: active });
 }
 
+// A team member is in one team or none (null = Unassigned).
+export async function setMemberTeam(id: string, team: string | null) {
+  return rpc("set_member_team", { _user: id, _team: team });
+}
+
+// Bring someone back from Left. Leaving goes through handOverAndLeave.
+export async function setLeft(id: string, left: boolean) {
+  return rpc("set_left", { _user: id, _left: left });
+}
+
+// The open subprojects a leaver is doer or reviewer of, for the handover. Read with the admin's own access.
+export type HandoverItem = {
+  id: string; code: string; name: string; due: string; role: "doer" | "reviewer"; other: string;
+  project: { id: string; code: number; name: string; team_id: string };
+};
+export async function handoverItems(user: string): Promise<HandoverItem[]> {
+  if (!/^[0-9a-f-]{36}$/i.test(user)) return [];
+  const db = await supabaseServer();
+  const { data } = await db.from("subprojects")
+    .select("id, code, name, due, doer_id, reviewer_id, project:projects(id, code, name, team_id)")
+    .neq("status", "closed").or(`doer_id.eq.${user},reviewer_id.eq.${user}`).order("due");
+  type Row = { id: string; code: string; name: string; due: string; doer_id: string; reviewer_id: string; project: HandoverItem["project"] };
+  return ((data ?? []) as unknown as Row[]).map((s) => ({
+    id: s.id, code: s.code, name: s.name, due: s.due, project: s.project,
+    role: s.doer_id === user ? "doer" : "reviewer", other: s.doer_id === user ? s.reviewer_id : s.doer_id,
+  }));
+}
+
+// Hand over every open subproject and managed team, then move the person to Left. All or nothing.
+export async function handOverAndLeave(user: string, lastDay: string, items: { sub: string; to: string }[], teams: { team: string; manager: string }[]) {
+  return rpc("hand_over_and_leave", { _user: user, _last_day: lastDay, _items: items, _teams: teams });
+}
+
 export async function saveTeam(id: string | null, name: string, manager: string, members: string[]) {
   if (!name.trim()) return { ok: false, error: "Give the team a name." } as Result;
   return rpc("save_team", { _team: id, _name: name, _manager: manager, _members: members });

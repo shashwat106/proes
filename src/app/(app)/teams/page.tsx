@@ -36,7 +36,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   }
   const { data: teamRows } = await q;
   const teams = (teamRows ?? []) as unknown as { id: string; name: string; manager_id: string; manager: { full_name: string } }[];
-  if (!teams.length) return <><div className="head mb"><h1>{me.role === "admin" ? "Subprojects" : "Teams"}</h1></div><div className="card empty">No teams yet.</div></>;
+  if (!teams.length) return <><h1 className="sr">{me.role === "admin" ? "Subprojects" : "Teams"}</h1><div className="card empty">No teams yet.</div></>;
 
   // The address wins; otherwise the teams last picked on this computer.
   const sp = await searchParams;
@@ -94,7 +94,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <div className="head mb">
-        <div><h1>{n === 1 ? teams.find((t) => t.id === shown[0])!.name : "Teams"}</h1></div>
+        <div><h1 className={n === 1 ? undefined : "sr"}>{n === 1 ? teams.find((t) => t.id === shown[0])!.name : me.role === "admin" ? "Subprojects" : "Teams"}</h1></div>
         <div className="bar">
           <ProjectSearch />
           {teams.length > 1 && <TeamPicker teams={teams.map(({ id, name }) => ({ id, name }))} selected={shown} />}

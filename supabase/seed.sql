@@ -18,7 +18,13 @@ begin
     ('11111111-0000-0000-0000-000000000006'::uuid, 'riya@acupro.in',   'Riya Shah'),
     ('11111111-0000-0000-0000-000000000007'::uuid, 'kabir@acupro.in',  'Kabir Rao'),
     ('11111111-0000-0000-0000-000000000008'::uuid, 'sana@acupro.in',   'Sana Khan'),
-    ('11111111-0000-0000-0000-000000000009'::uuid, 'tara@acupro.in',   'Tara Joshi')
+    ('11111111-0000-0000-0000-000000000009'::uuid, 'tara@acupro.in',   'Tara Joshi'),
+    ('11111111-0000-0000-0000-00000000000a'::uuid, 'ishaan@acupro.in', 'Ishaan Gupta'),
+    ('11111111-0000-0000-0000-00000000000b'::uuid, 'pooja@acupro.in',  'Pooja Menon'),
+    -- a new sign-in: a team member in no team yet
+    ('11111111-0000-0000-0000-00000000000c'::uuid, 'aman@acupro.in',   'Aman Kapoor'),
+    -- someone who has left the firm
+    ('11111111-0000-0000-0000-00000000000d'::uuid, 'rohan@acupro.in',  'Rohan Das')
   ) as t(id, email, name)
   loop
     insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -39,7 +45,9 @@ update public.app_settings set allowed_domains = array_remove(allowed_domains, '
 update public.profiles set role = 'partner' where email = 'vikram@acupro.in';
 update public.profiles set role = 'admin'   where email = 'neha@acupro.in';
 update public.profiles set role = 'manager' where email in ('arjun@acupro.in', 'meera@acupro.in', 'dev@acupro.in');
-update public.profiles set role = 'member'  where email in ('riya@acupro.in', 'kabir@acupro.in', 'sana@acupro.in', 'tara@acupro.in');
+update public.profiles set role = 'member'  where email in ('riya@acupro.in', 'kabir@acupro.in', 'sana@acupro.in', 'tara@acupro.in', 'ishaan@acupro.in', 'pooja@acupro.in');
+-- Aman keeps the default level a new sign-in gets (member). Rohan has left.
+update public.profiles set left_at = now() - interval '40 days', last_day = current_date - 41, active = false where email = 'rohan@acupro.in';
 
 insert into public.teams (id, name, manager_id) values
   ('22222222-0000-0000-0000-00000000000a', 'Team A', '11111111-0000-0000-0000-000000000003'),
@@ -53,8 +61,9 @@ insert into public.team_members (team_id, user_id) values
   ('22222222-0000-0000-0000-00000000000a', '11111111-0000-0000-0000-000000000007'),
   ('22222222-0000-0000-0000-00000000000b', '11111111-0000-0000-0000-000000000008'),
   ('22222222-0000-0000-0000-00000000000c', '11111111-0000-0000-0000-000000000009'),
-  ('22222222-0000-0000-0000-00000000000d', '11111111-0000-0000-0000-000000000007'),
-  ('22222222-0000-0000-0000-00000000000d', '11111111-0000-0000-0000-000000000008');
+  -- a team member is in one team only (decision 0017)
+  ('22222222-0000-0000-0000-00000000000d', '11111111-0000-0000-0000-00000000000a'),
+  ('22222222-0000-0000-0000-00000000000d', '11111111-0000-0000-0000-00000000000b');
 
 insert into public.client_groups (id, code, name) values
   ('33333333-0000-0000-0000-000000000001', 5001, 'ABC Group'),
@@ -94,6 +103,10 @@ from (values
   ('20027', 1, 'ITR-6 filing', 'statutory', '20', 7, 3, 'not_started', null, null),
   ('20027', 2, 'Tax audit report 3CD', 'non_statutory', '12', 8, 3, 'in_progress', null, null)
 ) as v(p, seq, name, cat, due, d, r, st, ack, filed);
+
+-- Team D's own members do its work.
+update public.subprojects set doer_id = '11111111-0000-0000-0000-00000000000a' where code = '20027-001';
+update public.subprojects set doer_id = '11111111-0000-0000-0000-00000000000b' where code = '20027-002';
 
 insert into public.comments (subproject_id, author_id, body)
 select id, '11111111-0000-0000-0000-000000000003', 'Reverse ITC on hotel bills before filing.'

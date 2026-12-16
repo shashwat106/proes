@@ -8,7 +8,7 @@ export type ProjectRow = {
 };
 
 // The admin's list of projects (Projects page and a group's page). Same rhythm as the team page's rows:
-// a quiet header line, the code in sage, the name as the link, progress worded as on the team page.
+// a quiet header line, the code in the accent colour, the name as the link, progress worded as on the team page.
 // bar: progress as a bar (a group's page), with Waiting to close and Closed as boxes, as the user chose to keep.
 export default function ProjectTable({ list, showClient = true, showRenewal = false, bar = false }: {
   list: ProjectRow[]; showClient?: boolean; showRenewal?: boolean; bar?: boolean;
