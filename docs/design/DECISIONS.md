@@ -79,6 +79,8 @@ Rules that come from these decisions are also in [INSTRUCTIONS.md](../../INSTRUC
 
 ## 0014: the sage and linen palette
 
+**Replaced by 0016.**
+
 The colours come from a palette the user supplied (soft beige, linen, sage green and warm grey). The palette's own sage, `#97A68E`, is too light for white text, so the accent is a darker sage. The tokens are in [DESIGN.md](DESIGN.md).
 
 ## 0015: admin screens use the member screens' template
@@ -89,6 +91,14 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
 - People & teams: People and Teams tabs with search; Level edits in place; only the Access switch turns access off.
 - The close review asks for a note only after Send back.
 - Decided by us (Amogh and Claude) on 2026-12-15.
+
+## 0016: the Legal Eminence palette
+
+- Navy `#1F2E4A` is the accent. Cool greys replace the warm linen: page `#F3F4F6`, borders `#CED4DA`, quiet fills `#F8F9FA`. Text is `#212529`.
+- Chosen from three reference palettes, each tried on the real screens. Lavender Haze was ruled out partly because its lavender gives white text only 2.3:1.
+- The four status boxes keep their hues. Reviewed and closed has its own green tokens now that sage is no longer the accent.
+- Every colour is a token in `:root` of `globals.css`; the values are in [DESIGN.md](DESIGN.md).
+- Replaces 0014. Decided by us (Amogh and Claude) on 2026-12-16. The firm has still to confirm it.
 
 ## Still open
 
