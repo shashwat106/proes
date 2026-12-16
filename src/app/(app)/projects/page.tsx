@@ -45,8 +45,10 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         {/* Every page: actions on the left; pickers, then the search, on the right (the search always last, same width). */}
         <div className="bar tl">
           <Link className="btn" href="/projects/new">+ Create project</Link>
-          <Link className="btn o" href="/projects/import">Import</Link>
-          <ExportProjects />
+          <span className="split" role="group" aria-label="Excel">
+            <Link className="btn o" href="/projects/import">Import</Link>
+            <ExportProjects />
+          </span>
         </div>
         <div className="bar tr">
           <ProjectSearch />

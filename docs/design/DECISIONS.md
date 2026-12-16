@@ -145,3 +145,17 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
 - Subprojects: older numbers never change; new ones start at 101 and continue from the highest (amends 0021).
 - The bulk bar is tinted (`--pick`) with a firmer edge, so it shows over white rows.
 - Narrow columns: band title smaller, tools on one line ("+ Add"), names wrap.
+
+## 0023: Small consistency fixes after the merge
+
+- **Empty values:** an empty value shows "–" everywhere. `fdy`, `dmy` and `inr` return `NONE` from `lib/labels.ts`; use it for any other empty cell, not "None", "Not set" or a blank.
+- **Import and Export** are one pill (`.split`) with a divider between them.
+- **Button hover:** the general link hover is `a:where(:hover)`, so a link styled as a button keeps its own colours (Create project stayed navy on navy before).
+- **Bulk bar:** it sits flush with the bottom of its card (sticky, full width, the card's bottom corners).
+- **My work:** the view switch is at the far right; the search (by project only) sits left of it.
+- **Subprojects:**
+  - no project opens by default; one opens from a search, a link or a click;
+  - Open | Closed are underline tabs with counts, like To do | To review.
+- **Project page:**
+  - the status sits under the title;
+  - there is no "Team" line, because the team is in the top bar.

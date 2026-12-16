@@ -138,6 +138,8 @@ Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 202
 
 The admin's pages use the same parts as My work and the team page, so moving between them shows no seams:
 - **Header:** the title on the left; search and actions on the right (primary button last).
+- **Empty values read "–"** (decision 0023): use `NONE` from `lib/labels.ts`; the date and money formatters already return it.
+- **Grouped actions:** Import and Export are one pill (`.split`). On My work the view switch is the last thing on the right.
 - **One top bar layout on every page** (decision 0022): actions (Create, Import, Export) on the left; pickers (team picker, view switch, filters), then the search, on the right. The search is always the last thing on the right and always 320 px wide, so it sits in the same place on every page. The page keeps room for the scrollbar, so long and short pages line up.
 - **No visible title on a page the menu already names** (Groups, Projects, Subprojects, People & teams, Activity log, My work): the menu says where you are. The page keeps its `<h1>` for screen readers (`className="sr"`), and its tools sit on the right (`.head>.bar`). Pages the menu does not name keep a visible title: a project, a group, a single team, Create project, Import, Waiting to close, and the partner Overview headline. (Amogh, 2026-12-16)
 - **Views are underline tabs with count badges** in the same lean bar as My work (Projects: Active, Waiting to close, Closed; People & teams: People, Teams). No pill tabs.

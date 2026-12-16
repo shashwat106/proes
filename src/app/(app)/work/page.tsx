@@ -123,8 +123,9 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
             <Link key={k} href={href({ tab: k })} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l} <span className="bd">{c}</span></Link>
           ))}
         </nav>
-        {/* The view switch, then the search, on the right; by week there is no search, but its place is kept. */}
+        {/* The search (by project only), then the view switch at the far right, where it never moves. */}
         <div className="wr">
+          {byProject && <ProjectSearch />}
           <div className="vsw" role="group" aria-label="View">
             <Link href={href({ by: false })} className={byProject ? "" : "on"} aria-label="By week" title="By week" aria-current={byProject ? undefined : "true"}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="11" rx="1" /><rect x="17" y="4" width="4" height="7" rx="1" /></svg>
@@ -133,7 +134,6 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </Link>
           </div>
-          {byProject ? <ProjectSearch /> : <span className="search-ph" aria-hidden="true" />}
         </div>
       </div>
       {board && <WorkBoard laterAfter={fd(later)} columns={columns} me={me.id} people={people} peopleByTeam={byTeam} />}

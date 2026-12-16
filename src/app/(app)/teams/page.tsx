@@ -54,14 +54,19 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const closedView = sp.view === "closed";
 
   const [{ data: projRows }, { data: subRows }, people] = await Promise.all([
-    db.from("projects").select("id, code, name, status, team_id, close_requested_at, close_note, closed_at, close_date, client:client_groups(name)").in("team_id", shown).eq("status", closedView ? "closed" : "active").order("code", { ascending: !closedView }),
+    db.from("projects").select("id, code, name, status, team_id, close_requested_at, close_note, closed_at, close_date, client:client_groups(name)").in("team_id", shown).in("status", ["active", "closed"]).order("code"),
     db.from("subprojects").select(SUB_SELECT).in("project.team_id", shown).neq("approval", "rejected").order("due"),
     assignablePeople(),
   ]);
   // Search: by project name, code or client.
   const term = (sp.q ?? "").trim().toLowerCase();
-  const projects = ((projRows ?? []) as unknown as Project[]).filter((p) =>
-    !isArchived(p) && (!term || `${p.name} ${p.code} ${p.client.name}`.toLowerCase().includes(term)));
+  // Both lists come in one query, so each tab can show its count; closed ones run newest first.
+  const inView = ((projRows ?? []) as unknown as Project[]).filter((p) => !isArchived(p));
+  const openCount = inView.filter((p) => p.status === "active").length;
+  const closedCount = inView.length - openCount;
+  const projects = inView.filter((p) => (p.status === "closed") === closedView)
+    .sort((a, b) => (closedView ? b.code - a.code : a.code - b.code))
+    .filter((p) => !term || `${p.name} ${p.code} ${p.client.name}`.toLowerCase().includes(term));
   const subs = (subRows ?? []) as unknown as Sub[];
   const bossOf: string[] | "all" = me.role === "partner" ? "all" : me.role === "manager" ? shown : [];
   // Team members pick doer and reviewer only from the project's own team.
@@ -115,10 +120,6 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
         <h1 className="sr">{me.role === "admin" ? "Subprojects" : "Teams"}{n === 1 ? `: ${teams.find((t) => t.id === shown[0])!.name}` : ""}</h1>
         {/* Actions on the left; the team picker, then the search, on the right (same place on every page). */}
         <div className="bar tl">
-          <nav className="seg" aria-label="Open or closed projects">
-            <Link href={viewHref(false)} className={closedView ? "" : "on"} aria-current={closedView ? undefined : "page"}>Open</Link>
-            <Link href={viewHref(true)} className={closedView ? "on" : ""} aria-current={closedView ? "page" : undefined}>Closed</Link>
-          </nav>
           {canCreate && <Link className="btn" href="/projects/new">+ Create project</Link>}
           {canImport && <Link className="btn o" href="/projects/import?what=subprojects&from=subprojects">Import subprojects</Link>}
         </div>
@@ -126,6 +127,13 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
           {teams.length > 1 && <TeamPicker teams={teams.map(({ id, name }) => ({ id, name }))} selected={shown} />}
           <WorkSearch shown={shown} />
         </div>
+      </div>
+      {/* Open | Closed as tabs, like To do | To review on My work (0023). */}
+      <div className="wbar">
+        <nav className="wtabs" aria-label="Open or closed projects">
+          <Link href={viewHref(false)} className={closedView ? "" : "on"} aria-current={closedView ? undefined : "page"}>Open <span className="bd">{openCount}</span></Link>
+          <Link href={viewHref(true)} className={closedView ? "on" : ""} aria-current={closedView ? "page" : undefined}>Closed <span className="bd">{closedCount}</span></Link>
+        </nav>
       </div>
       <div className={`cols n${n}`}>
         {shown.map((tid) => {
@@ -145,7 +153,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                   return (
                     <ProjectBlock key={p.id} id={p.id} code={p.code} name={p.name} client={p.client.name} first={i === 0}
                       count={closedView ? `Closed ${fdy(p.closed_at ? firmDate(p.closed_at) : p.close_date)}` : p.close_requested_at ? "Waiting to close" : allClosed ? "All closed" : `${open} open`} countOk={!closedView && allClosed && !member}
-                      defaultOpen={!!term || (n === 1 && i === 0) || sp.open === p.id} focus={sp.open === p.id ? sp.k ?? "1" : undefined}>
+                      defaultOpen={!!term || sp.open === p.id} focus={sp.open === p.id ? sp.k ?? "1" : undefined}>
                       {closedView ? (
                         <SubList subs={ps} me={me.id} people={people} peopleByTeam={byTeam} bossOf={[]} viewOnly />
                       ) : <>

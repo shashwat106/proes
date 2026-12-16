@@ -3,7 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setLeft, setUserLevel } from "@/app/actions";
 import type { Role } from "@/lib/session";
-import { fd, fdy } from "@/lib/labels";
+import { fd, fdy, NONE } from "@/lib/labels";
 import { type P, type T, type M, LEVELS, hasLeft, levelName, teamsOf } from "./people";
 import TeamCell from "./TeamCell";
 import Handover from "./Handover";
@@ -114,12 +114,12 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
                   return (
                     <tr key={p.id} className={p.active ? "" : "off"}>
                       <td><b className="pn">{p.full_name}</b>{self && <span className="you">You</span>}{going && p.last_day && <span className="tag s lday">Last day {fd(p.last_day)}</span>}<span className="reg">{p.email}</span></td>
-                      <td>{going ? <span className="sm">None</span> : <TeamCell person={p} teams={teams} members={members} disabled={!p.active || busy} onMsg={setMsg} />}</td>
+                      <td>{going ? <span className="sm">{NONE}</span> : <TeamCell person={p} teams={teams} members={members} disabled={!p.active || busy} onMsg={setMsg} />}</td>
                       <td><LevelCell person={p} disabled={busy || self || going} onPick={(r) => level(p, r, p.active)} /></td>
                       <td>{p.role
                         ? <button role="switch" aria-checked={p.active} aria-label={`Access for ${p.full_name}`} title={going ? "Access ends after their last day" : p.active ? "Switch off access" : "Switch on access"}
                             className={`sw ${p.active ? "on" : ""}`} disabled={busy || self || going} onClick={() => level(p, p.role, !p.active)}><span /></button>
-                        : <span className="sm">None yet</span>}</td>
+                        : <span className="sm">{NONE}</span>}</td>
                       <td>{going ? (
                         <button className="lnk" disabled={busy} title="Keep them at the firm. Work already handed over stays where it went." onClick={() => move(p, false)}>Undo</button>
                       ) : !self && (
@@ -143,7 +143,7 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
                 {list.map((p) => (
                   <tr key={p.id} className="off">
                     <td><b className="pn">{p.full_name}</b><span className="reg">{p.email}</span></td>
-                    <td>{levelName(p.role) || "Not set"}</td>
+                    <td>{levelName(p.role) || NONE}</td>
                     <td>{fdy(p.last_day ?? p.left_at!.slice(0, 10))}</td>
                     <td><button className="btn o s" disabled={busy} onClick={() => move(p, false)}>Bring back</button></td>
                   </tr>

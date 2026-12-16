@@ -140,7 +140,7 @@ export default function ImportForm({ projects, initial, doneHref = "/projects" }
                       <td className="sm">{r.line}</td>
                       {!eff && <td><span className="num" style={r.problem ? { color: "inherit" } : undefined}>{r.code}</span>{r.proj && <span className="sm"> · {r.proj.name}</span>}</td>}
                       <td>{r.name}</td>
-                      <td style={{ whiteSpace: "nowrap" }}>{r.due ? dmy(r.due) : ""}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{dmy(r.due)}</td>
                       <td className="hide">{r.problem ?? (eff ? "" : r.proj!.team)}</td>
                     </tr>
                   ))}

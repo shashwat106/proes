@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importProjects, type ImportProjectRow } from "@/app/actions";
-import { dmy, FEE_STATUS, groupNo, inr } from "@/lib/labels";
+import { dmy, FEE_STATUS, groupNo, inr, NONE } from "@/lib/labels";
 import { parseCsv, toIso } from "@/lib/sheet";
 
 type Group = { id: string; code: number; name: string };
@@ -148,8 +148,8 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
                       {!eff && <td>{r.group?.name ?? r.groupText}</td>}
                       <td>{r.name}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{r.team?.name ?? r.teamText}</td>
-                      <td style={{ whiteSpace: "nowrap" }}>{r.close ? dmy(r.close) : ""}</td>
-                      <td className="r" style={{ whiteSpace: "nowrap" }}>{r.fee ? inr(Number(r.fee)) : ""}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{dmy(r.close)}</td>
+                      <td className="r" style={{ whiteSpace: "nowrap" }}>{r.fee ? inr(Number(r.fee)) : NONE}</td>
                       <td className="hide">{r.problem ?? ""}</td>
                     </tr>
                   ))}

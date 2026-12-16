@@ -125,7 +125,7 @@ export default function ProjectForm({ groups, teams, canAddGroup, canImport = fa
                         {subs.map((r) => (
                           <tr key={r.line} className={r.problem ? "bad" : ""}>
                             <td className="sm">{r.line}</td><td>{r.name}</td>
-                            <td style={{ whiteSpace: "nowrap" }}>{r.due ? dmy(r.due) : ""}</td>
+                            <td style={{ whiteSpace: "nowrap" }}>{dmy(r.due)}</td>
                             <td className="hide">{r.problem ?? ""}</td>
                           </tr>
                         ))}

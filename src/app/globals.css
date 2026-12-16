@@ -1,7 +1,7 @@
 :root,:root[data-theme]{color-scheme:light;--bg:#F3F4F6;--ink:#212529;--mut:#5C636B;--line:#DEE2E6;--soft:#ECEEF1;--blue:#1F2E4A;--blue2:#15203A;--red:#B3261E;--pick:#E2E7EF;--linen:#E9ECEF;--card:#FFFFFF;--on:#FFFFFF;--tint:#F8F9FA;--hover:#EEF0F3;--band-hover:#DFE3E8;--tag-bg:#ECEEF1;--ink2:#495057;--faint:#687079;--faint2:#9AA1A9;--edge:#CED4DA;--edge-soft:#CED4DA;--edge-strong:#8A929B;--check:#8A929B;--acc-mid:#4A5A78;--acc-tint:#EEF1F5;--acc-tint2:#E9EDF3;--ok-bg:#E4EFE3;--ok-ink:#2F5A36;--ok-edge:#C5DCC4;--warn-bg:#F7EDD9;--warn-ink:#7A5518;--warn-edge:#EBD8B2;--info-bg:#E5EBF1;--info-ink:#38567A;--info-edge:#CCD8E5;--bad-bg:#FBEDEB;--bad-bg2:#FDEEEC;--bad-edge:#EFCFCB;--shade-rgb:33,37,41;--acc-rgb:31,46,74;--card-rgb:255,255,255}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-plex),system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-a{color:var(--blue);text-decoration:none}a:hover{color:var(--blue2)}
+a{color:var(--blue);text-decoration:none}a:where(:hover){color:var(--blue2)} /* :where keeps this weaker than any class, so a link styled as a button keeps its own colours on hover */
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .wrap{max-width:960px;margin:0 auto;padding:20px 20px 64px}
@@ -708,3 +708,12 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 @media(max-width:640px){.head>.bar.tr{width:100%}.head .search,.wr .search,.pfil .search{width:100%;flex:1}.search-ph{display:none}}
 .wlist{left:auto;right:0}
 html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar never shifts the layout */
+/* Import and Export as one pill with a divider (decision 0023). */
+.split{display:inline-flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:var(--card)}
+.split>.btn.o{border:0;border-radius:0;height:42px}
+.split>.btn.o+.btn.o{border-left:1px solid var(--edge)}
+/* The bulk bar sits flush with the bottom of its card: full width, the card's bottom corners, no gap. */
+.bulk{position:sticky;bottom:0;margin:0;border-radius:0 0 12px 12px;border-width:1px 0 0;border-style:solid;border-color:var(--edge-strong);box-shadow:0 -8px 20px rgba(var(--shade-rgb),.10)}
+.pstat{margin-top:8px}
+.head:has(.pstat){margin-bottom:18px}
+.pmeta:empty{display:none}

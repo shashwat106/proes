@@ -46,17 +46,17 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         <div>
           <div className="eyebrow"><span className="code">{p.code}</span>{p.client.name}</div>
           <h1>{p.name}</h1>
+          {/* The status sits under the title (0023); members see "Active". */}
+          <div className="pstat"><span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : st.text}</span></div>
         </div>
         <span className="bar">
-          {/* The status box stays here, as the user chose (members see "Active"). */}
-          <span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : st.text}</span>
           {firm && !closed && !p.close_requested_at && <Link className="btn o" href={`/projects/import?p=${p.code}`}>Import subprojects</Link>}
           {/* The subproject list puts its search and "+ Add subproject" here, on the project's title line (0021). */}
           <span id="sub-tools" className="btools" />
         </span>
       </div>
+      {/* No "Team" line: the team is shown in the top bar (0023). */}
       <div className="pmeta">
-        <span>Team <b>{p.team.name}</b></span>
         {p.close_date && <span>Close date <b>{fdy(p.close_date)}</b></span>}
         {p.renewal_date && <span>Renewal <b>{fdy(p.renewal_date)}</b></span>}
         {(firm || boss) && p.fee != null && <span>Fee <b>{inr(p.fee)}</b>{p.fee_basis ? `, ${p.fee_basis.toLowerCase()}` : ""}{p.fee_status ? ` (${p.fee_status.toLowerCase()})` : ""}</span>}

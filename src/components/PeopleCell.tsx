@@ -2,7 +2,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
-import { firstName } from "@/lib/labels";
+import { firstName, NONE } from "@/lib/labels";
 import { reassignSubproject } from "@/app/actions";
 
 // "Riya → Arjun", changed in place: click to get two pickers; each pick saves at once.
@@ -13,7 +13,7 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState("");
   const box = useRef<HTMLSpanElement>(null);
-  const name = (p: Person | null) => (p ? firstName(p.full_name) : "Not set");
+  const name = (p: Person | null) => (p ? firstName(p.full_name) : NONE);
   const text = <>{name(sub.doer)} <span aria-hidden="true" style={{ color: "var(--mut)" }}>→</span> {name(sub.reviewer)}</>;
 
   if (!canChange) return <span style={{ fontSize: 14 }}>{text}</span>;
