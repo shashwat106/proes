@@ -14,34 +14,34 @@ The old token names are kept so existing screens keep working; their values chan
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--bg` | `#F8F6F2` | Page |
+| `--bg` | `#F3F4F6` | Page |
 | `--card` | `#FFFFFF` | Cards, dialogs, inputs |
 | `--on` | `#FFFFFF` | Text and ticks on a filled accent or ink |
-| `--linen` | `#F1ECE4` | Project bands (`.pband`) |
-| `--line` | `#E2DBD0` | Borders and dividers |
-| `--soft` | `#EFEAE2` | Hover fills, quiet chips |
-| `--ink` | `#2E2B28` | Text |
-| `--mut` | `#6B655F` | Secondary text |
-| `--blue` | `#56684C` | **The accent (dark sage).** Buttons, links, focus, selected. The name is historical. |
-| `--blue2` | `#45553D` | Accent hover |
-| `--pick` | `#E6ECE0` | Selected or current fill |
+| `--linen` | `#E9ECEF` | Project bands (`.pband`); the name is historical |
+| `--line` | `#DEE2E6` | Borders and dividers |
+| `--soft` | `#ECEEF1` | Hover fills, quiet chips |
+| `--ink` | `#212529` | Text |
+| `--mut` | `#5C636B` | Secondary text |
+| `--blue` | `#1F2E4A` | **The accent (navy).** Buttons, links, focus, selected. The name is historical. |
+| `--blue2` | `#15203A` | Accent hover |
+| `--pick` | `#E2E7EF` | Selected or current fill |
 | `--red` | `#B3261E` | Late, errors, destructive |
 
 Supporting tokens:
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--tint` | `#FAF8F4` | Quiet fills: add row, footers, row hover, stat boxes |
-| `--hover` | `#F3EFE8` | Menu and nav hover |
-| `--band-hover` | `#E7E0D4` | Project band hover |
-| `--ink2` | `#5C564F` | Text on quiet chips and tags |
-| `--faint` / `--faint2` | `#857E76` / `#A39B91` | Placeholders, struck-out values, small hints; arrows |
-| `--edge` | `#D3CBBF` | Input and outline-button borders, switch off |
-| `--edge-soft` | `#CBC3B7` | Dashed drop zones, card hover border |
-| `--edge-strong` | `#958C82` | Form inputs in dialogs and tables |
-| `--check` | `#9C9388` | Checkbox border |
-| `--acc-mid` | `#6F8463` | Progress bar fill |
-| `--acc-tint` / `--acc-tint2` | `#F1F4EC` / `#EEF1EA` | Faint accent fills: drop zone, selected row, current tab |
+| `--tint` | `#F8F9FA` | Quiet fills: add row, footers, row hover, stat boxes |
+| `--hover` | `#EEF0F3` | Menu and nav hover |
+| `--band-hover` | `#DFE3E8` | Project band hover |
+| `--ink2` | `#495057` | Text on quiet chips and tags |
+| `--faint` / `--faint2` | `#687079` / `#9AA1A9` | Placeholders, struck-out values, small hints; arrows |
+| `--edge` | `#CED4DA` | Input and outline-button borders, switch off |
+| `--edge-soft` | `#CED4DA` | Dashed drop zones, card hover border |
+| `--edge-strong` | `#8A929B` | Form inputs in dialogs and tables |
+| `--check` | `#8A929B` | Checkbox border |
+| `--acc-mid` | `#4A5A78` | Progress bar fill |
+| `--acc-tint` / `--acc-tint2` | `#EEF1F5` / `#E9EDF3` | Faint accent fills: drop zone, selected row, current tab |
 | `--shade-rgb` / `--acc-rgb` / `--card-rgb` | RGB triples | For `rgba(var(--x), alpha)`: shadows and scrims, focus rings, frosted nav |
 
 Status boxes (`.tag`, from `TAG` in `src/lib/labels.ts`). Each has a `-bg`, `-ink` and `-edge` token; late and errors use `--bad-*` with `--red` text:
@@ -59,9 +59,9 @@ Type: **IBM Plex Sans** (400 to 700) for everything, numbers with tabular figure
 
 ## Screens
 
-- **Team page** (`src/app/(app)/teams/page.tsx`, `src/components/SubList.tsx`): projects as linen bands; inside, one tool line (Select all, search, Filter, + Add subproject), then rows: subcode, name, due, doer → reviewer, status box, ›. Everything but the status edits in place.
+- **Team page** (`src/app/(app)/teams/page.tsx`, `src/components/SubList.tsx`): projects as grey bands (`--linen`); inside, one tool line (Select all, search, Filter, + Add subproject), then rows: subcode, name, due, doer → reviewer, status box, ›. Everything but the status edits in place.
 - **Work window** (`src/components/SubDialog.tsx`): name; client | code; status and due chips; doer and reviewer pickers with icons; latest comment with history on hover; date filed, ack. no., files, comment box; Submit for review / Not applicable (doer), Reviewed, close / Send back (reviewer).
-- **Admin screens** (Projects, Groups, a group, To close, People & teams, project page): built from the same parts as My work and the team page. Title and actions in `.head.mb`; views as `.wbar`/`.wtabs` underline tabs with count badges; lists as `.tbl`, styled like `.srow` (quiet header, sage code, name as link, `.reg` line under it). `ProjectTable.tsx` is the one project list (Projects and a group's page). Project progress comes from `projectState()` in `labels.ts`, as words. Dates use `fdy()`.
+- **Admin screens** (Projects, Groups, a group, To close, People & teams, project page): built from the same parts as My work and the team page. Title and actions in `.head.mb`; views as `.wbar`/`.wtabs` underline tabs with count badges; lists as `.tbl`, styled like `.srow` (quiet header, accent-colour code, name as link, `.reg` line under it). `ProjectTable.tsx` is the one project list (Projects and a group's page). Project progress comes from `projectState()` in `labels.ts`, as words. Dates use `fdy()`.
 - **My work** (`src/app/(app)/work/page.tsx`): one bar with underline tabs and count badges, and on the right the search and a two-icon view switch. By week is the board (`WorkBoard.tsx`); By project reuses `SubList` inside project bands.
 
 ## Lessons (hold beyond one screen)
@@ -72,8 +72,8 @@ Type: **IBM Plex Sans** (400 to 700) for everything, numbers with tabular figure
 - **Fix form controls to the light theme.** In a dark-mode browser, unstyled inputs and selects turned dark on a light page. Set `color-scheme: light` and white backgrounds.
 - **Let the click open the calendar itself.** `showPicker()` is blocked inside cross-origin frames, so a separate calendar button did nothing there. Stretch the native `::-webkit-calendar-picker-indicator` over the whole field, invisibly. Date fields start at a sensible default (today).
 - **Different jobs need different looks.** My work (personal list) and the team page (shared grid) share rows and colours, but their headers differ to fit their job.
-- **Give each colour one job.** Sage means "act here" or "selected". Red means late or error. Status colours appear only in status boxes.
-- **Check contrast, don't judge it.** The palette's own sage (`#97A68E`) fails with white text, which is why the accent is the darker `#56684C`.
+- **Give each colour one job.** Navy means "act here" or "selected". Red means late or error. Status colours appear only in status boxes.
+- **Check contrast, don't judge it.** Contrast is computed for every text and background pair. The earlier sage palette's own `#97A68E` failed with white text, and Lavender Haze's `#92A9E1` scored only 2.3:1, which ruled it out as a button colour.
 - **Status boxes mean subproject status only.** The first admin screens used the In progress blue box for "Waiting to close" and the closed green for a closed project. Read as subproject statuses, they mislead; a project's state is words.
 - **One job, one control.** A "No access" level and an Access switch both took access away. The switch keeps that job; the level picker only sets levels.
 - **Build for the firm's size, not the seed.** Lists of people, groups and projects need a search, and a member picker needs its own search: 500 people as bare checkboxes in a pop-up is unusable.
