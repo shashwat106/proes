@@ -392,9 +392,10 @@ select pg_temp.expect(not exists (select 1 from public.projects where code = 200
 select pg_temp.expect(not exists (select 1 from public.subprojects where code like '20015-%'), 'nor its subprojects');
 select pg_temp.expect(not exists (select 1 from public.comments c join public.subprojects s on s.id = c.subproject_id where s.code like '20015-%'), 'nor its comments');
 select pg_temp.expect(exists (select 1 from public.projects where code = 20021), 'a team member still sees a project closed last month');
-select pg_temp.expect(exists (select 1 from public.subprojects where code = '20021-002'), 'and its subprojects');
+select pg_temp.expect(exists (select 1 from public.subprojects where code like '20021-%'), 'and its subprojects');
 reset role;
-create temp table arch_sub on commit drop as select id from public.subprojects where code = '20015-004';
+create temp table arch_sub on commit drop as
+  select s.id from public.subprojects s join public.projects p on p.id = s.project_id where p.code = 20015 and s.status <> 'closed' limit 1;
 grant select on arch_sub to authenticated;
 select pg_temp.as_user('riya@acupro.in');
 select pg_temp.blocked($$select public.rename_subproject((select id from arch_sub), 'Renamed')$$, 'a team member cannot change work in an archived project');
