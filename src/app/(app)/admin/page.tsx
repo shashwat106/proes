@@ -3,6 +3,7 @@ import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import PeopleAdmin from "@/components/PeopleAdmin";
 import TeamsAdmin from "@/components/TeamsAdmin";
+import { type P, hasLeft } from "@/components/people";
 
 // People & teams, for the admin: two tabs. People lists everyone (Active and Left); Teams shows the team cards.
 export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -10,7 +11,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const tab = (await searchParams).tab === "teams" ? "teams" : "people";
   const db = await supabaseServer();
   const [{ data: people }, { data: teams }, { data: members }, { data: open }] = await Promise.all([
-    db.from("profiles").select("id, email, full_name, role, active, left_at").order("full_name"),
+    db.from("profiles").select("id, email, full_name, role, active, left_at, last_day").order("full_name"),
     db.from("teams").select("id, name, manager_id").order("name"),
     db.from("team_members").select("team_id, user_id"),
     db.from("subprojects").select("doer_id, reviewer_id").neq("status", "closed"),
@@ -26,7 +27,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <div className="wbar">
         <nav className="wtabs" aria-label="People and teams">
           <Link href="/admin" className={tab === "people" ? "on" : ""} aria-current={tab === "people" ? "page" : undefined}>
-            People <span className="bd">{all.filter((p) => !p.left_at).length}</span>
+            People <span className="bd">{all.filter((p) => !hasLeft(p as P)).length}</span>
           </Link>
           <Link href="/admin?tab=teams" className={tab === "teams" ? "on" : ""} aria-current={tab === "teams" ? "page" : undefined}>
             Teams <span className="bd">{(teams ?? []).length}</span>

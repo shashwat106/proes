@@ -47,7 +47,7 @@ update public.profiles set role = 'admin'   where email = 'neha@acupro.in';
 update public.profiles set role = 'manager' where email in ('arjun@acupro.in', 'meera@acupro.in', 'dev@acupro.in');
 update public.profiles set role = 'member'  where email in ('riya@acupro.in', 'kabir@acupro.in', 'sana@acupro.in', 'tara@acupro.in', 'ishaan@acupro.in', 'pooja@acupro.in');
 -- Aman keeps the default level a new sign-in gets (member). Rohan has left.
-update public.profiles set left_at = now() - interval '40 days', active = false where email = 'rohan@acupro.in';
+update public.profiles set left_at = now() - interval '40 days', last_day = current_date - 41, active = false where email = 'rohan@acupro.in';
 
 insert into public.teams (id, name, manager_id) values
   ('22222222-0000-0000-0000-00000000000a', 'Team A', '11111111-0000-0000-0000-000000000003'),

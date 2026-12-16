@@ -3,16 +3,18 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setLeft, setUserLevel } from "@/app/actions";
 import type { Role } from "@/lib/session";
-import { fdy } from "@/lib/labels";
-import { type P, type T, type M, LEVELS, levelName, teamsOf } from "./people";
+import { fd, fdy } from "@/lib/labels";
+import { type P, type T, type M, LEVELS, hasLeft, levelName, teamsOf } from "./people";
 import TeamCell from "./TeamCell";
+import Handover from "./Handover";
 
 type Show = "active" | "left";
 
 // The People tab of People & teams. Two views: Active (everyone still at the firm) and Left (people who have gone,
 // kept for the record). One tool line: the views, filters by team and level, and a search by name or email.
-// Rows edit where they are shown: team and level in place, access by the switch, and the last column moves
-// someone to Left after a confirm. A new sign-in is a team member with no team, shown as "Unassigned".
+// Rows edit where they are shown: team and level in place, access by the switch, and the last column opens the
+// handover that moves someone to Left (Handover.tsx). A new sign-in is a team member with no team, shown as "Unassigned".
+// Someone whose last working day is still ahead stays in Active, marked "Last day", until that day is over.
 export default function PeopleAdmin({ me, people, teams, members, openWork }: {
   me: string; people: P[]; teams: T[]; members: M[]; openWork: Record<string, number>;
 }) {
@@ -40,13 +42,12 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
   const move = (p: P, left: boolean) =>
     start(async () => {
       const r = await setLeft(p.id, left);
-      setMsg(r.ok ? (left ? `${p.full_name} moved to Left.` : `${p.full_name} is back, with no team yet.`) : r.error);
-      setLeaving(null);
+      setMsg(r.ok ? `${p.full_name} is back, with no team yet. Work already handed over stays where it went.` : r.error);
       router.refresh();
     });
 
-  const active = people.filter((p) => !p.left_at);
-  const left = people.filter((p) => p.left_at);
+  const active = people.filter((p) => !hasLeft(p));
+  const left = people.filter(hasLeft);
   const term = q.trim().toLowerCase();
   const inTeam = (p: P) =>
     !team ? true
@@ -61,7 +62,6 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
       : Number(!!a.role) - Number(!!b.role) || a.full_name.localeCompare(b.full_name)));
   const filtered = !!(term || lvl || (show === "active" && team));
   const clear = () => { setQ(""); setTeam(""); setLvl(""); };
-  const led = (p: P) => teams.filter((t) => t.manager_id === p.id).map((t) => t.name);
 
   return (
     <>
@@ -110,16 +110,19 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
               <tbody>
                 {list.map((p) => {
                   const self = p.id === me;
+                  const going = !!p.left_at; // leaving: work handed over, access until their last day
                   return (
                     <tr key={p.id} className={p.active ? "" : "off"}>
-                      <td><b className="pn">{p.full_name}</b>{self && <span className="you">You</span>}<span className="reg">{p.email}</span></td>
-                      <td><TeamCell person={p} teams={teams} members={members} disabled={!p.active || busy} onMsg={setMsg} /></td>
-                      <td><LevelCell person={p} disabled={busy || self} onPick={(r) => level(p, r, p.active)} /></td>
+                      <td><b className="pn">{p.full_name}</b>{self && <span className="you">You</span>}{going && p.last_day && <span className="tag s lday">Last day {fd(p.last_day)}</span>}<span className="reg">{p.email}</span></td>
+                      <td>{going ? <span className="sm">None</span> : <TeamCell person={p} teams={teams} members={members} disabled={!p.active || busy} onMsg={setMsg} />}</td>
+                      <td><LevelCell person={p} disabled={busy || self || going} onPick={(r) => level(p, r, p.active)} /></td>
                       <td>{p.role
-                        ? <button role="switch" aria-checked={p.active} aria-label={`Access for ${p.full_name}`} title={p.active ? "Switch off access" : "Switch on access"}
-                            className={`sw ${p.active ? "on" : ""}`} disabled={busy || self} onClick={() => level(p, p.role, !p.active)}><span /></button>
+                        ? <button role="switch" aria-checked={p.active} aria-label={`Access for ${p.full_name}`} title={going ? "Access ends after their last day" : p.active ? "Switch off access" : "Switch on access"}
+                            className={`sw ${p.active ? "on" : ""}`} disabled={busy || self || going} onClick={() => level(p, p.role, !p.active)}><span /></button>
                         : <span className="sm">None yet</span>}</td>
-                      <td>{!self && (
+                      <td>{going ? (
+                        <button className="lnk" disabled={busy} title="Keep them at the firm. Work already handed over stays where it went." onClick={() => move(p, false)}>Undo</button>
+                      ) : !self && (
                         <button className="ib" aria-label={`Move ${p.full_name} to Left`} title="Move to Left" disabled={busy} onClick={() => setLeaving(p)}>
                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><path d="M16 11h6" />
@@ -135,13 +138,13 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
         ) : (
           <div className="tblwrap">
             <table className="tbl">
-              <thead><tr><th>Name</th><th style={{ width: "22%" }}>Level when they left</th><th style={{ width: "18%" }}>Left on</th><th style={{ width: 130 }}><span className="sr">Bring back</span></th></tr></thead>
+              <thead><tr><th>Name</th><th style={{ width: "22%" }}>Level when they left</th><th style={{ width: "18%" }}>Last working day</th><th style={{ width: 130 }}><span className="sr">Bring back</span></th></tr></thead>
               <tbody>
                 {list.map((p) => (
                   <tr key={p.id} className="off">
                     <td><b className="pn">{p.full_name}</b><span className="reg">{p.email}</span></td>
                     <td>{levelName(p.role) || "Not set"}</td>
-                    <td>{fdy(p.left_at!.slice(0, 10))}</td>
+                    <td>{fdy(p.last_day ?? p.left_at!.slice(0, 10))}</td>
                     <td><button className="btn o s" disabled={busy} onClick={() => move(p, false)}>Bring back</button></td>
                   </tr>
                 ))}
@@ -153,32 +156,10 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
 
       {msg && <div className="toast fl" role="status"><span>{msg}</span><button className="lnk" onClick={() => setMsg("")}>Close</button></div>}
 
-      {leaving && (() => {
-        const lead = led(leaving);
-        const work = openWork[leaving.id] ?? 0;
-        const team = teamsOf(leaving, teams, members).map((t) => t.name).join(", ");
-        return (
-          <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) setLeaving(null); }} onKeyDown={(e) => { if (e.key === "Escape") setLeaving(null); }}>
-            <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="lv-t">
-              <div className="hd"><h2 id="lv-t">Move {leaving.full_name} to Left?</h2><button type="button" className="x" aria-label="Close" onClick={() => setLeaving(null)}>×</button></div>
-              <div className="bd stack" style={{ gap: 14 }}>
-                {lead.length > 0 ? (
-                  <p style={{ margin: 0 }}>{leaving.full_name} manages {lead.join(", ")}. Pick a new manager on the Teams tab first.</p>
-                ) : (
-                  <>
-                    <p style={{ margin: 0 }}>They lose access{team && leaving.role !== "partner" ? <> and leave {team}</> : null}. You can bring them back from Left.</p>
-                    {work > 0 && <p className="wnote" style={{ padding: 0 }}>{work} open {work === 1 ? "subproject stays" : "subprojects stay"} assigned to them until someone reassigns {work === 1 ? "it" : "them"}.</p>}
-                  </>
-                )}
-                <div className="bar">
-                  {lead.length === 0 && <button className="btn" autoFocus disabled={busy} onClick={() => move(leaving, true)}>Move to Left</button>}
-                  <button className="btn o" autoFocus={lead.length > 0} onClick={() => setLeaving(null)}>{lead.length > 0 ? "Close" : "Cancel"}</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {leaving && (
+        <Handover person={leaving} people={people} teams={teams} members={members} openWork={openWork}
+          onClose={() => setLeaving(null)} onDone={(m) => { setLeaving(null); setMsg(m); router.refresh(); }} />
+      )}
     </>
   );
 }

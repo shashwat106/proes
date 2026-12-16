@@ -115,6 +115,14 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
 - The Access switch stays, for a pause. Left is for someone who has gone.
 - Decided by Amogh on 2026-12-16. The firm has still to confirm it.
 
+
+## 0020: Handover when someone leaves
+
+- Move to Left is one step: last working day, a new manager for each team they manage, and a named person for every open subproject they do or review. All of it moves at once or nothing does, and each move is logged.
+- Default: one person takes everything. Option: spread each project, whole where it can, to whoever in its team has the least open work. Any row can be changed, and no one can be both doer and reviewer of one subproject.
+- Access ends when the last working day is over (India time). Until then they show on Active marked "Last day", with no team and no new work.
+- Completed work keeps the leaver's name.
+
 ## Still open
 
 - **The firm's own branding.** The firm has not yet given us a logo, colours or typeface. This palette stands until they do.

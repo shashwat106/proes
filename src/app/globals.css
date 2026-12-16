@@ -614,3 +614,15 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 @media(max-width:640px){.pfil{margin-left:0;width:100%}.pfil .search{flex:1 1 100%;width:auto}.fsel{flex:1}}
 /* Pages the menu already names keep their title for screen readers only (.sr); the tools stay on the right. */
 .head>.bar{margin-left:auto}
+/* Handover dialog (Move to Left) */
+.dlg.wide{width:min(860px,100%)}
+.hh{font-size:14px;font-weight:600;margin:0;display:flex;gap:8px;align-items:baseline}
+.hrow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.hsel{width:100%;max-width:300px;min-width:0}
+.hsel.bad{border-color:var(--red)}
+.hlist{border:1px solid var(--line);border-radius:10px;max-height:min(46vh,420px);overflow:auto}
+.hlist .tbl td{padding:8px 14px;vertical-align:middle}
+.hlist .tbl thead th{position:sticky;top:0;background:var(--card);z-index:1}
+.hgrp td{background:var(--tint);font-size:13px;padding:7px 14px!important}
+.hfoot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.lday{margin-left:8px;vertical-align:1px}
