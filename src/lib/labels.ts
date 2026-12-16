@@ -18,15 +18,19 @@ export const CATEGORY: Record<Category, string> = {
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const fd = (iso: string) => `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]}`;
 
-export const todayIso = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// The firm works on India time. Never use the computer's own clock setting: a cloud server runs on
+// UTC, which would put "today" a day behind from midnight to 5:30 am.
+const FIRM_TZ = "Asia/Kolkata";
+const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: FIRM_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+// The firm's calendar date of a moment, e.g. a comment's time → "2026-12-16".
+export const firmDate = (moment: string | Date) => ymd.format(new Date(moment));
+export const todayIso = () => firmDate(new Date());
+const addDays = (iso: string, n: number) => {
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 };
-export const isoInDays = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
+export const isoInDays = (n: number) => addDays(todayIso(), n);
 export const isLate = (s: { due: string; status: Status }) =>
   !["closed", "submitted"].includes(s.status) && s.due < todayIso();
 
@@ -36,9 +40,9 @@ export const firstName = (n: string) => n.split(" ")[0];
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 // The Sunday that ends this week (weeks run Monday to Sunday), plus `weeks` more weeks.
 export const weekEndIso = (weeks = 0) => {
-  const d = new Date();
-  d.setDate(d.getDate() + ((7 - d.getDay()) % 7) + 7 * weeks);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = todayIso();
+  const weekday = new Date(today + "T00:00:00Z").getUTCDay();
+  return addDays(today, ((7 - weekday) % 7) + 7 * weeks);
 };
 
 // Group numbers are stored from 5001 up and shown as G-001, G-002, ...

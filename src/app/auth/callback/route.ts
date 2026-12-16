@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
+import { siteUrl } from "@/lib/siteUrl";
 
 // Google sends people back here after sign-in.
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  const to = new URL("/", request.url);
+  // Behind a hosting provider request.url can be the internal address, so use the public one.
+  const to = new URL("/", await siteUrl());
   if (code) {
     const db = await supabaseServer();
     const { error } = await db.auth.exchangeCodeForSession(code);

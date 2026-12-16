@@ -184,3 +184,9 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - The dev server listens on the network (`next dev --hostname 0.0.0.0`). Other devices use `http://<this laptop's Wi-Fi address>:3000`; `127.0.0.1` only works on the laptop itself.
 - In the browser, the local database address follows whatever address the visitor typed (`src/lib/supabase/host.ts`), and the sign-in cookie keeps one fixed name, so it works from either address. `next.config.ts` allows the laptop's current network addresses on each start.
 - Use the test logins from other devices; Google sign-in only returns to 127.0.0.1. Attaching and opening proof files from another device needs port 54321 open in Windows Firewall.
+
+## Going live: no hard-coded values
+- **Dates are India time, never the computer's clock.** Use `todayIso`, `isoInDays`, `weekEndIso` and `firmDate` from `src/lib/labels.ts`. The live server runs on UTC; `new Date()` with local date methods would put "today" a day behind from midnight to 5:30 am. A timestamp shown as a date goes through `firmDate`, never `.slice(0, 10)`.
+- **The app's own address comes from `SITE_URL`** on the live app (`src/lib/siteUrl.ts`); locally it is worked out from the request. Never write `127.0.0.1` or a domain into code.
+- **Settings live in environment variables,** listed in `.env.example` with no real values. The test logins (`@acupro.in`, demo123) exist only in the local seed and only show with `ALLOW_TEST_LOGINS=1`.
+

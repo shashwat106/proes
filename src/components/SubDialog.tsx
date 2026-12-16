@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/lib/data";
 import { actOnSubproject, reassignSubproject, recordAttachment, subprojectDetail } from "@/app/actions";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { firstName, fd, whenDue, todayIso } from "@/lib/labels";
+import { firstName, fd, whenDue, todayIso, firmDate } from "@/lib/labels";
 import DueCell from "./DueCell";
 import Tag from "./Tag";
 
@@ -157,7 +157,7 @@ export default function SubDialog({
           </div>
           {note && (
             <div className={`lc ${sentBack ? "bk" : ""}`} tabIndex={notes.length > 1 ? 0 : undefined} aria-label={notes.length > 1 ? `Latest of ${notes.length} comments. Focus to see all.` : undefined}>
-              <p><strong>{firstName(note.who)}</strong> <span className="sm">{fd(note.at.slice(0, 10))}</span></p>
+              <p><strong>{firstName(note.who)}</strong> <span className="sm">{fd(firmDate(note.at))}</span></p>
               <p>{note.body}</p>
               {notes.length > 1 && (
                 <>
@@ -166,7 +166,7 @@ export default function SubDialog({
                   </span>
                   <div className="pop" role="list">
                     {[...notes].reverse().map((c, k) => (
-                      <div key={k} role="listitem"><strong>{firstName(c.who)}</strong> <span className="sm">{fd(c.at.slice(0, 10))}</span><br />{c.body}</div>
+                      <div key={k} role="listitem"><strong>{firstName(c.who)}</strong> <span className="sm">{fd(firmDate(c.at))}</span><br />{c.body}</div>
                     ))}
                   </div>
                 </>

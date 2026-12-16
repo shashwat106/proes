@@ -1,7 +1,7 @@
 "use server";
+import { siteUrl } from "@/lib/siteUrl";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { Role } from "@/lib/session";
 
@@ -135,10 +135,9 @@ export async function subprojectDetail(id: string) {
 
 export async function signInWithGoogle() {
   const db = await supabaseServer();
-  const origin = (await headers()).get("origin") ?? "http://127.0.0.1:3000";
   const { data, error } = await db.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${origin}/auth/callback`, queryParams: { prompt: "select_account" } },
+    options: { redirectTo: `${await siteUrl()}/auth/callback`, queryParams: { prompt: "select_account" } },
   });
   if (error || !data.url) redirect("/login?error=google");
   redirect(data.url);
