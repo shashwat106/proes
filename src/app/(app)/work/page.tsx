@@ -5,6 +5,7 @@ import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
 import { daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/labels";
 import WorkBoard, { type Card, type Column } from "@/components/WorkBoard";
 import SubList from "@/components/SubList";
+import ProjectBlock from "@/components/ProjectBlock";
 import ProjectSearch from "@/components/ProjectSearch";
 
 // My work: only the subprojects where I am the doer or the reviewer, for every level.
@@ -141,18 +142,9 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
           {groups.map(([pid, list], i) => {
             const p = list[0].project;
             return (
-              <details key={pid} className="proj" open>
-                <summary className="row pband" style={i ? undefined : { borderTop: 0 }}>
-                  <span className="chev" aria-hidden="true" />
-                  <span className="pname"><Link href={`/projects/${p.id}`} className="plink">{p.name}</Link></span>
-                  <span className="code">{p.code}</span>
-                  <span className="cl">{p.client.name}</span>
-                  <span className="sm">{list.length}</span>
-                </summary>
-                <div className="inset">
-                  <SubList subs={list} me={me.id} people={people} peopleByTeam={byTeam} bossOf={me.role === "partner" ? "all" : []} tools={filterMenu} />
-                </div>
-              </details>
+              <ProjectBlock key={pid} id={p.id} code={p.code} name={p.name} client={p.client.name} first={i === 0} count={String(list.length)} defaultOpen>
+                <SubList subs={list} me={me.id} people={people} peopleByTeam={byTeam} bossOf={me.role === "partner" ? "all" : []} tools={filterMenu} />
+              </ProjectBlock>
             );
           })}
         </div>

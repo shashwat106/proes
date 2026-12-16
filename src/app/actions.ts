@@ -227,3 +227,30 @@ export async function signOut() {
   await db.auth.signOut();
   redirect("/login");
 }
+
+// The search at the top of Subprojects: open projects and their subprojects matching a name or number, across every
+// team the person can see (the database decides which). At most 6 projects and 10 subprojects, nearest due first.
+export type Found = {
+  projects: { id: string; code: number; name: string; client: string; team_id: string; team: string }[];
+  subs: { id: string; code: string; name: string; due: string; status: string; project_id: string; project: string; team_id: string; team: string }[];
+};
+export async function searchWork(term: string): Promise<Found> {
+  const t = term.replace(/[,()%*\\:"']/g, " ").trim().slice(0, 60);
+  if (t.length < 2) return { projects: [], subs: [] };
+  const db = await supabaseServer();
+  const like = `%${t}%`;
+  const num = /^\d+$/.test(t);
+  const [{ data: ps }, { data: ss }] = await Promise.all([
+    db.from("projects").select("id, code, name, team_id, client:client_groups(name), team:teams(name)").eq("status", "active")
+      .or(num ? `code.eq.${t},name.ilike.${like}` : `name.ilike.${like}`).order("code").limit(6),
+    db.from("subprojects").select("id, code, name, due, status, project:projects!inner(id, name, status, team_id, team:teams(name))")
+      .eq("project.status", "active").neq("approval", "rejected").or(`name.ilike.${like},code.ilike.${like}`).order("due").limit(10),
+  ]);
+  type PRow = { id: string; code: number; name: string; team_id: string; client: { name: string } | null; team: { name: string } | null };
+  type SRow = { id: string; code: string; name: string; due: string; status: string; project: { id: string; name: string; team_id: string; team: { name: string } | null } };
+  return {
+    projects: ((ps ?? []) as unknown as PRow[]).map((p) => ({ id: p.id, code: p.code, name: p.name, client: p.client?.name ?? "", team_id: p.team_id, team: p.team?.name ?? "" })),
+    subs: ((ss ?? []) as unknown as SRow[]).map((s) => ({ id: s.id, code: s.code, name: s.name, due: s.due, status: s.status,
+      project_id: s.project.id, project: s.project.name, team_id: s.project.team_id, team: s.project.team?.name ?? "" })),
+  };
+}

@@ -5,8 +5,9 @@ import ImportForm from "@/components/ImportForm";
 import ProjectImportForm from "@/components/ProjectImportForm";
 
 // One Import page for the admin and partners: projects (many for a group at once) or subprojects.
-// ?what=projects|subprojects; ?g=<group> starts on that group; ?p=<project code> starts on subprojects for it.
-export default async function ImportPage({ searchParams }: { searchParams: Promise<{ what?: string; g?: string; p?: string }> }) {
+// ?what=projects|subprojects; ?g=<group> starts on that group; ?p=<project code> starts on subprojects for it;
+// ?from=subprojects (the Subprojects page's Import button) starts on subprojects and goes back there.
+export default async function ImportPage({ searchParams }: { searchParams: Promise<{ what?: string; g?: string; p?: string; from?: string }> }) {
   await requireMe(["admin", "partner"]);
   const db = await supabaseServer();
   const sp = await searchParams;
@@ -15,11 +16,12 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
     const u = new URLSearchParams({ what: w });
     if (sp.g) u.set("g", sp.g);
     if (sp.p) u.set("p", sp.p);
+    if (sp.from === "subprojects") u.set("from", sp.from);
     return `/projects/import?${u}`;
   };
 
   let body: React.ReactNode;
-  let back = { href: "/projects", label: "Projects" };
+  let back = sp.from === "subprojects" ? { href: "/teams", label: "Subprojects" } : { href: "/projects", label: "Projects" };
   if (what === "projects") {
     const [{ data: groups }, { data: teams }, { data: existing }] = await Promise.all([
       db.from("client_groups").select("id, code, name").order("name"),

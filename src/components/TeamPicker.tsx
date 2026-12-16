@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 // Remember the choice on this computer, so Teams opens the same way next time.
 // Only team ids are stored; the server checks them against the teams this person may see.
-function remember(ids: string[]) {
+export function remember(ids: string[]) {
   document.cookie = `acupro_teams=${ids.join(",")}; path=/; max-age=31536000; samesite=lax`;
 }
 
@@ -13,6 +13,9 @@ export default function TeamPicker({ teams, selected }: { teams: { id: string; n
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(selected);
+  // The teams shown can also change from outside (a pick in the search at the top): follow them.
+  const [was, setWas] = useState(selected.join(","));
+  if (selected.join(",") !== was) { setWas(selected.join(",")); setSel(selected); }
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };

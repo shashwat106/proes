@@ -24,7 +24,7 @@ A subproject has exactly these four statuses. No others.
 - Work is organised as team → project → subproject.
 - There are four levels:
   - **Partner** sees all teams.
-  - **Admin** handles people, teams, client groups and projects (create, import, close). The admin does no client work: subprojects are view only.
+  - **Admin** handles people, teams, client groups and projects (create, import, close). On Subprojects the admin changes name, due date, doer and reviewer in place, adds subprojects and makes bulk changes, like the team (decision 0021); submitting, reviewing and reopening stay with the doer, reviewer and bosses.
   - **Manager** runs their team.
   - **Member** sees **all of their team's work** (not only their own), and their own work in any other team.
 - **Who is in which team** (decision 0017): a team member is in **one team, or none** ("Unassigned"). A manager can lead and join any number of teams. Partners and admins are in **every team**: they are not added to teams, and a partner can be picked as doer or reviewer in any team. The database enforces this (`20261216000000_people_rules.sql`).
@@ -51,7 +51,10 @@ A subproject has exactly these four statuses. No others.
 
 - The header shows just the team name, with project search on the right. No name label, help text or summary counts.
 - **Search** finds projects by name, code or client.
-- Each project opens to one tool line: **Select all**, a **search within the project's subprojects**, **Filter**, and **+ Add subproject**.
+- Each project opens with a click on its band or chevron; the project's band, once it is open, holds a **search within the project's subprojects**, **Filter** and **+ Add subproject** (decision 0021: no separate tool row). **Select all** is the checkbox in the column header (on narrow screens, the header shows only it, with its words). On a project's own page the search and + Add subproject sit on the title line.
+- **Subproject numbers start at 101** within a project: 20015-101, 20015-102, … (decision 0021). The list shows the last part (101).
+- **The search at the top of Subprojects** finds projects and subprojects in every team you can see, by name or number. A list of matches updates as you type; picking one shows its team (it stays if already on screen, otherwise it takes the place of the last team shown, so the number of columns stays the same), opens its project and, for a subproject, its work window. Enter with nothing picked filters the projects on screen.
+- **Import subprojects** (admin and partners) is on the Subprojects page too: it opens Import on the Subprojects section and comes back to Subprojects.
 - By default each project shows only **Not started** and **In progress**.
 - **Submitted** and **Reviewed and closed** appear through the **Filter** button. The filter also has **Only work I do or review** (both roles).
 - Rows: subcode only (the project number is already in the project's band), name, due, doer → reviewer, status, and **›** to open the work window.
@@ -61,7 +64,7 @@ A subproject has exactly these four statuses. No others.
 
 ## Adding subprojects
 
-- Add them like rows in a sheet: **+ Add subproject** in the project's tool line opens the row **at the top** of the list. Type the name, Tab across, and press Enter to add. Esc clears the row, or closes it when it's empty.
+- Add them like rows in a sheet: **+ Add subproject** on the project's band opens the row **at the top** of the list. Type the name, Tab across, and press Enter to add. Esc clears the row, or closes it when it's empty.
 - The due date is a date field that **starts at today**; one click opens the calendar.
 - The row has name, due date, doer, reviewer, Add and ×. There is **no type picker**; new subprojects are saved as Statutory.
 

@@ -83,7 +83,7 @@ select setval('public.project_code', 20030);
 
 -- (project, seq, name, category, days from today until due, doer, reviewer, status, ack, filed)
 insert into public.subprojects (project_id, seq, code, name, category, due, doer_id, reviewer_id, status, ack_no, date_filed, created_by)
-select ('44444444-0000-0000-0000-0000000' || p)::uuid, seq, p || '-' || lpad(seq::text, 3, '0'), name, cat::public.sub_category, current_date + due::int,
+select ('44444444-0000-0000-0000-0000000' || p)::uuid, seq + 100, p || '-' || (seq + 100), name, cat::public.sub_category, current_date + due::int,
        ('11111111-0000-0000-0000-00000000000' || d)::uuid, ('11111111-0000-0000-0000-00000000000' || r)::uuid,
        st::public.sub_status, ack, filed, '11111111-0000-0000-0000-000000000003'
 from (values
@@ -105,15 +105,15 @@ from (values
 ) as v(p, seq, name, cat, due, d, r, st, ack, filed);
 
 -- Team D's own members do its work.
-update public.subprojects set doer_id = '11111111-0000-0000-0000-00000000000a' where code = '20027-001';
-update public.subprojects set doer_id = '11111111-0000-0000-0000-00000000000b' where code = '20027-002';
+update public.subprojects set doer_id = '11111111-0000-0000-0000-00000000000a' where code = '20027-101';
+update public.subprojects set doer_id = '11111111-0000-0000-0000-00000000000b' where code = '20027-102';
 
 insert into public.comments (subproject_id, author_id, body)
 select id, '11111111-0000-0000-0000-000000000003', 'Reverse ITC on hotel bills before filing.'
-from public.subprojects where code = '20015-004';
+from public.subprojects where code = '20015-104';
 
 insert into public.activity_log (at, actor_id, action, summary, team_id, project_id, subproject_id)
 select '2027-06-14 16:20+05:30', '11111111-0000-0000-0000-000000000003', 'subproject.send_back',
-       'Sent back 20015-004 GSTR-3B, May: reverse ITC on hotel bills before filing',
+       'Sent back 20015-104 GSTR-3B, May: reverse ITC on hotel bills before filing',
        '22222222-0000-0000-0000-00000000000a', project_id, id
-from public.subprojects where code = '20015-004';
+from public.subprojects where code = '20015-104';

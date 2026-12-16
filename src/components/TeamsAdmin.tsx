@@ -48,7 +48,7 @@ export default function TeamsAdmin({ people, teams, members }: { people: P[]; te
   return (
     <>
       <div className="sech">
-        <h2>Teams</h2>
+        <h2 className="sr">Teams</h2>
         <button className="btn" onClick={() => openTeam(null)}>+ Create team</button>
       </div>
       <div className="tgrid">

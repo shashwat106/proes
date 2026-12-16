@@ -639,3 +639,43 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 /* Optional subprojects file on Create project */
 .subimp{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .subimp .lnk{font-size:13px}
+/* Project band as a client block (ProjectBlock): open/close by the chevron or the band; tools on the band while open (0021). */
+.pcards>.pblock>.phd{border-top:0;padding:13px 18px;min-height:62px;cursor:pointer}
+.pcards>.pblock>.phd:hover{background:var(--band-hover)}
+.chevb{display:grid;place-items:center;width:26px;height:26px;margin:0 -6px 0 -6px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer;flex:none}
+.chevb:hover{background:var(--soft);color:var(--ink)}
+.chevb:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.chevb .chev::before{content:"▸"}
+.chevb[aria-expanded=true] .chev::before{content:"▾"}
+.btools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;cursor:default}
+.btools:empty{display:none}
+.btools .fmenu .menu{top:42px}
+.pblock.hit{border-color:var(--edge-strong)}
+/* Narrow columns (two or three teams side by side) and small screens: the tools take the band's second line. */
+.compact .pblock.open .btools{order:5;flex:1 1 100%}
+.compact .btools .search.sm2{flex:1 1 140px;width:auto;min-width:0}
+@media(max-width:860px){.pblock.open .btools{order:5;flex:1 1 100%}.btools .search.sm2{flex:1 1 140px;width:auto;min-width:0}}
+/* Select all is the checkbox in the column header; where the header is hidden (narrow), only it shows, with its words. */
+.hsel{display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:13px;font-weight:500;color:var(--mut)}
+.hsel-t{display:none}
+.compact .srow.hd:has(.hsel){display:flex}
+.compact .srow.hd>:not(:first-child){display:none}
+.compact .hsel-t{display:inline}
+@media(max-width:860px){.srow.hd:has(.hsel){display:flex}.srow.hd>:not(:first-child){display:none}.hsel-t{display:inline}}
+/* Search across teams at the top of Subprojects: the live list of matches under the box. */
+.wsearch{position:relative}
+.wlist{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:min(560px,calc(100vw - 32px));max-height:min(62vh,520px);overflow:auto;padding:6px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(var(--shade-rgb),.16)}
+.wgrp{font-size:12px;font-weight:600;color:var(--mut);padding:8px 10px 4px;text-transform:none}
+.witem{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 10px;border-radius:8px;cursor:pointer}
+.witem.hi{background:var(--soft)}
+.wcode{font-weight:600;color:var(--blue);font-size:14px;font-variant-numeric:tabular-nums}
+.wmain{display:flex;flex-direction:column;min-width:0}
+.wmain b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmain .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wside{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.wnone{padding:12px 10px;color:var(--mut)}
+.sech>.btn{margin-left:auto}
+.wsearch .search{width:320px}
+.compact .pblock>.phd .pname{flex:1 1 0;min-width:0}
+@media(max-width:860px){.pblock>.phd .pname{flex:1 1 0;min-width:0}}

@@ -45,7 +45,7 @@ Rules that come from these decisions are also in [INSTRUCTIONS.md](../../INSTRUC
 
 ### Team page
 
-- Each project has one tool line: Select all, a search within the project, Filter, and **+ Add subproject**. The add row opens at the top.
+- Each project has one tool line: Select all, a search within the project, Filter, and **+ Add subproject**. The add row opens at the top. (Replaced by 0021: the tools sit on the project's band; Select all is in the column header.)
 - The number column shows only the subcode, because the project code is in the project's band.
 - Name, due date and doer → reviewer are changed in the row. **›** opens the work window.
 - To select rows:
@@ -129,3 +129,12 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
 - **Partners and the admin menu.** Partners may open Projects, Groups and To close but have no menu links to them.
 - **Firm sign-off.** The firm has to confirm three things: the four statuses, team-wide visibility and editing (0011), and the palette.
 - **Shashwat's database changes.** Shashwat should check the new migration and run `npm run test:access` locally. It was written on a machine without Docker, so it has not been run.
+
+## 0021: Subprojects for the admin, tools on the band, numbers from 101
+
+- The admin edits subprojects like the team: name, due date, doer and reviewer in place (doer and reviewer from the project's team), add, bulk changes. Status actions stay with the doer, reviewer and bosses. Replaces "the admin does no client work" for these edits.
+- Subprojects are numbered from 101 within a project (20015-101). Existing ones were renumbered; the activity log keeps the codes it was written with.
+- No tool row under a project: once open, its band holds the search, Filter and + Add subproject; Select all is the column header's checkbox. On a project page they sit on the title line.
+- The search at the top of Subprojects lists matching projects and subprojects across every team you can see as you type; a pick shows its team (keeping the number of columns), opens the project and the subproject's work window.
+- Import subprojects is also on the Subprojects page.
+- No visible heading that repeats a tab or menu name (the "Teams" heading under the Teams tab is gone; a single team's name is no longer a title, since the team picker shows it).

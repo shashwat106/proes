@@ -51,6 +51,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           {/* The status box stays here, as the user chose (members see "Active"). */}
           <span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : st.text}</span>
           {firm && !closed && !p.close_requested_at && <Link className="btn o" href={`/projects/import?p=${p.code}`}>Import subprojects</Link>}
+          {/* The subproject list puts its search and "+ Add subproject" here, on the project's title line (0021). */}
+          <span id="sub-tools" className="btools" />
         </span>
       </div>
       <div className="pmeta">
@@ -64,8 +66,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       {!firm && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
       <div className="card">
         <SubList subs={subs} me={me.id} people={people} peopleByTeam={me.role === "member" ? teamPpl : undefined}
-          bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} viewOnly={me.role === "admin"} empty="No subprojects yet."
-          addTo={!closed && me.role !== "admin" && p.status === "active" && !p.close_requested_at ? { projectId: p.id, manager: p.team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
+          bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} toolsIn="sub-tools" empty="No subprojects yet."
+          addTo={!closed && p.status === "active" && !p.close_requested_at ? { projectId: p.id, manager: p.team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
         {!closed && allClosed && (boss || firm) && (
           <ProjectClose id={p.id} name={p.name} total={subs.length} waiting={!!p.close_requested_at} note={null} canSend={boss}
             reviewHref={firm ? "/close" : undefined} />

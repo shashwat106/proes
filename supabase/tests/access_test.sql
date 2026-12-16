@@ -43,20 +43,20 @@ grant execute on all functions in schema pg_temp to authenticated;
 -- so the tests pass whatever was clicked in the local app.
 update public.subprojects s set status = v.st::public.sub_status, approval = 'approved',
        doer_id = (select id from public.profiles where email = v.d), reviewer_id = (select id from public.profiles where email = v.r)
-from (values ('20015-002', 'not_started', 'riya@acupro.in', 'arjun@acupro.in'),
-             ('20015-003', 'submitted',   'riya@acupro.in', 'arjun@acupro.in'),
-             ('20015-005', 'not_started', 'kabir@acupro.in', 'riya@acupro.in'),
-             ('20015-006', 'not_started', 'kabir@acupro.in', 'arjun@acupro.in'),
-             ('20015-007', 'in_progress', 'riya@acupro.in', 'kabir@acupro.in'),
-             ('20019-001', 'in_progress', 'sana@acupro.in', 'meera@acupro.in'),
-             ('20019-002', 'not_started', 'sana@acupro.in', 'meera@acupro.in')) as v(code, st, d, r)
+from (values ('20015-102', 'not_started', 'riya@acupro.in', 'arjun@acupro.in'),
+             ('20015-103', 'submitted',   'riya@acupro.in', 'arjun@acupro.in'),
+             ('20015-105', 'not_started', 'kabir@acupro.in', 'riya@acupro.in'),
+             ('20015-106', 'not_started', 'kabir@acupro.in', 'arjun@acupro.in'),
+             ('20015-107', 'in_progress', 'riya@acupro.in', 'kabir@acupro.in'),
+             ('20019-101', 'in_progress', 'sana@acupro.in', 'meera@acupro.in'),
+             ('20019-102', 'not_started', 'sana@acupro.in', 'meera@acupro.in')) as v(code, st, d, r)
 where s.code = v.code;
 update public.profiles set active = true, role = 'member' where email = 'tara@acupro.in';
 update public.subprojects set approval = 'rejected', name = name || ' (old test)' where name = 'Form 27Q, Q1';
 
 -- ------------------------------------------------------------ member: Riya (Team A)
 select pg_temp.as_user('riya@acupro.in');
-select pg_temp.expect(exists (select 1 from public.subprojects where code = '20015-006'),
+select pg_temp.expect(exists (select 1 from public.subprojects where code = '20015-106'),
   'member sees a teammate''s work in her team (team-wide view)');
 select pg_temp.expect(not exists (select 1 from public.subprojects s join public.projects p on p.id = s.project_id
   where p.team_id <> '22222222-0000-0000-0000-00000000000a' and s.doer_id is distinct from auth.uid() and s.reviewer_id is distinct from auth.uid()),
@@ -71,43 +71,43 @@ select pg_temp.expect(not exists (select 1 from public.projects where code = 200
 select pg_temp.blocked($$update public.subprojects set status = 'closed'$$, 'member cannot edit rows directly');
 select pg_temp.blocked($$delete from public.subprojects$$, 'member cannot delete');
 select pg_temp.blocked($$insert into public.activity_log (action, summary) values ('x', 'fake')$$, 'member cannot write the log');
-select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20015-003'), 'approve')$$,
+select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20015-103'), 'approve')$$,
   'member cannot approve her own submission');
 select pg_temp.blocked($$select public.set_user_level(auth.uid(), 'partner', true)$$, 'member cannot promote herself');
 select pg_temp.blocked($$select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, null)$$,
   'member cannot create projects');
 -- allowed
-select public.act_on_subproject((select id from public.subprojects where code = '20015-007'), 'submit', 'AA1', '14-06-2027', 'Filed late, interest paid');
-select pg_temp.expect((select status from public.subprojects where code = '20015-007') = 'submitted', 'member submits her own filing');
-select public.reassign_subproject((select id from public.subprojects where code = '20015-002'), null,
+select public.act_on_subproject((select id from public.subprojects where code = '20015-107'), 'submit', 'AA1', '14-06-2027', 'Filed late, interest paid');
+select pg_temp.expect((select status from public.subprojects where code = '20015-107') = 'submitted', 'member submits her own filing');
+select public.reassign_subproject((select id from public.subprojects where code = '20015-102'), null,
   (select id from public.profiles where email = 'kabir@acupro.in'));
-select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-002') = (select id from public.profiles where email = 'kabir@acupro.in'),
+select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-102') = (select id from public.profiles where email = 'kabir@acupro.in'),
   'member changes the reviewer on her own subproject');
-select pg_temp.blocked($$select public.reassign_subproject((select id from public.subprojects where code = '20019-001'), auth.uid(), null)$$,
+select pg_temp.blocked($$select public.reassign_subproject((select id from public.subprojects where code = '20019-101'), auth.uid(), null)$$,
   'member cannot change who works on another team''s work');
-select public.change_due(pg_temp.sid('20015-002'), current_date + 30);
-select pg_temp.expect((select due from public.subprojects where code = '20015-002') = current_date + 30, 'member changes the due date of her own subproject');
-select pg_temp.expect(exists (select 1 from public.activity_log where action = 'subproject.due' and summary like 'Changed 20015-002%'), 'due date change is logged');
-select public.change_due(pg_temp.sid('20015-006'), current_date + 5);
-select pg_temp.expect((select due from public.subprojects where code = '20015-006') = current_date + 5, 'member changes the due date of a teammate''s work');
-select pg_temp.blocked($$select public.change_due((select id from public.subprojects where code = '20019-001'), current_date + 5)$$, 'member cannot change another team''s due dates');
-select public.change_due_many(array[pg_temp.sid('20015-002'), pg_temp.sid('20015-006')], current_date + 40);
-select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-002', '20015-006') and due = current_date + 40) = 2, 'member bulk-changes due dates in her team');
-select public.rename_subproject(pg_temp.sid('20015-006'), 'GSTR-1, renamed');
-select pg_temp.expect((select name from public.subprojects where code = '20015-006') = 'GSTR-1, renamed', 'member renames a teammate''s subproject');
-select pg_temp.expect(exists (select 1 from public.activity_log where action = 'subproject.rename' and summary like 'Renamed 20015-006%'), 'rename is logged');
-select pg_temp.blocked($$select public.rename_subproject(pg_temp.sid('20015-006'), '  ')$$, 'a subproject cannot be renamed to nothing');
-select pg_temp.blocked($$select public.rename_subproject(pg_temp.sid('20015-001'), 'New name')$$, 'closed work keeps its name');
-select pg_temp.blocked($$select public.change_due(pg_temp.sid('20015-001'), current_date + 5)$$, 'closed work keeps its due date');
-select public.reassign_many(array[pg_temp.sid('20015-002'), pg_temp.sid('20015-007')], null,
+select public.change_due(pg_temp.sid('20015-102'), current_date + 30);
+select pg_temp.expect((select due from public.subprojects where code = '20015-102') = current_date + 30, 'member changes the due date of her own subproject');
+select pg_temp.expect(exists (select 1 from public.activity_log where action = 'subproject.due' and summary like 'Changed 20015-102%'), 'due date change is logged');
+select public.change_due(pg_temp.sid('20015-106'), current_date + 5);
+select pg_temp.expect((select due from public.subprojects where code = '20015-106') = current_date + 5, 'member changes the due date of a teammate''s work');
+select pg_temp.blocked($$select public.change_due((select id from public.subprojects where code = '20019-101'), current_date + 5)$$, 'member cannot change another team''s due dates');
+select public.change_due_many(array[pg_temp.sid('20015-102'), pg_temp.sid('20015-106')], current_date + 40);
+select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-102', '20015-106') and due = current_date + 40) = 2, 'member bulk-changes due dates in her team');
+select public.rename_subproject(pg_temp.sid('20015-106'), 'GSTR-1, renamed');
+select pg_temp.expect((select name from public.subprojects where code = '20015-106') = 'GSTR-1, renamed', 'member renames a teammate''s subproject');
+select pg_temp.expect(exists (select 1 from public.activity_log where action = 'subproject.rename' and summary like 'Renamed 20015-106%'), 'rename is logged');
+select pg_temp.blocked($$select public.rename_subproject(pg_temp.sid('20015-106'), '  ')$$, 'a subproject cannot be renamed to nothing');
+select pg_temp.blocked($$select public.rename_subproject(pg_temp.sid('20015-101'), 'New name')$$, 'closed work keeps its name');
+select pg_temp.blocked($$select public.change_due(pg_temp.sid('20015-101'), current_date + 5)$$, 'closed work keeps its due date');
+select public.reassign_many(array[pg_temp.sid('20015-102'), pg_temp.sid('20015-107')], null,
   (select id from public.profiles where email = 'kabir@acupro.in'));
-select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-002', '20015-007')
+select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-102', '20015-107')
   and reviewer_id = (select id from public.profiles where email = 'kabir@acupro.in')) = 2, 'member can bulk-change the reviewer on her own work');
-select public.reassign_many(array[pg_temp.sid('20015-002'), pg_temp.sid('20015-006')], null,
+select public.reassign_many(array[pg_temp.sid('20015-102'), pg_temp.sid('20015-106')], null,
   (select id from public.profiles where email = 'arjun@acupro.in'));
-select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-002', '20015-006')
+select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-102', '20015-106')
   and reviewer_id = (select id from public.profiles where email = 'arjun@acupro.in')) = 2, 'member bulk change can include a teammate''s work');
-select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-002'), null,
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-102'), null,
   (select id from public.profiles where email = 'sana@acupro.in'))$$, 'member cannot give her work to someone in another team');
 select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Test item', 'statutory', current_date + 10,
   auth.uid(), (select id from public.profiles where email = 'meera@acupro.in'))$$, 'member cannot request work reviewed by another team''s manager');
@@ -115,7 +115,7 @@ select pg_temp.expect((select count(*) from public.team_people(array['22222222-0
   'member sees her own team''s people (Arjun, Kabir, Riya) and the partner, who is in every team');
 select pg_temp.expect((select count(*) from public.team_people(array['22222222-0000-0000-0000-00000000000b'::uuid])) = 0,
   'member cannot list another team''s people');
-select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'comment', null, null, 'hello')$$,
+select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-101'), 'comment', null, null, 'hello')$$,
   'member cannot comment on another team''s work');
 select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Form 27Q, Q1', 'statutory', '2027-07-31', auth.uid(),
   (select id from public.profiles where email = 'arjun@acupro.in'));
@@ -123,8 +123,8 @@ select pg_temp.expect((select approval from public.subprojects where name = 'For
 
 -- ------------------------------------------------------------ reviewer: Kabir
 select pg_temp.as_user('kabir@acupro.in');
-select public.act_on_subproject((select id from public.subprojects where code = '20015-007'), 'approve');
-select pg_temp.expect((select status from public.subprojects where code = '20015-007') = 'closed', 'reviewer approves and closes');
+select public.act_on_subproject((select id from public.subprojects where code = '20015-107'), 'approve');
+select pg_temp.expect((select status from public.subprojects where code = '20015-107') = 'closed', 'reviewer approves and closes');
 
 -- ------------------------------------------------------------ manager: Arjun (Team A)
 select pg_temp.as_user('arjun@acupro.in');
@@ -134,28 +134,28 @@ select pg_temp.expect(exists (select 1 from public.subprojects where code like '
 select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%') >= 8, 'manager sees all of his team''s work');
 select pg_temp.expect(not exists (select 1 from public.activity_log where team_id not in ('22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000d')),
   'manager sees only his team''s log');
-select pg_temp.expect(exists (select 1 from public.activity_log where summary like 'Sent for review 20015-007%'), 'manager sees the member''s submission in the log');
-select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-001'), auth.uid(), null)$$,
+select pg_temp.expect(exists (select 1 from public.activity_log where summary like 'Sent for review 20015-107%'), 'manager sees the member''s submission in the log');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-101'), auth.uid(), null)$$,
   'manager cannot reassign another team''s work');
-select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-001'), 'not_applicable', null, null, 'x')$$,
+select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-101'), 'not_applicable', null, null, 'x')$$,
   'manager cannot close another team''s work');
 select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, null);
 select pg_temp.expect((select status from public.projects where name = 'Test project') = 'active', 'manager''s new project is active at once (no approvals)');
-select public.reassign_subproject(pg_temp.sid('20015-006'), null, (select id from public.profiles where email = 'sana@acupro.in'));
-select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-006') = (select id from public.profiles where email = 'sana@acupro.in'),
+select public.reassign_subproject(pg_temp.sid('20015-106'), null, (select id from public.profiles where email = 'sana@acupro.in'));
+select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-106') = (select id from public.profiles where email = 'sana@acupro.in'),
   'the own-team limit applies to members only (manager can still borrow from another team)');
--- bulk change is all-or-nothing: 20015-005 has Riya as reviewer, so making her doer fails and 20015-006 must not change
-select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-006'), pg_temp.sid('20015-005')],
+-- bulk change is all-or-nothing: 20015-105 has Riya as reviewer, so making her doer fails and 20015-106 must not change
+select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-106'), pg_temp.sid('20015-105')],
   (select id from public.profiles where email = 'riya@acupro.in'), null)$$, 'bulk change with one bad row is refused');
-select pg_temp.expect((select doer_id from public.subprojects where code = '20015-006') = (select id from public.profiles where email = 'kabir@acupro.in'),
+select pg_temp.expect((select doer_id from public.subprojects where code = '20015-106') = (select id from public.profiles where email = 'kabir@acupro.in'),
   'nothing changed after the refused bulk change');
-select public.act_on_subproject(pg_temp.sid('20015-006'), 'not_applicable', null, null, 'Not needed this quarter');
-select pg_temp.expect((select date_filed from public.subprojects where code = '20015-006') = 'NA', 'not applicable sets date filed to NA');
-select pg_temp.expect((select status from public.subprojects where code = '20015-006') = 'closed', 'not applicable closes the work (four statuses only)');
-select public.act_on_subproject(pg_temp.sid('20015-006'), 'reopen');
-select pg_temp.expect((select date_filed from public.subprojects where code = '20015-006') is null, 'reopening clears the NA date');
-select public.act_on_subproject(pg_temp.sid('20015-003'), 'send_back', null, null, 'Fix the ITC figure');
-select pg_temp.expect((select status from public.subprojects where code = '20015-003') = 'in_progress', 'sending back returns the work to work in progress');
+select public.act_on_subproject(pg_temp.sid('20015-106'), 'not_applicable', null, null, 'Not needed this quarter');
+select pg_temp.expect((select date_filed from public.subprojects where code = '20015-106') = 'NA', 'not applicable sets date filed to NA');
+select pg_temp.expect((select status from public.subprojects where code = '20015-106') = 'closed', 'not applicable closes the work (four statuses only)');
+select public.act_on_subproject(pg_temp.sid('20015-106'), 'reopen');
+select pg_temp.expect((select date_filed from public.subprojects where code = '20015-106') is null, 'reopening clears the NA date');
+select public.act_on_subproject(pg_temp.sid('20015-103'), 'send_back', null, null, 'Fix the ITC figure');
+select pg_temp.expect((select status from public.subprojects where code = '20015-103') = 'in_progress', 'sending back returns the work to work in progress');
 select pg_temp.expect(not exists (select 1 from public.subprojects where status not in ('not_started', 'in_progress', 'submitted', 'closed')),
   'only the four statuses are in use');
 
@@ -168,7 +168,7 @@ select pg_temp.expect(not exists (select 1 from pg_proc where proname in ('decid
 -- ------------------------------------------------------------ admin: Neha
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.expect((select count(*) from public.activity_log) > 0, 'admin reads the whole log');
-select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20019-002'), 'start')$$,
+select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20019-102'), 'start')$$,
   'admin does no client work');
 select public.set_user_level((select id from public.profiles where email = 'tara@acupro.in'), 'member', false);
 select pg_temp.blocked($$update public.activity_log set summary = 'edited'$$, 'nobody can edit the log');
@@ -190,6 +190,19 @@ select public.import_subprojects(jsonb_build_array(jsonb_build_object(
   'code', (select code from public.projects where name = 'Close test'), 'name', 'Imported one', 'due', '2027-01-10')));
 select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Imported one' and doer_id is null and reviewer_id is null),
   'admin imports subprojects; they start with no doer or reviewer');
+select pg_temp.expect((select string_agg(s.code, ',' order by s.seq) from public.subprojects s join public.projects p on p.id = s.project_id where p.name = 'Close test')
+  = (select code from public.projects where name = 'Close test') || '-101,' || (select code from public.projects where name = 'Close test') || '-102',
+  'subprojects are numbered from 101 (0021)');
+select public.rename_subproject((select id from public.subprojects where code = '20019-102'), 'Management letter, final');
+select pg_temp.expect((select name from public.subprojects where code = '20019-102') = 'Management letter, final', 'admin renames an open subproject (0021)');
+select public.change_due((select id from public.subprojects where code = '20019-102'), current_date + 40);
+select pg_temp.expect((select due from public.subprojects where code = '20019-102') = current_date + 40, 'admin changes a due date (0021)');
+select (public.create_subproject((select id from public.projects where code = 20019), 'Admin added', 'statutory', current_date + 9,
+  (select id from public.profiles where email = 'sana@acupro.in'), (select id from public.profiles where email = 'meera@acupro.in'))).code;
+select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Admin added' and code = '20019-103'),
+  'admin adds a subproject; it takes the next number (0021)');
+select pg_temp.blocked($$select public.rename_subproject((select id from public.subprojects where code = '20015-101'), 'x')$$,
+  'closed work still cannot be renamed, even by the admin');
 select pg_temp.blocked($$select public.import_subprojects('[{"code": 99999, "name": "x", "due": "2027-01-01"}]')$$,
   'import with an unknown project code is refused');
 
