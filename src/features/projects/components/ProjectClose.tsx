@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { requestClose } from "@/features/projects/project.actions";
 
-// The line at the bottom of a project once every subproject is reviewed and closed.
-// Only the team's manager (or a partner) can send it; the database checks this again.
-export default function ProjectClose({ id, name, total, waiting, note, canSend, reviewHref }: {
-  id: string; name: string; total: number; waiting: boolean; note: string | null; canSend: boolean; reviewHref?: string;
+// The line at the bottom of a project for sending it to the admin to close. Anyone in the project's team (or a
+// partner) can send it; the button works only once every subproject is reviewed and closed (done === total).
+// The database checks both again.
+export default function ProjectClose({ id, name, total, done = total, waiting, note, canSend, reviewHref }: {
+  id: string; name: string; total: number; done?: number; waiting: boolean; note: string | null; canSend: boolean; reviewHref?: string;
 }) {
   const router = useRouter();
   const [ask, setAsk] = useState(false);
@@ -27,6 +28,20 @@ export default function ProjectClose({ id, name, total, waiting, note, canSend, 
       <div className="closeln wait">
         <Tick /><span style={{ flex: "1 1 260px" }}>{reviewHref ? "The team has sent this project to close." : "Sent to admin to close. Waiting for the admin to review it."}</span>
         {reviewHref && <Link className="btn s" href={reviewHref}>Review and close</Link>}
+      </div>
+    );
+  }
+  if (total === 0 || done < total) {
+    // Not ready yet: the button is there, switched off, with how far along the work is.
+    const left = total - done;
+    return (
+      <div className="closeln off">
+        <span style={{ flex: "1 1 260px" }}>
+          {total === 0 ? "No subprojects yet." : `${done} of ${total} subprojects reviewed and closed.`} The project can go to the admin to close once all are closed.
+        </span>
+        {canSend && (
+          <button className="btn s" disabled title={total === 0 ? "Add subprojects first" : `${left} still open`}>Send to admin to close</button>
+        )}
       </div>
     );
   }

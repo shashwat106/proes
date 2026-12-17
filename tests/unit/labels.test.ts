@@ -68,10 +68,11 @@ test("byCode sorts subproject codes by number, past 999", () => {
   assert.deepEqual(["20016-101", "20015-1000"].sort(byCode), ["20015-1000", "20016-101"]);
 });
 
-test("fullDate shows day, date, month and year", () => {
-  assert.equal(fullDate("2027-03-31"), "Wed 31 Mar 2027");
-  assert.equal(fullDate("2026-12-17"), "Thu 17 Dec 2026");
-  assert.equal(fullDate("2027-01-04"), "Mon 4 Jan 2027");
+test("fullDate shows the weekday, then dd-mm-yy", () => {
+  assert.equal(fullDate("2027-03-31"), "Wed 31-03-27");
+  assert.equal(fullDate("2026-12-17"), "Thu 17-12-26");
+  assert.equal(fullDate("2027-01-04"), "Mon 04-01-27");
+  assert.equal(fullDate("2006-08-16"), "Wed 16-08-06");
 });
 
 test("byDue puts the earliest due date first, then the lower number", () => {

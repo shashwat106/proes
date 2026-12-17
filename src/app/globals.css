@@ -283,6 +283,7 @@ select.in{height:44px}
 .closeln svg{flex:none}
 .closeln.wait{background:var(--pick);color:var(--blue2)}
 .closeln.back2{background:var(--warn-bg);color:var(--warn-ink)}
+.closeln.off{background:var(--soft);color:var(--mut);font-weight:400}
 .pmeta{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0 20px;font-size:14px;color:var(--mut)}
 .pmeta b{color:var(--ink);font-weight:500}
 @media(max-width:640px){.form{grid-template-columns:1fr;padding:18px}.tbl .hide{display:none}}

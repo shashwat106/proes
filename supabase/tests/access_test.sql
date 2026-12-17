@@ -252,17 +252,27 @@ select pg_temp.expect((select doer_id from public.subprojects where name = 'Impo
 select pg_temp.blocked($$select public.import_subprojects('[]')$$, 'member cannot import');
 select pg_temp.blocked($$select public.create_group('Member group', 'LLP')$$, 'member cannot create a group');
 select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
-  'member cannot send a project to close');
+  'a team member cannot send the project to close while its work is open');
 
 select pg_temp.as_user('arjun@acupro.in');
 select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
   'project cannot go for closure while a subproject is open');
 reset role;
 update public.subprojects set status = 'closed' where project_id = (select id from public.projects where name = 'Close test');
-select pg_temp.as_user('arjun@acupro.in');
+-- Every subproject is closed. Someone outside the team, and the admin, still cannot send it; a team member can.
+select pg_temp.as_user('sana@acupro.in');
+select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
+  'a member of another team cannot send the project to close');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
+  'the admin does not send projects to herself');
+select pg_temp.as_user('riya@acupro.in');
 select public.request_close((select id from public.projects where name = 'Close test'));
-select pg_temp.expect((select close_requested_at is not null from public.projects where name = 'Close test'),
-  'manager sends the project to the admin once every subproject is closed');
+select pg_temp.expect((select close_requested_at is not null and close_requested_by = auth.uid() from public.projects where name = 'Close test'),
+  'a team member sends the project to the admin once every subproject is reviewed and closed');
+select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
+  'it cannot be sent twice');
+select pg_temp.as_user('arjun@acupro.in');
 select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), true, null)$$,
   'manager cannot close a project');
 

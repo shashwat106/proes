@@ -70,7 +70,7 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // A date in the next WEEKDAY_WITHIN_DAYS days carries its weekday ("Sun 20 Dec"), whatever the status.
 export const nearDate = (due: string) => { const n = daysBetween(todayIso(), due); return n > 0 && n <= WEEKDAY_WITHIN_DAYS ? `${WD[new Date(due + "T00:00:00").getDay()]} ${fd(due)}` : fd(due); };
 export const isOpenStatus = (s: Status) => OPEN_STATUSES.includes(s);
-// A subproject's due date, always in full ("Wed 31 Mar 2027"). Open work past its date is "late" (red), due today
+// A subproject's due date, with its weekday ("Wed 31-03-27"). Open work past its date is "late" (red), due today
 // is "today"; note says how late, for hover text and the work window.
 export function whenDue(due: string, status: Status): { text: string; tone: "late" | "today" | ""; note: string } {
   const n = daysBetween(todayIso(), due);
@@ -80,8 +80,9 @@ export function whenDue(due: string, status: Status): { text: string; tone: "lat
   return { text, tone: "", note: "" };
 }
 
-// Day, date, month and year: "Wed 31 Mar 2027".
-export const fullDate = (iso: string) => `${WD[new Date(iso + "T00:00:00Z").getUTCDay()]} ${fd(iso)} ${iso.slice(0, 4)}`;
+// Weekday, then dd-mm-yy: "Wed 31-03-27".
+export const fullDate = (iso: string) =>
+  `${WD[new Date(iso + "T00:00:00Z").getUTCDay()]} ${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(2, 4)}`;
 
 // Subprojects in due-date order, earliest first; on the same day, by number.
 export const byDue = (a: { due: string; code: string }, b: { due: string; code: string }) =>

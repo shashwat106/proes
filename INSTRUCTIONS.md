@@ -259,3 +259,10 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **Creating a project with a subprojects file is one transaction** (`create_project_with_subprojects`): both go in, or neither does.
 - **Proof uploads leave nothing behind:** files are named by a fingerprint of their content, recording is done at most once, a failed record removes the upload, and the admin can list left-behind files with `unrecorded_proof_files()`.
 - **Long reads that must not repeat a row** (the export) page by code (`.lt("code", last)`), not by row number. The Projects page asks the database for one tab, one search and one page (`project_list`).
+
+## Subprojects and closing (2026-12-17)
+
+- **Due dates** show the weekday then dd-mm-yy ("Wed 31-03-27"), on one line. Late open work is red, due today is highlighted; how late is in the hover text and the work window.
+- **Subproject lists are in due-date order**, earliest first, then by number on the same day.
+- **Sending a project to close:** anyone in the project's team (members too), its manager or a partner. The admin only receives. The button is on the project page for the team at all times, switched off with "N of M closed" until every subproject is reviewed and closed; the database refuses it too while anything is open.
+

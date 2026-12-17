@@ -61,6 +61,8 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const projects = inView.filter((p) => (p.status === "closed") === closedView)
     .sort((a, b) => (closedView ? b.code - a.code : a.code - b.code))
     .filter((p) => !term || `${p.name} ${p.code} ${p.client.name}`.toLowerCase().includes(term));
+  // Anyone in a project's team can send it to the admin to close, once all its work is closed.
+  const inTeam = (team: string) => (teamPpl[team] ?? []).some((x) => x.id === me.id);
   // Each project's subprojects, grouped once (not by searching the whole list for every project).
   const subsOf = new Map<string, typeof subs>();
   for (const s of subs) {
@@ -167,7 +169,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                           openFirst={sp.sub ? ps.find((s) => s.id === sp.sub) : undefined} openKey={sp.k}
                           addTo={!p.close_requested_at ? { projectId: p.id, manager: team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
                         {!firmwide && p.close_note && !p.close_requested_at && <div className="closeln back2">Sent back by the admin: {p.close_note}</div>}
-                        {allClosed && (boss || me.role === "admin") && <ProjectClose id={p.id} name={p.name} total={ps.length} waiting={!!p.close_requested_at} note={null} canSend={boss} reviewHref={firmwide ? "/close" : undefined} />}
+                        {allClosed && (boss || inTeam(p.team_id) || me.role === "admin") && <ProjectClose id={p.id} name={p.name} total={ps.length} waiting={!!p.close_requested_at} note={null} canSend={me.role !== "admin" && (boss || inTeam(p.team_id))} reviewHref={firmwide ? "/close" : undefined} />}
                       </>}
                     </ProjectBlock>
                   );

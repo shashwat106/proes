@@ -18,7 +18,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const [subs, people, teamPpl] = await Promise.all([projectSubprojects(p.id), assignablePeople(), teamPeople([p.team_id])]);
   const boss = me.role === "partner" || p.team.manager_id === me.id;
   const firm = me.role === "partner" || me.role === "admin";
-  const allClosed = subs.length > 0 && subs.every((s) => s.status === "closed");
+  const done = subs.filter((s) => s.status === "closed").length;
+  const allClosed = subs.length > 0 && done === subs.length;
+  // Anyone in the project's team, its manager or a partner can send it to the admin to close (not the admin).
+  const inTeam = (teamPpl[p.team_id] ?? []).some((x) => x.id === me.id);
+  const canSend = me.role !== "admin" && (boss || inTeam);
   const closed = p.status === "closed";
 
   const st = projectState(p, countProgress(subs));
@@ -54,8 +58,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           viewOnly={closed} waiting={!!p.close_requested_at}
           bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} toolsIn="sub-tools" empty="No subprojects yet."
           addTo={!closed && !p.close_requested_at && (firm || boss || (teamPpl[p.team_id] ?? []).some((x) => x.id === me.id)) ? { projectId: p.id, manager: p.team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
-        {!closed && allClosed && (boss || firm) && (
-          <ProjectClose id={p.id} name={p.name} total={subs.length} waiting={!!p.close_requested_at} note={null} canSend={boss}
+        {!closed && (canSend || (allClosed && firm)) && (
+          <ProjectClose id={p.id} name={p.name} total={subs.length} done={done} waiting={!!p.close_requested_at} note={null} canSend={canSend}
             reviewHref={firm ? "/close" : undefined} />
         )}
       </div>
