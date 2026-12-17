@@ -1,21 +1,17 @@
 import Link from "next/link";
-import { requireMe } from "@/lib/session";
-import { supabaseServer } from "@/lib/supabase/server";
-import { groupNo } from "@/lib/labels";
-import NewGroupButton from "@/components/NewGroupButton";
-import ProjectSearch from "@/components/ProjectSearch";
-
-type G = { id: string; code: number; name: string; category: string; projects: { status: string }[] };
+import { requireMe } from "@/lib/authentication/session";
+import { groupNo } from "@/lib/utils/labels";
+import NewGroupButton from "@/features/client-groups/components/NewGroupButton";
+import ListSearch from "@/components/shared/ListSearch";
+import { listGroups } from "@/features/client-groups/group.repository";
 
 // Client groups: number, name, category and project counts, in the same list style as Projects.
 // Search finds a group by name, number or category. Each name opens the group's projects.
 export default async function Groups({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireMe(["admin", "partner"]);
   const sp = await searchParams;
-  const db = await supabaseServer();
-  const { data } = await db.from("client_groups").select("id, code, name, category, projects(status)").order("code");
+  const all = await listGroups();
   const term = (sp.q ?? "").trim().toLowerCase();
-  const all = (data ?? []) as unknown as G[];
   const groups = all.filter((g) => !term || `${g.name} ${groupNo(g.code)} ${g.category}`.toLowerCase().includes(term));
   return (
     <>
@@ -25,7 +21,7 @@ export default async function Groups({ searchParams }: { searchParams: Promise<{
           <NewGroupButton />
         </div>
         <div className="bar tr">
-          {all.length > 0 && <ProjectSearch label="Search groups" />}
+          {all.length > 0 && <ListSearch label="Search groups" />}
         </div>
       </div>
       <div className="card">

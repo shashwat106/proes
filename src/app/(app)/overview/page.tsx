@@ -1,50 +1,30 @@
 import Link from "next/link";
-import { requireMe } from "@/lib/session";
-import { supabaseServer } from "@/lib/supabase/server";
-import { allRows } from "@/lib/data";
-import { daysBetween, fd, inr, isoInDays, nearDate, NONE, todayIso } from "@/lib/labels";
-import Tag from "@/components/Tag";
-import type { Status } from "@/lib/labels";
+import { requireMe } from "@/lib/authentication/session";
+import { daysBetween, fd, inr, nearDate, NONE, todayIso } from "@/lib/utils/labels";
+import StatusTag from "@/components/ui/StatusTag";
+import { OVERVIEW_WINDOWS } from "@/config/business-rules";
+import { OVERVIEW_KINDS, overviewCounts, overviewProjects, overviewSubs, type OverviewKind as Key, type OverviewSub as S } from "@/features/overview/overview.repository";
 
-type S = {
-  id: string; code: string; name: string; due: string; status: Status; category: string;
-  doer: { full_name: string } | null; reviewer: { full_name: string } | null;
-  project: { id: string; status: string; client: { name: string }; team: { name: string } };
-};
-type P = { id: string; code: number; name: string; fee: number | null; fee_status: string | null; renewal_date: string | null; client: { name: string } };
-
-const COUNTS = [
-  ["late", "Late filings"], ["soon", "Filings due in 7 days"], ["review", "Submitted"], ["fee", "Fees not final"], ["renew", "Renewals in 60 days"],
-] as const;
-type Key = (typeof COUNTS)[number][0];
+const COUNTS: [Key, string][] = [
+  ["late", "Late filings"], ["soon", `Filings due in ${OVERVIEW_WINDOWS.filingsSoonDays} days`], ["review", "Submitted"], ["fee", "Fees not final"],
+  ["renew", `Renewals in ${OVERVIEW_WINDOWS.renewalsDays} days`],
+];
 
 // The partner's first screen: what needs attention across the firm, as five counts. Each count opens its list.
 export default async function Overview({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   await requireMe(["partner"]);
   const sp = await searchParams;
-  const db = await supabaseServer();
-  // Every count is read in full, page by page (the database returns at most 1000 rows per request). Only open and
-  // submitted work is needed for the counts, so closed work is not read at all.
-  const [subs, projects] = await Promise.all([
-    allRows<S>((a, b) => db.from("subprojects")
-      .select("id, code, name, due, status, category, doer:profiles!subprojects_doer_id_fkey(full_name), reviewer:profiles!subprojects_reviewer_id_fkey(full_name), project:projects!inner(id, status, client:client_groups(name), team:teams(name))")
-      .eq("project.status", "active").neq("approval", "rejected").in("status", ["not_started", "in_progress", "submitted"])
-      .order("due").order("id").range(a, b)),
-    allRows<P>((a, b) => db.from("projects").select("id, code, name, fee, fee_status, renewal_date, client:client_groups(name)").eq("status", "active").order("code").order("id").range(a, b)),
+  const show: Key = sp.show && (OVERVIEW_KINDS as readonly string[]).includes(sp.show) ? (sp.show as Key) : "late";
+  const isProjects = show === "fee" || show === "renew";
+  const [counts, subs, projects] = await Promise.all([
+    overviewCounts(),
+    isProjects ? Promise.resolve([]) : overviewSubs(show),
+    isProjects ? overviewProjects(show) : Promise.resolve([]),
   ]);
-  const today = todayIso(), in7 = isoInDays(7), in60 = isoInDays(60);
+  const today = todayIso();
   const open = (s: S) => s.status === "not_started" || s.status === "in_progress";
-  const filing = (s: S) => s.category === "statutory";
-  const sets = {
-    late: subs.filter((s) => filing(s) && open(s) && s.due < today),
-    soon: subs.filter((s) => filing(s) && open(s) && s.due >= today && s.due <= in7),
-    review: subs.filter((s) => s.status === "submitted"),
-    fee: projects.filter((p) => p.fee_status !== "Final"),
-    renew: projects.filter((p) => p.renewal_date && p.renewal_date <= in60).sort((a, b) => a.renewal_date!.localeCompare(b.renewal_date!)),
-  };
-  const show: Key = sp.show && sp.show in sets ? (sp.show as Key) : "late";
   const label = COUNTS.find(([k]) => k === show)![1];
-  const nLate = sets.late.length;
+  const nLate = counts.late;
   const dateLine = new Date(today + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const when = (s: S) => {
     const d = daysBetween(today, s.due);
@@ -64,17 +44,17 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       <nav className="cnt" aria-label="Show">
         {COUNTS.map(([k, t]) => (
           <Link key={k} href={k === "late" ? "/overview" : `/overview?show=${k}`} aria-current={show === k ? "true" : undefined} className={show === k ? "on" : ""}>
-            <strong className={k === "late" && nLate ? "late" : ""}>{sets[k].length}</strong>{t}
+            <strong className={k === "late" && nLate ? "late" : ""}>{counts[k]}</strong>{t}
           </Link>
         ))}
       </nav>
       <div className="card tblwrap">
-        {show === "fee" || show === "renew" ? (
-          sets[show].length === 0 ? <p className="empty">Nothing under &ldquo;{label}&rdquo;.</p> : (
+        {isProjects ? (
+          projects.length === 0 ? <p className="empty">Nothing under &ldquo;{label}&rdquo;.</p> : (
             <table className="tbl">
               <thead><tr><th>Project</th><th>{show === "fee" ? "Fee" : "Renews"}</th></tr></thead>
               <tbody>
-                {sets[show].map((p) => (
+                {projects.map((p) => (
                   <tr key={p.id}>
                     <td><Link className="pl2" href={`/projects/${p.id}`}>{p.client.name}</Link><div className="sm">{p.name} <span className="num">{p.code}</span></div></td>
                     <td>{show === "fee"
@@ -85,16 +65,16 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               </tbody>
             </table>
           )
-        ) : sets[show].length === 0 ? <p className="empty">Nothing under &ldquo;{label}&rdquo;.</p> : (
+        ): subs.length === 0 ? <p className="empty">Nothing under &ldquo;{label}&rdquo;.</p> : (
           <table className="tbl">
             <thead><tr><th style={{ width: 130 }}>Due</th><th>Work</th><th className="hide">With</th><th>Status</th></tr></thead>
             <tbody>
-              {sets[show].map((s) => (
+              {subs.map((s) => (
                 <tr key={s.id}>
                   <td style={{ whiteSpace: "nowrap" }}>{when(s)}</td>
                   <td><Link className="pl2" href={`/projects/${s.project.id}`}>{s.name}</Link><div className="sm">{s.project.client.name} <span className="num">{s.code}</span></div></td>
                   <td className="hide">{(s.status === "submitted" ? s.reviewer : s.doer)?.full_name ?? NONE}<div className="sm">{s.project.team.name}</div></td>
-                  <td><Tag status={s.status} /></td>
+                  <td><StatusTag status={s.status} /></td>
                 </tr>
               ))}
             </tbody>

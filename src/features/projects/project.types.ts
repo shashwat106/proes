@@ -1,0 +1,18 @@
+export type NewProjectInput = {
+  name: string; group: string; team: string; close: string; renewal: string;
+  feeStatus: string; fee: string;
+};
+
+// A row of the Projects list and a group's page.
+export type ProjectRow = {
+  id: string; code: number; name: string; status: string; close_date: string | null; renewal_date?: string | null;
+  fee: number | null; close_requested_at: string | null; closed_at?: string | null; client?: { name: string }; team: { name: string };
+  subs: { status: string; approval: string }[];
+};
+
+// A project as its own page shows it.
+export type ProjectDetail = {
+  id: string; code: number; name: string; status: string; team_id: string; close_date: string | null; renewal_date: string | null;
+  fee: number | null; fee_basis: string | null; fee_status: string | null; close_requested_at: string | null; close_note: string | null;
+  client: { name: string }; team: { name: string; manager_id: string };
+};

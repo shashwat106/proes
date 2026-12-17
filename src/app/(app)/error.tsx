@@ -1,0 +1,15 @@
+"use client";
+import { useEffect } from "react";
+
+// Shown when a page could not load (the database was unreachable or refused a read). Nothing is half-shown:
+// the page either loads completely or says so. The digest lets the server log be matched to this screen.
+export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => { console.error(error); }, [error]);
+  return (
+    <div className="card empty" role="alert">
+      <p style={{ margin: "0 0 12px" }}>This page could not load. Check your connection and try again.</p>
+      <button className="btn o" type="button" onClick={reset}>Try again</button>
+      {error.digest && <p className="sm" style={{ margin: "12px 0 0" }}>Reference: {error.digest}</p>}
+    </div>
+  );
+}

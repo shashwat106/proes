@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { requireMe } from "@/lib/session";
-import { supabaseServer } from "@/lib/supabase/server";
-import { allRows, assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
-import { daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/labels";
-import WorkBoard, { type Card, type Column } from "@/components/WorkBoard";
-import SubList from "@/components/SubList";
-import ProjectBlock from "@/components/ProjectBlock";
-import ProjectSearch from "@/components/ProjectSearch";
+import { requireMe } from "@/lib/authentication/session";
+import { assignablePeople, myWork, sendBackNotes, teamPeople } from "@/features/subprojects/subproject.repository";
+import { type Sub } from "@/types";
+import { daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/utils/labels";
+import WorkBoard, { type Card, type Column } from "@/features/subprojects/components/WorkBoard";
+import SubList from "@/features/subprojects/components/SubList";
+import ProjectBlock from "@/features/projects/components/ProjectBlock";
+import ListSearch from "@/components/shared/ListSearch";
+import { LATER_AFTER_DAYS } from "@/config/business-rules";
 
 // My work: only the subprojects where I am the doer or the reviewer, for every level.
 // Two views (decision 0013): By week (the board) and By project (the team page's sections, limited to my work).
@@ -23,46 +24,19 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
   const sp = await searchParams;
   const tab = sp.tab === "review" ? "review" : "do";
   const byProject = sp.by === "project";
-  const db = await supabaseServer();
-  // Closed work is read only when the By project filter asks for it (Reviewed and closed, or All); otherwise just
-  // open work. Read page by page, so a long closed history can never push current work out of the list.
+  // Closed work is read only when the By project filter asks for it (Reviewed and closed, or All).
   const withClosed = sp.by === "project" && (sp.show === "closed" || sp.show === "all");
-  const all = await allRows<Sub>((a, b) => {
-    const q = db.from("subprojects").select(SUB_SELECT)
-      .or(`doer_id.eq.${me.id},reviewer_id.eq.${me.id}`).eq("approval", "approved");
-    return (withClosed ? q : q.in("status", ["not_started", "in_progress", "submitted"])).order("due").order("id").range(a, b);
-  });
+  const [all, people] = await Promise.all([myWork(me.id, withClosed), assignablePeople()]);
   const todo = all.filter((s) => s.doer?.id === me.id && ["not_started", "in_progress"].includes(s.status));
   const review = all.filter((s) => s.reviewer?.id === me.id && s.status === "submitted");
-  const people = await assignablePeople();
 
   // Work the reviewer sent back shows their comment on the card, until it is submitted again.
-  const wip = todo.filter((s) => s.status === "in_progress").map((s) => s.id);
-  const backNote = new Map<string, string>();
-  if (wip.length) {
-    // In batches of 100 ids, so the request address stays short however much work is in progress.
-    const batches: string[][] = [];
-    for (let i = 0; i < wip.length; i += 100) batches.push(wip.slice(i, i + 100));
-    const parts = await Promise.all(batches.map((ids) => Promise.all([
-      db.from("activity_log").select("subproject_id, action").in("subproject_id", ids)
-        .in("action", ["subproject.send_back", "subproject.submit", "subproject.reopen"]).order("at", { ascending: false }),
-      db.from("comments").select("subproject_id, body, author:profiles!comments_author_id_fkey(full_name)").in("subproject_id", ids).order("created_at", { ascending: false }),
-    ])));
-    const acts = parts.flatMap(([x]) => x.data ?? []);
-    const cms = parts.flatMap(([, y]) => y.data ?? []);
-    const lastAct = new Map<string, string>();
-    for (const a of acts ?? []) if (a.subproject_id && !lastAct.has(a.subproject_id)) lastAct.set(a.subproject_id, a.action);
-    for (const c of (cms ?? []) as unknown as { subproject_id: string; body: string; author: { full_name: string } | null }[]) {
-      if (lastAct.get(c.subproject_id) === "subproject.send_back" && !backNote.has(c.subproject_id)) {
-        backNote.set(c.subproject_id, `${(c.author?.full_name ?? "").split(" ")[0]}: ${c.body}`);
-      }
-    }
-  }
+  const backNote = await sendBackNotes(todo.filter((s) => s.status === "in_progress").map((s) => s.id));
 
   // Board by week: late and today sit at the top of This week.
   const today = todayIso();
   const end1 = weekEndIso(0), end2 = weekEndIso(1);
-  const later = isoInDays(30);
+  const later = isoInDays(LATER_AFTER_DAYS);
   const card = (s: Sub): Card => {
     const d = daysBetween(today, s.due);
     const extra = {
@@ -135,7 +109,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
         </nav>
         {/* The search (by project only), then the view switch at the far right, where it never moves. */}
         <div className="wr">
-          {byProject && <ProjectSearch />}
+          {byProject && <ListSearch />}
           <div className="vsw" role="group" aria-label="View">
             <Link href={href({ by: false })} className={byProject ? "" : "on"} aria-label="By week" title="By week" aria-current={byProject ? undefined : "true"}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="11" rx="1" /><rect x="17" y="4" width="4" height="7" rx="1" /></svg>

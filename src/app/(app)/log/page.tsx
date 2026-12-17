@@ -1,37 +1,20 @@
 import Link from "next/link";
-import { requireMe } from "@/lib/session";
-import { supabaseServer } from "@/lib/supabase/server";
-
-type Entry = {
-  id: number; at: string; summary: string; project_id: string | null;
-  actor: { full_name: string } | null; team: { name: string } | null;
-  project: { code: number; name: string; client: { name: string } | null } | null;
-};
+import { requireMe } from "@/lib/authentication/session";
+import { LOG_PAGE_LIMIT } from "@/config/business-rules";
+import { FIRM_TIME_ZONE } from "@/config/application";
+import { isUuid } from "@/lib/validation/ids";
+import { visibleTeams } from "@/features/teams/team.repository";
+import { latestChanges, type LogEntry as Entry } from "@/features/activity-log/activity-log.repository";
 
 // The activity log is append-only in the database. Partners and admins see every team;
 // managers and team members see the teams they belong to. Entries are grouped by project,
 // most recently changed project first.
-// The log shows the latest changes; the note under the list says so when the limit is reached.
-const LOG_LIMIT = 500;
 
 export default async function Log({ searchParams }: { searchParams: Promise<{ team?: string }> }) {
   const me = await requireMe(["partner", "admin", "manager", "member"]);
-  const db = await supabaseServer();
-  const team = (await searchParams).team ?? "";
-  let tq = db.from("teams").select("id, name").order("name");
-  if (me.role === "manager" || me.role === "member") {
-    const { data: mt } = await db.from("team_members").select("team_id").eq("user_id", me.id);
-    const joined = (mt ?? []).map((m) => m.team_id as string);
-    if (me.role === "member") tq = tq.in("id", joined);
-    else tq = joined.length ? tq.or(`manager_id.eq.${me.id},id.in.(${joined.join(",")})`) : tq.eq("manager_id", me.id);
-  }
-  const { data: teams } = await tq;
-  let q = db.from("activity_log")
-    .select("id, at, summary, project_id, actor:profiles!activity_log_actor_id_fkey(full_name), team:teams(name), project:projects(code, name, client:client_groups(name))")
-    .order("at", { ascending: false }).limit(LOG_LIMIT);
-  if (team) q = q.eq("team_id", team);
-  const { data } = await q;
-  const entries = (data ?? []) as unknown as Entry[];
+  const asked = (await searchParams).team ?? "";
+  const team = isUuid(asked) ? asked : "";
+  const [teams, entries] = await Promise.all([visibleTeams(me), latestChanges(team)]);
 
   // Entries arrive newest first, so a Map keeps projects in order of their latest change.
   const groups = new Map<string, Entry[]>();
@@ -40,7 +23,7 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(e);
   }
-  const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: FIRM_TIME_ZONE });
   const many = (teams?.length ?? 0) > 1;
 
   return (
@@ -54,7 +37,7 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
       )}
       <div className="pcards">
         {groups.size === 0 && <div className="empty">Nothing yet.</div>}
-        {entries.length === LOG_LIMIT && <p className="note">Showing the latest {LOG_LIMIT} changes. Older changes are kept, but not listed here.</p>}
+        {entries.length === LOG_PAGE_LIMIT && <p className="note">Showing the latest {LOG_PAGE_LIMIT} changes. Older changes are kept, but not listed here.</p>}
         {[...groups].map(([k, es], i) => {
           const p = es[0].project;
           return (

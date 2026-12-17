@@ -10,7 +10,9 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "test:access": "node scripts/test-access.mjs",
-    "test:fresh": "node scripts/test-fresh.mjs"
+    "test:fresh": "node scripts/test-fresh.mjs",
+    "test:unit": "node --experimental-strip-types --no-warnings --import ./tests/support/register.mjs --test \"tests/unit/*.test.ts\"",
+    "test": "npm run -s test:unit && npm run -s test:fresh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -19,6 +21,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "read-excel-file": "^9.3.28",
+    "server-only": "^0.0.1",
     "write-excel-file": "^4.1.17"
   },
   "devDependencies": {

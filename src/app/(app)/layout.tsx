@@ -1,14 +1,17 @@
 import Link from "next/link";
-import { requireMe, ROLE_LABEL } from "@/lib/session";
-import { supabaseServer } from "@/lib/supabase/server";
-import { signOut } from "../actions";
-import Nav from "@/components/Nav";
-import IdleLogout from "@/components/IdleLogout";
+import { requireMe, ROLE_LABEL } from "@/lib/authentication/session";
+import { idleLogoutMinutes } from "@/lib/database/settings";
+import { myTeamNames } from "@/features/teams/team.repository";
+import { signOut } from "@/features/authentication/auth.actions";
+import Nav from "@/components/layout/Nav";
+import IdleLogout from "@/features/authentication/components/IdleLogout";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe();
-  const db = await supabaseServer();
-  const { data: settings } = await db.from("app_settings").select("idle_logout_minutes").single();
+  const [minutes, teamName] = await Promise.all([
+    idleLogoutMinutes(),
+    me.role === "manager" || me.role === "member" ? myTeamNames(me.id) : Promise.resolve(""),
+  ]);
 
   const items: [string, string, number?][] = [];
   if (me.role === "admin") {
@@ -22,15 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     items.push(["/work", "My work"], ["/teams", me.role === "manager" ? "My team" : "Team"]);
   }
   // Under the name: the level, and the team for managers and members ("Team member, Team A").
-  let teamName = "";
-  if (me.role === "manager" || me.role === "member") {
-    const [{ data: led }, { data: mem }] = await Promise.all([
-      db.from("teams").select("name").eq("manager_id", me.id).order("name"),
-      db.from("team_members").select("team:teams(name)").eq("user_id", me.id),
-    ]);
-    const names = [...(led ?? []).map((t) => t.name), ...((mem ?? []) as unknown as { team: { name: string } | null }[]).map((m) => m.team?.name ?? "")];
-    teamName = [...new Set(names.filter(Boolean))].sort().join(", ");
-  }
+
   // Activity log always comes last.
   if (me.role === "admin") items.push(["/admin", "People & teams"]);
   items.push(["/log", "Activity log"]);
@@ -51,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       {children}
-      <IdleLogout minutes={settings?.idle_logout_minutes ?? 30} />
+      <IdleLogout minutes={minutes} />
     </div>
   );
 }

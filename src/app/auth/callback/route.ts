@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseServer } from "@/lib/supabase/server";
-import { siteUrl } from "@/lib/siteUrl";
+import { supabaseServer } from "@/lib/database/server";
+import { siteUrl } from "@/lib/authentication/site-url";
 
 // Google sends people back here after sign-in.
 export async function GET(request: NextRequest) {

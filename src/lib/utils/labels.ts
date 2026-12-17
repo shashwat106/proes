@@ -1,0 +1,73 @@
+// How dates, money and progress read everywhere. Pure functions: no database, no React.
+import type { Status } from "@/types";
+import { FIRM_TIME_ZONE, FIRM_UTC_OFFSET, GROUP_CODE_BASE } from "@/config/application";
+import { ARCHIVE_AFTER_YEARS, WEEKDAY_WITHIN_DAYS } from "@/config/business-rules";
+import { OPEN_STATUSES } from "@/config/statuses";
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const fd = (iso: string) => `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]}`;
+
+// The firm works on India time (see config/application.ts), whatever the server's own clock setting.
+const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: FIRM_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+// The firm's calendar date of a moment, e.g. a comment's time → "2026-12-16".
+export const firmDate = (moment: string | Date) => ymd.format(new Date(moment));
+export const todayIso = () => firmDate(new Date());
+const addDays = (iso: string, n: number) => {
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+export const isoInDays = (n: number) => addDays(todayIso(), n);
+// Archived: closed more than ARCHIVE_AFTER_YEARS ago (the database decides the same way, in is_archived).
+// A project closed before the closing time was recorded uses its close date.
+export const isArchived = (p: { status: string; closed_at?: string | null; close_date?: string | null }) => {
+  if (p.status !== "closed") return false;
+  const at = p.closed_at ?? (p.close_date ? `${p.close_date}T00:00:00${FIRM_UTC_OFFSET}` : null);
+  if (!at) return false;
+  const cutoff = new Date(); cutoff.setFullYear(cutoff.getFullYear() - ARCHIVE_AFTER_YEARS);
+  return new Date(at) < cutoff;
+};
+export const isLate = (s: { due: string; status: Status }) =>
+  !["closed", "submitted"].includes(s.status) && s.due < todayIso();
+
+export const firstName = (n: string) => n.split(" ")[0];
+
+// Whole days from a to b (ISO dates).
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+// The Sunday that ends this week (weeks run Monday to Sunday), plus `weeks` more weeks.
+export const weekEndIso = (weeks = 0) => {
+  const today = todayIso();
+  const weekday = new Date(today + "T00:00:00Z").getUTCDay();
+  return addDays(today, ((7 - weekday) % 7) + 7 * weeks);
+};
+
+// Group numbers are stored from 5001 up and shown as G-001, G-002, ...
+export const groupNo = (code: number) => `G-${String(code - GROUP_CODE_BASE).padStart(3, "0")}`;
+// A date the way rows show it everywhere: "11 Jul", with the year only when it is not this year ("31 Mar 2027").
+// Shown wherever a value is missing (decision 0023): an empty cell reads as "–", never as blank.
+export const NONE = "–";
+export const fdy = (iso: string | null) => (!iso ? NONE : iso.slice(0, 4) === todayIso().slice(0, 4) ? fd(iso) : `${fd(iso)} ${iso.slice(0, 4)}`);
+// How far a project has got, as the team page shows it: "Closed", "Waiting to close" or "3 of 5 closed".
+export function projectState(p: { status: string; close_requested_at: string | null }, subs: { status: string; approval: string }[]) {
+  const live = subs.filter((s) => s.approval !== "rejected");
+  const done = live.filter((s) => s.status === "closed").length;
+  if (p.status === "closed") return { text: "Closed", tone: "" };
+  if (p.close_requested_at) return { text: "Waiting to close", tone: "wait" };
+  if (!live.length) return { text: "No subprojects", tone: "" };
+  return { text: `${done} of ${live.length} closed`, tone: live.length > 0 && done === live.length ? "okc" : "" };
+}
+// 2027-03-31 → 31-03-2027, the way the firm writes dates in its files (import only).
+export const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}` : NONE);
+export const inr = (n: number | null) => (n == null ? NONE : `₹ ${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
+
+// How a due date reads everywhere: "4 days late", "Today", "Fri 18 Jun" within a fortnight or so, else "11 Jul".
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+// A date in the next WEEKDAY_WITHIN_DAYS days carries its weekday ("Sun 20 Dec"), whatever the status.
+export const nearDate = (due: string) => { const n = daysBetween(todayIso(), due); return n > 0 && n <= WEEKDAY_WITHIN_DAYS ? `${WD[new Date(due + "T00:00:00").getDay()]} ${fd(due)}` : fd(due); };
+export const isOpenStatus = (s: Status) => OPEN_STATUSES.includes(s);
+export function whenDue(due: string, status: Status): { text: string; tone: "late" | "today" | "" } {
+  const n = daysBetween(todayIso(), due);
+  if (isOpenStatus(status) && n < 0) return { text: `${-n} day${n === -1 ? "" : "s"} late`, tone: "late" };
+  if (isOpenStatus(status) && n === 0) return { text: "Today", tone: "today" };
+  return { text: nearDate(due), tone: "" };
+}

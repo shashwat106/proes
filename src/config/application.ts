@@ -1,0 +1,15 @@
+// Fixed facts about the firm and the app's own names. Change them here, not in the code that uses them.
+
+// The firm works on India time. Never use the computer's own clock setting: a cloud server runs on UTC,
+// which would put "today" a day behind from midnight to 5:30 am. The database uses the same zone.
+export const FIRM_TIME_ZONE = "Asia/Kolkata";
+export const FIRM_UTC_OFFSET = "+05:30";
+
+// Where proof files are stored (a private Supabase Storage bucket).
+export const PROOF_BUCKET = "proof";
+
+// Remembers which teams were last picked on the Teams page, on this computer, for a year.
+export const TEAMS_COOKIE = { name: "acupro_teams", maxAgeSeconds: 60 * 60 * 24 * 365 };
+
+// Group numbers are stored from 5001 up and shown as G-001, G-002, ...
+export const GROUP_CODE_BASE = 5000;

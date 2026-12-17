@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { requireMe } from "@/lib/session";
-import { supabaseServer } from "@/lib/supabase/server";
-import { allRows } from "@/lib/data";
-import ProjectSearch from "@/components/ProjectSearch";
-import ProjectTable, { type ProjectRow } from "@/components/ProjectTable";
-import ExportProjects from "@/components/ExportProjects";
-import { isArchived } from "@/lib/labels";
+import { requireMe } from "@/lib/authentication/session";
+import ListSearch from "@/components/shared/ListSearch";
+import ProjectTable from "@/features/projects/components/ProjectTable";
+import type { ProjectRow } from "@/features/projects/project.types";
+import { listProjects } from "@/features/projects/project.repository";
+import ExportProjects from "@/features/exports/components/ExportProjects";
+import { isArchived } from "@/lib/utils/labels";
 
 const TABS: Record<string, { label: string; empty: string }> = {
   active: { label: "Active", empty: "No active projects." },
@@ -20,12 +20,9 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   await requireMe(["admin", "partner"]);
   const sp = await searchParams;
   const show = sp.show && sp.show in TABS ? sp.show : "active";
-  const db = await supabaseServer();
-  const data = await allRows((a, b) => db.from("projects")
-    .select("id, code, name, status, close_date, fee, close_requested_at, closed_at, client:client_groups(name), team:teams(name), subs:subprojects(status, approval)")
-    .in("status", ["active", "closed"]).order("code", { ascending: false }).order("id").range(a, b));
+  const data = await listProjects();
   const term = (sp.q ?? "").trim().toLowerCase();
-  const all = ((data ?? []) as unknown as ProjectRow[])
+  const all = data
     .filter((p) => !term || `${p.name} ${p.code} ${p.client?.name ?? ""}`.toLowerCase().includes(term));
   // Closed for more than a year: Archive, which only the admin and partners can see.
   const tabOf = (p: ProjectRow) => (isArchived(p) ? "archive" : p.status === "closed" ? "closed" : p.close_requested_at ? "waiting" : "active");
@@ -52,7 +49,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
           </span>
         </div>
         <div className="bar tr">
-          <ProjectSearch />
+          <ListSearch />
         </div>
       </div>
       <div className="wbar">

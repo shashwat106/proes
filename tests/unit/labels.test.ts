@@ -1,0 +1,61 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso } from "@/lib/utils/labels";
+
+test("firmDate uses India time, not the server's UTC clock", () => {
+  // 20:00 UTC on 16 Dec is 01:30 on 17 Dec in India.
+  assert.equal(firmDate("2026-12-16T20:00:00Z"), "2026-12-17");
+  assert.equal(firmDate("2026-12-16T18:29:59Z"), "2026-12-16");
+  assert.equal(firmDate("2026-12-16T18:30:00Z"), "2026-12-17");
+});
+
+test("daysBetween counts whole days, across months and years", () => {
+  assert.equal(daysBetween("2026-12-30", "2027-01-02"), 3);
+  assert.equal(daysBetween("2027-03-01", "2027-02-28"), -1);
+});
+
+test("isoInDays moves from today in firm time", () => {
+  assert.equal(daysBetween(todayIso(), isoInDays(30)), 30);
+});
+
+test("isArchived: closed more than a year ago, by closing time or else close date", () => {
+  const old = new Date(); old.setFullYear(old.getFullYear() - 1); old.setDate(old.getDate() - 2);
+  const recent = new Date(); recent.setMonth(recent.getMonth() - 6);
+  assert.equal(isArchived({ status: "closed", closed_at: old.toISOString() }), true);
+  assert.equal(isArchived({ status: "closed", closed_at: recent.toISOString() }), false);
+  assert.equal(isArchived({ status: "active", closed_at: old.toISOString() }), false);
+  assert.equal(isArchived({ status: "closed", closed_at: null, close_date: old.toISOString().slice(0, 10) }), true);
+  assert.equal(isArchived({ status: "closed", closed_at: null, close_date: null }), false);
+});
+
+test("whenDue reads late, today and future dates", () => {
+  assert.deepEqual(whenDue(isoInDays(-3), "in_progress"), { text: "3 days late", tone: "late" });
+  assert.deepEqual(whenDue(isoInDays(-1), "not_started"), { text: "1 day late", tone: "late" });
+  assert.deepEqual(whenDue(todayIso(), "in_progress"), { text: "Today", tone: "today" });
+  // Submitted or closed work is never "late".
+  assert.equal(whenDue(isoInDays(-3), "submitted").tone, "");
+  assert.equal(whenDue(isoInDays(-3), "closed").tone, "");
+});
+
+test("isOpenStatus is only not started and in progress", () => {
+  assert.equal(isOpenStatus("not_started"), true);
+  assert.equal(isOpenStatus("in_progress"), true);
+  assert.equal(isOpenStatus("submitted"), false);
+  assert.equal(isOpenStatus("closed"), false);
+});
+
+test("group numbers, money and missing values", () => {
+  assert.equal(groupNo(5001), "G-001");
+  assert.equal(groupNo(5123), "G-123");
+  assert.equal(inr(125000), "₹ 1,25,000");
+  assert.equal(inr(null), "–");
+  assert.equal(fdy(null), "–");
+});
+
+test("projectState counts only live subprojects", () => {
+  const subs = [{ status: "closed", approval: "approved" }, { status: "in_progress", approval: "approved" }, { status: "in_progress", approval: "rejected" }];
+  assert.deepEqual(projectState({ status: "active", close_requested_at: null }, subs), { text: "1 of 2 closed", tone: "" });
+  assert.equal(projectState({ status: "active", close_requested_at: "x" }, subs).text, "Waiting to close");
+  assert.equal(projectState({ status: "closed", close_requested_at: null }, subs).text, "Closed");
+  assert.equal(projectState({ status: "active", close_requested_at: null }, []).text, "No subprojects");
+});

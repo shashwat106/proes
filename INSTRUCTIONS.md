@@ -231,3 +231,11 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **Dates in firm time:** a timestamp shown as a date uses `firmDate()`, never `.slice(0, 10)` (that gives the UTC date).
 - **The fee** accepts ₹, commas, spaces and "Rs"; anything else is refused with a message, never guessed.
 - **Testing:** `npm run test:fresh` runs every database test on a throwaway copy with the fresh sample data. Run it before every push.
+
+## Code structure (2026-12-17)
+
+- The code is organised by feature; see `docs/ARCHITECTURE.md` for where everything goes. Keep to it.
+- Pages don't touch the database: reads live in each feature's `*.repository.ts`, changes in `*.actions.ts`.
+- Business rules stay in the database functions. There is no TypeScript service layer copying them.
+- Fixed values live in `src/config/`. Reads raise errors instead of showing an empty list, and `app/(app)/error.tsx` shows a Try again screen.
+- Before every push: `npx tsc --noEmit`, `npx eslint src`, `npm test` and `npx next build`.

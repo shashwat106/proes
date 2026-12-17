@@ -1,9 +1,10 @@
-import { signInWithGoogle } from "../actions";
-import TestLogin from "./TestLogin";
+import { signInWithGoogle } from "@/features/authentication/auth.actions";
+import TestLogin from "@/features/authentication/components/TestLogin";
+import { testLoginsAllowed } from "@/config/environment";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ no_access?: string; error?: string }> }) {
   const sp = await searchParams;
-  const tests = process.env.ALLOW_TEST_LOGINS === "1";
+  const tests = testLoginsAllowed();
   return (
     <main className="login">
       <div className="card">

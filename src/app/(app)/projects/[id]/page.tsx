@@ -1,17 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireMe } from "@/lib/session";
-import { supabaseServer } from "@/lib/supabase/server";
-import { SUB_SELECT, assignablePeople, teamPeople, type Sub } from "@/lib/data";
-import { fdy, inr, projectState } from "@/lib/labels";
-import SubList from "@/components/SubList";
-import ProjectClose from "@/components/ProjectClose";
+import { requireMe } from "@/lib/authentication/session";
+import { assignablePeople, projectSubprojects, teamPeople } from "@/features/subprojects/subproject.repository";
+import { projectById } from "@/features/projects/project.repository";
+import { fdy, inr, projectState } from "@/lib/utils/labels";
+import SubList from "@/features/subprojects/components/SubList";
+import ProjectClose from "@/features/projects/components/ProjectClose";
 
-type P = {
-  id: string; code: number; name: string; status: string; team_id: string; close_date: string | null; renewal_date: string | null;
-  fee: number | null; fee_basis: string | null; fee_status: string | null; close_requested_at: string | null; close_note: string | null;
-  client: { name: string }; team: { name: string; manager_id: string };
-};
 
 // One project: its details, every subproject the viewer may see, and the line to send it to the admin.
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ subs?: string }> }) {
@@ -19,18 +14,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   // Set by Create project when the project was made but its subprojects file was refused.
   const subsError = (await searchParams).subs;
-  const db = await supabaseServer();
-  const { data } = await db.from("projects")
-    .select("id, code, name, status, team_id, close_date, renewal_date, fee, fee_basis, fee_status, close_requested_at, close_note, client:client_groups(name), team:teams(name, manager_id)")
-    .eq("id", id).maybeSingle();
-  if (!data) notFound();
-  const p = data as unknown as P;
-  const [{ data: subRows }, people, teamPpl] = await Promise.all([
-    db.from("subprojects").select(SUB_SELECT).eq("project_id", p.id).neq("approval", "rejected").order("seq"),
-    assignablePeople(),
-    teamPeople([p.team_id]),
-  ]);
-  const subs = (subRows ?? []) as unknown as Sub[];
+  const p = await projectById(id);
+  if (!p) notFound();
+  const [subs, people, teamPpl] = await Promise.all([projectSubprojects(p.id), assignablePeople(), teamPeople([p.team_id])]);
   const boss = me.role === "partner" || p.team.manager_id === me.id;
   const firm = me.role === "partner" || me.role === "admin";
   const allClosed = subs.length > 0 && subs.every((s) => s.status === "closed");
