@@ -32,8 +32,13 @@ try {
     const lines = ((run.stdout ?? "") + (run.stderr ?? "")).match(/(PASS|FAIL).*|ERROR:.*/g) ?? [];
     lines.forEach((l) => console.log(l));
     const failed = lines.filter((l) => !l.startsWith("PASS"));
-    console.log(`\n${lines.length - failed.length} passed, ${failed.length} failed (fresh sample data)`);
-    if (failed.length) process.exitCode = 1;
+    const passed = lines.length - failed.length;
+    console.log(`\n${passed} passed, ${failed.length} failed (fresh sample data)`);
+    // A run only counts when psql finished cleanly and actually ran tests: a crash, a stop part-way (the first
+    // failure stops the file) or an empty run is a failure, never a quiet success.
+    if (run.status !== 0) console.error(`The test file stopped early (psql exit ${run.status}); tests after that point did not run.`);
+    if (passed === 0) console.error("No tests ran.");
+    if (failed.length || run.status !== 0 || passed === 0) process.exitCode = 1;
   }
 } finally {
   sh(`psql -U supabase_admin -d postgres -q -c 'drop database if exists ${copy}'; rm -f /tmp/fresh.sql`);

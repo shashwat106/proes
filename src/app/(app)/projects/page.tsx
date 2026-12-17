@@ -2,12 +2,9 @@ import Link from "next/link";
 import { requireMe } from "@/lib/authentication/session";
 import ListSearch from "@/components/shared/ListSearch";
 import ProjectTable from "@/features/projects/components/ProjectTable";
-import type { ProjectRow } from "@/features/projects/project.types";
-import { listProjects } from "@/features/projects/project.repository";
+import { projectPage, type ProjectTab } from "@/features/projects/project.repository";
 import ExportProjects from "@/features/exports/components/ExportProjects";
-import { isArchived } from "@/lib/utils/labels";
 import Pager from "@/components/shared/Pager";
-import { pageFrom } from "@/lib/utils/page-number";
 import { LIST_PAGE_SIZE } from "@/config/business-rules";
 
 const TABS: Record<string, { label: string; empty: string }> = {
@@ -22,17 +19,11 @@ const TABS: Record<string, { label: string; empty: string }> = {
 export default async function Projects({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; p?: string }> }) {
   await requireMe(["admin", "partner"]);
   const sp = await searchParams;
-  const show = sp.show && sp.show in TABS ? sp.show : "active";
-  const data = await listProjects();
-  const term = (sp.q ?? "").trim().toLowerCase();
-  const all = data
-    .filter((p) => !term || `${p.name} ${p.code} ${p.client?.name ?? ""}`.toLowerCase().includes(term));
-  // Closed for more than a year: Archive, which only the admin and partners can see.
-  const tabOf = (p: ProjectRow) => (isArchived(p) ? "archive" : p.status === "closed" ? "closed" : p.close_requested_at ? "waiting" : "active");
-  const list = all.filter((p) => tabOf(p) === show);
-  const count = (t: string) => all.filter((p) => tabOf(p) === t).length;
-  const page = pageFrom(sp.p, list.length, LIST_PAGE_SIZE);
-  const shown = list.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
+  const show = (sp.show && sp.show in TABS ? sp.show : "active") as ProjectTab;
+  const term = (sp.q ?? "").trim();
+  // The database filters, counts and pages: closed for more than a year is Archive, which only the admin and partners see.
+  const { counts, total, page, rows: shown } = await projectPage(show, term, sp.p, LIST_PAGE_SIZE);
+  const count = (t: string) => counts[t as ProjectTab];
   // A tab's address; a page number only when asked (changing tab or search starts again at page 1).
   const href = (k: string, n = 1) => {
     const q = new URLSearchParams();
@@ -69,9 +60,9 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         </nav>
       </div>
       <div className="card">
-        {list.length === 0
+        {total === 0
           ? <div className="empty">{term ? `Nothing in ${TABS[show].label} matches "${sp.q}".` : TABS[show].empty}</div>
-          : <><ProjectTable list={shown} /><Pager page={page} size={LIST_PAGE_SIZE} total={list.length} href={(n) => href(show, n)} /></>}
+          : <><ProjectTable list={shown} /><Pager page={page} size={LIST_PAGE_SIZE} total={total} href={(n) => href(show, n)} /></>}
       </div>
     </>
   );

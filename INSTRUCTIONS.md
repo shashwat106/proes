@@ -247,3 +247,14 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - Counts come from the database (`project_progress`, `open_work_by_person`), not from reading every subproject.
 - Long lists show 100 rows a page with Previous / Next (`LIST_PAGE_SIZE`).
 - For production, host so the app runs more than one server process; one process handles about 15 pages a second.
+
+## Second review (2026-12-17)
+
+- **Permission checks answer yes or no.** A check that compares with something that can be empty (no doer, no reviewer) is wrapped in `coalesce(..., false)`; "unknown" once let an outsider edit unassigned work. New permission functions get the same treatment and a test with empty fields.
+- **Refusal tests must be real refusals.** `pg_temp.blocked` passes only on a rule's own message (P0001), a permission error (42501) or a data rule (23xxx); any other error fails the test. `npm run test:fresh` fails if psql stops early or no tests ran.
+- **Import files:** a heading row is recognised by its column names (`isHeaderRow`), never by a bad value. Every bad row shows in the preview with its reason. A name is taken (for the duplicate check) only by a row that passes.
+- **Subproject numbers end at 999** (101 to 999, so 899 per project). Imports say before importing how many more fit (`subprojectRoom`, `project_progress.last_seq`).
+- **One fee rule everywhere:** `parseFee` in `project.validation.ts`, used by the form, both imports and the server. Commas only where people write them (1,25,000 or 125,000), at most 2 decimal places. The export shows paise.
+- **Creating a project with a subprojects file is one transaction** (`create_project_with_subprojects`): both go in, or neither does.
+- **Proof uploads leave nothing behind:** files are named by a fingerprint of their content, recording is done at most once, a failed record removes the upload, and the admin can list left-behind files with `unrecorded_proof_files()`.
+- **Long reads that must not repeat a row** (the export) page by code (`.lt("code", last)`), not by row number. The Projects page asks the database for one tab, one search and one page (`project_list`).

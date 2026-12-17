@@ -61,6 +61,12 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const projects = inView.filter((p) => (p.status === "closed") === closedView)
     .sort((a, b) => (closedView ? b.code - a.code : a.code - b.code))
     .filter((p) => !term || `${p.name} ${p.code} ${p.client.name}`.toLowerCase().includes(term));
+  // Each project's subprojects, grouped once (not by searching the whole list for every project).
+  const subsOf = new Map<string, typeof subs>();
+  for (const s of subs) {
+    const list = subsOf.get(s.project.id);
+    if (list) list.push(s); else subsOf.set(s.project.id, [s]);
+  }
   const bossOf: string[] | "all" = me.role === "partner" ? "all" : me.role === "manager" ? shown.filter((t) => teams.find((x) => x.id === t)?.manager_id === me.id) : [];
   // Team members and the admin pick doer and reviewer from the project's own team (0021); partners and managers from everyone.
   const byTeam = member || me.role === "admin" ? teamPpl : undefined;
@@ -143,7 +149,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
               <div className="pcards">
                 {tp.length === 0 && <div className="empty">{term ? `No projects match "${sp.q}".` : closedView ? "No projects closed in the last year." : "No open projects."}</div>}
                 {tp.map((p, i) => {
-                  const ps = subs.filter((s) => s.project.id === p.id);
+                  const ps = subsOf.get(p.id) ?? [];
                   const done = ps.filter((s) => s.status === "closed").length;
                   const open = ps.filter((s) => s.status === "not_started" || s.status === "in_progress").length;
                   const allClosed = ps.length > 0 && done === ps.length;

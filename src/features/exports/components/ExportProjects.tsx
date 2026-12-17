@@ -22,7 +22,7 @@ export default function ExportProjects() {
           { value: p.code, type: Number }, p.name, p.client ? groupNo(p.client.code) : "", p.client?.name ?? "", p.team?.name ?? "", status,
           date(p.close_date), date(p.renewal_date),
           { value: prog.closed, type: Number }, { value: prog.live, type: Number },
-          p.fee_status ?? "", p.fee == null ? null : { value: Number(p.fee), type: Number, format: "#,##0" },
+          p.fee_status ?? "", p.fee == null ? null : { value: Number(p.fee), type: Number, format: "#,##0.00" },
         ];
       });
       await writeXlsxFile([head, ...rows], {

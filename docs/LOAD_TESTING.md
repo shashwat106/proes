@@ -38,6 +38,7 @@ apart from real failures.
 | Before the fixes, stress | 1,079 | 971 (90%) | 30 s (timeouts) | 30 s |
 | After, 300 people at a real pace | 1,865 | 0 | 0.14 s | 0.36 s |
 | After, 300 people at stress pace | 3,681 | 0 | 1.7 s (pages queue, saving stays 0.02 s) | 17 s |
+| After the second review, 300 people at a real pace | 1,544 | 0 | 0.14 s | 0.42 s |
 
 What was fixed:
 - Row-level security ran its permission functions once per row (a manager's Log took 72 s). The rules now work

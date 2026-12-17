@@ -36,7 +36,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
     const rows = await projectsTakingWork();
     const from = sp.p ? rows.find((r) => String(r.code) === sp.p) : undefined;
     if (from) back = { href: `/projects/${from.id}`, label: from.name };
-    body = <SubprojectImportForm projects={rows.map((p) => ({ code: p.code, name: p.name, team: p.team.name }))} initial={sp.p} doneHref={back.href} />;
+    body = <SubprojectImportForm projects={rows.map((p) => ({ code: p.code, name: p.name, team: p.team.name, room: p.room }))} initial={sp.p} doneHref={back.href} />;
   }
 
   return (

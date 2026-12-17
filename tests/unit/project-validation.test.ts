@@ -26,3 +26,15 @@ test("checkNewProject asks for what is missing", () => {
   assert.equal(checkNewProject({ ...ok, close: "" }), "Add a close date.");
   assert.match(checkNewProject({ ...ok, fee: "50k" }) ?? "", /Fee must be a number/);
 });
+
+test("parseFee refuses commas in the wrong places and too many decimals", () => {
+  assert.ok("error" in parseFee("1,2,3"));
+  assert.ok("error" in parseFee("12,34"));
+  assert.ok("error" in parseFee("1.234"));
+  assert.ok("error" in parseFee("1,25,000.505"));
+  assert.ok("error" in parseFee(",500"));
+  assert.deepEqual(parseFee("125,000"), { fee: 125000 });
+  assert.deepEqual(parseFee("12,50,00,000"), { fee: 125000000 });
+  assert.deepEqual(parseFee("1,000"), { fee: 1000 });
+  assert.deepEqual(parseFee("Rs. 2,500.5"), { fee: 2500.5 });
+});

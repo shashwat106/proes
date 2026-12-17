@@ -30,3 +30,26 @@ export function parseCsv(text: string): string[][] {
   if (cell || row.length) { row.push(cell); out.push(row); }
   return out;
 }
+
+// Is this the file's heading row? Decided by the column names, never by a bad value: a data row with a wrong date
+// must show up in the preview with its problem, not vanish as if it were a heading.
+// A cell counts as a heading when it is made only of heading words ("Close date (DD-MM-YYYY)", "Fee (INR)",
+// "Group no."), so a project called "Team A" or "Project status review" is never taken for one.
+const HEADING_WORDS = new Set([
+  "group", "groups", "no", "number", "client", "project", "projects", "subproject", "subprojects", "name", "code", "team",
+  "close", "closing", "renewal", "due", "date", "fee", "fees", "status", "basis", "inr", "rs", "amount", "dd", "mm", "yyyy",
+  "of", "the", "closed",
+]);
+export function isHeaderRow(cells: unknown[]): boolean {
+  const filled = cells.filter((v) => v instanceof Date || String(v ?? "").trim() !== "");
+  if (!filled.length || filled.some((v) => v instanceof Date || toIso(v) !== "")) return false;
+  const heading = (v: unknown) => {
+    const words = String(v).toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    return words.length > 0 && words.every((w) => HEADING_WORDS.has(w)) && !/\d/.test(String(v).replace(/dd|mm|yyyy/gi, ""));
+  };
+  return filled.filter(heading).length >= Math.max(1, Math.ceil((filled.length * 2) / 3));
+}
+
+// Subproject numbers run 101 to 999 within a project. How many more fit, given its highest number so far.
+export const SUB_NUMBER_LAST = 999;
+export const subprojectRoom = (lastSeq: number | null | undefined) => SUB_NUMBER_LAST - Math.max(lastSeq ?? 0, 100);

@@ -226,7 +226,7 @@ const WEIGHTS = {
     ["page /log", 5], ["open subproject", 4], ["comment", 1],
   ],
   admin: [
-    ["page /admin", 6], ["page /admin teams", 3], ["page /projects", 6], ["page /projects tab", 2], ["page /close", 4],
+    ["page /admin", 6], ["page /admin teams", 3], ["page /projects", 6], ["page /projects tab", 2], ["page /projects search", 2], ["page /close", 4],
     ["export", 2], ["page /groups", 4], ["page /groups/[id]", 3], ["page /teams", 3],
   ],
 };
@@ -317,6 +317,7 @@ class Employee {
       case "page /overview tab": return this.page(`/overview?show=${pick(["soon", "review", "fee", "renew"])}`);
       case "page /projects": return this.page("/projects");
       case "page /projects tab": return this.page(`/projects?show=${pick(["waiting", "closed", "archive"])}`);
+      case "page /projects search": return this.page(`/projects?q=${pick(["audit", "GST", "Kaveri", "2027", "200"])}&p=${pick(["1", "2", "3"])}`);
       case "page /admin": return this.page("/admin");
       case "page /admin teams": return this.page("/admin?tab=teams");
       case "page /close": return this.page("/close");
@@ -327,12 +328,15 @@ class Employee {
       }
       case "export": {
         // What Export reads (exportProjects in the app's actions): every active and closed project with its
-        // subprojects' statuses, 1000 rows a request.
-        for (let from = 0; ; from += 1000) {
-          const rows = await db(this.sb.from("projects")
+        // progress, 1000 rows a request, each request starting after the last code read.
+        for (let after = null; ;) {
+          let q = this.sb.from("projects")
             .select("code, name, status, close_date, renewal_date, fee_basis, fee_status, fee, close_requested_at, closed_at, client:client_groups(code, name), team:teams(name), progress:project_progress(live, closed)")
-            .in("status", ["active", "closed"]).order("code", { ascending: false }).order("id").range(from, from + 999));
+            .in("status", ["active", "closed"]).order("code", { ascending: false }).limit(1000);
+          if (after != null) q = q.lt("code", after);
+          const rows = await db(q);
           if (rows.length < 1000) return;
+          after = rows[rows.length - 1].code;
         }
       }
       case "search": {

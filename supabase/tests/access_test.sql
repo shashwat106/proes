@@ -23,13 +23,21 @@ begin
   if ok then raise notice 'PASS  %', what; else raise exception 'FAIL  %', what; end if;
 end $$;
 
+-- Passes only when the database REFUSES: a rule's own message (raise exception, P0001), a permission error
+-- (42501), or a data rule (23xxx: check, unique, foreign key, not null). Any other error, such as a typo, a missing
+-- function or a wrong type, fails the test instead of passing as a refusal.
 create function pg_temp.blocked(stmt text, what text) returns void language plpgsql as $$
+declare st text; msg text;
 begin
   begin
     execute stmt;
   exception when others then
-    raise notice 'PASS  % (blocked: %)', what, sqlerrm;
-    return;
+    get stacked diagnostics st = returned_sqlstate, msg = message_text;
+    if st = 'P0001' or st = '42501' or st like '23%' then
+      raise notice 'PASS  % (blocked: %)', what, msg;
+      return;
+    end if;
+    raise exception 'FAIL  % (unexpected error %: %)', what, st, msg;
   end;
   raise exception 'FAIL  % (was allowed)', what;
 end $$;
@@ -489,5 +497,135 @@ select pg_temp.expect(not has_table_privilege('anon', 'public.project_progress',
   'signed-out visitors cannot read the counts');
 select pg_temp.expect(not has_function_privilege('anon', 'public.my_team_project_ids()', 'execute'),
   'signed-out visitors cannot call the access helpers');
+
+-- Unassigned work (no doer) must never let someone outside the team in. "Nobody is the doer" once made the
+-- edit check come out as unknown instead of no, and an unknown check let the change through (review 2026-12-17).
+reset role;
+create temp table outside on commit drop as
+  select p.id as project_id,
+         (select s.id from public.subprojects s where s.project_id = p.id and s.status = 'not_started' order by s.seq limit 1) as open_sub,
+         (select s.id from public.subprojects s where s.project_id = p.id and s.status = 'not_started' order by s.seq desc limit 1) as mine_sub
+  from public.projects p
+  where p.status = 'active' and p.close_requested_at is null
+    and p.team_id not in (select team_id from public.team_members where user_id = pg_temp.pid('riya@acupro.in'))
+    and p.team_id not in (select id from public.teams where manager_id = pg_temp.pid('riya@acupro.in'))
+    and (select count(*) from public.subprojects s where s.project_id = p.id and s.status = 'not_started') >= 2
+  order by p.code limit 1;
+grant select on outside to authenticated;
+select pg_temp.expect((select open_sub is not null and mine_sub is not null and open_sub <> mine_sub from outside),
+  'test setup: a project outside Riya''s team with two open subprojects');
+-- One subproject there is Riya's own (so she can see that one); the other has no doer and someone else reviews it.
+update public.subprojects set doer_id = pg_temp.pid('riya@acupro.in'),
+  reviewer_id = case when reviewer_id = pg_temp.pid('riya@acupro.in') then pg_temp.pid('vikram@acupro.in') else reviewer_id end
+  where id = (select mine_sub from outside);
+update public.subprojects set doer_id = null,
+  reviewer_id = case when reviewer_id = pg_temp.pid('riya@acupro.in') or reviewer_id is null then pg_temp.pid('vikram@acupro.in') else reviewer_id end
+  where id = (select open_sub from outside);
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(exists (select 1 from public.subprojects where id = (select mine_sub from outside))
+    and not exists (select 1 from public.subprojects where id = (select open_sub from outside)),
+  'a member sees her own subproject in another team''s project, not the unassigned one next to it');
+select pg_temp.blocked($$select public.change_due((select open_sub from outside), date '2031-01-01')$$,
+  'a member outside the team cannot move the due date of unassigned work');
+select pg_temp.blocked($$select public.rename_subproject((select open_sub from outside), 'Renamed by an outsider')$$,
+  'a member outside the team cannot rename unassigned work');
+select pg_temp.blocked($$select public.reassign_subproject((select open_sub from outside), pg_temp.pid('riya@acupro.in'), null)$$,
+  'a member outside the team cannot make herself the doer of unassigned work');
+select pg_temp.blocked($$select public.act_on_subproject((select open_sub from outside), 'comment', null, null, 'outsider comment')$$,
+  'a member cannot comment on unassigned work she cannot see, even with her own work in that project');
+reset role;
+select pg_temp.expect((select due <> date '2031-01-01' and name <> 'Renamed by an outsider' and doer_id is null
+    from public.subprojects where id = (select open_sub from outside)),
+  'the unassigned work is unchanged');
+select pg_temp.expect(not exists (select 1 from public.comments where subproject_id = (select open_sub from outside) and body = 'outsider comment'),
+  'no outsider comment was saved');
+
+-- ---------------------------------------------------------------- proof uploads leave nothing behind (2026-12-17)
+reset role;
+create temp table up on commit drop as
+  select s.id as sub, s.id::text || '/aaaa-unrecorded.pdf' as loose, s.id::text || '/bbbb-recorded.pdf' as kept
+  from public.subprojects s join public.projects p on p.id = s.project_id
+  where p.status = 'active' and s.status in ('not_started', 'in_progress')
+    and p.team_id in (select team_id from public.team_members where user_id = pg_temp.pid('riya@acupro.in'))
+  order by s.code limit 1;
+grant select on up to authenticated;
+select pg_temp.expect((select count(*) from up) = 1, 'test setup: an open subproject in Riya''s team');
+update public.subprojects set doer_id = pg_temp.pid('riya@acupro.in'),
+  reviewer_id = case when reviewer_id = pg_temp.pid('riya@acupro.in') then pg_temp.pid('vikram@acupro.in') else reviewer_id end
+  where id = (select sub from up);
+insert into storage.objects (bucket_id, name, owner_id) select 'proof', loose, pg_temp.pid('riya@acupro.in')::text from up;
+insert into storage.objects (bucket_id, name, owner_id) select 'proof', kept, pg_temp.pid('riya@acupro.in')::text from up;
+select pg_temp.as_user('riya@acupro.in');
+select public.record_attachment((select sub from up), 'proof.pdf', (select kept from up));
+select public.record_attachment((select sub from up), 'proof.pdf', (select kept from up));
+select pg_temp.expect((select count(*) from public.attachments where storage_path = (select kept from up)) = 1,
+  'recording the same proof file twice keeps one record');
+select pg_temp.expect((select count(*) from public.activity_log where subproject_id = (select sub from up) and action = 'subproject.attach'
+    and at > now() - interval '1 minute') = 1,
+  'and logs it once');
+-- Someone else cannot remove Riya's file, recorded or not (the storage API sets this flag before a delete).
+select pg_temp.as_user('kabir@acupro.in');
+select set_config('storage.allow_delete_query', 'true', true);
+with gone as (delete from storage.objects where bucket_id = 'proof' and name in ((select loose from up), (select kept from up)) returning 1)
+select pg_temp.expect((select count(*) from gone) = 0, 'nobody else can remove someone''s proof upload');
+select pg_temp.as_user('riya@acupro.in');
+select set_config('storage.allow_delete_query', 'true', true);
+with gone as (delete from storage.objects where bucket_id = 'proof' and name = (select kept from up) returning 1)
+select pg_temp.expect((select count(*) from gone) = 0, 'recorded proof cannot be removed, even by the person who uploaded it');
+with gone as (delete from storage.objects where bucket_id = 'proof' and name = (select loose from up) returning 1)
+select pg_temp.expect((select count(*) from gone) = 1, 'the uploader can remove her own unrecorded file (a failed upload cleans up)');
+select set_config('storage.allow_delete_query', 'false', true);
+-- Left-behind files: the admin can list them, nobody else.
+reset role;
+insert into storage.objects (bucket_id, name, owner_id, created_at)
+  select 'proof', sub::text || '/cccc-left-behind.pdf', pg_temp.pid('riya@acupro.in')::text, now() - interval '2 hours' from up;
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$select * from public.unrecorded_proof_files()$$, 'only the admin can list unrecorded proof files');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.expect(exists (select 1 from public.unrecorded_proof_files() where path like '%/cccc-left-behind.pdf'),
+  'the admin sees an unrecorded file left behind');
+select pg_temp.expect(not exists (select 1 from public.unrecorded_proof_files() where path like '%/bbbb-recorded.pdf'),
+  'recorded files are not listed as left behind');
+
+-- ---------------------------------------------------------------- Projects page list (project_list view, 2026-12-17)
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(
+  (select array_agg(id order by id) from public.project_list) is not distinct from
+  (select array_agg(id order by id) from public.projects where status in ('active', 'closed')),
+  'the Projects list shows a member exactly the projects she may see');
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect(
+  (select array_agg(id order by id) from public.project_list) is not distinct from
+  (select array_agg(id order by id) from public.projects where status in ('active', 'closed')),
+  'and a partner every active and closed project');
+reset role;
+select pg_temp.expect(not exists (
+    select 1 from public.project_list l join public.projects p on p.id = l.id
+    where (l.tab = 'archive') <> public.is_archived(p)
+       or l.tab <> case when public.is_archived(p) then 'archive' when p.status = 'closed' then 'closed'
+                        when p.close_requested_at is not null then 'waiting' else 'active' end),
+  'each project sits in the right tab (archive by the same rule as everywhere else)');
+set local role anon;
+select pg_temp.blocked($$select 1 from public.project_list limit 1$$, 'signed-out visitors cannot read the project list');
+reset role;
+
+-- ---------------------------------------------------------------- create project with subprojects: all or nothing
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.blocked($$select public.create_project_with_subprojects('All or nothing test', (select id from public.client_groups order by code limit 1),
+    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, null,
+    '[{"name": "GSTR-1 April", "due": "2027-05-11"}, {"name": "No due date", "due": null}]'::jsonb)$$,
+  'a project whose subprojects file has a bad row is refused');
+select pg_temp.expect(not exists (select 1 from public.projects where name = 'All or nothing test'),
+  'and no project is left behind without its subprojects');
+select set_config('test.made', (public.create_project_with_subprojects('All or nothing test', (select id from public.client_groups order by code limit 1),
+    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, null,
+    '[{"name": "GSTR-1 April", "due": "2027-05-11"}, {"name": "GSTR-3B April", "due": "2027-05-20"}]'::jsonb)).id::text, true);
+select pg_temp.expect((select array_agg(seq order by seq) from public.subprojects where project_id = current_setting('test.made')::uuid) = array[101, 102, 103],
+  'a good file creates the project with Billing and archive (101) plus its subprojects (102, 103)');
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$select public.create_project_with_subprojects('Member made', (select id from public.client_groups order by code limit 1),
+    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, null, '[]'::jsonb)$$,
+  'a member cannot create a project this way either');
+reset role;
 
 rollback;

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { createProject } from "@/features/projects/project.actions";
 import { dmy, fdy } from "@/lib/utils/labels";
 import { DEFAULT_FEE_STATUS, FEE_STATUS } from "@/config/statuses";
-import { parseCsv, toIso } from "@/lib/utils/sheet";
+import { isHeaderRow, parseCsv, subprojectRoom, toIso } from "@/lib/utils/sheet";
 import GroupDialog from "@/features/client-groups/components/GroupDialog";
 import GroupCombo from "@/features/client-groups/components/GroupCombo";
 
@@ -65,7 +65,7 @@ export default function ProjectForm({ groups, teams, canAddGroup, canImport = fa
       if (!f.team) return setErr("Pick a team.");
       const r = await createProject(f, good.map((g) => ({ name: g.name, due: g.due })));
       if (!r.ok) return setErr(r.error);
-      router.push(r.subError ? `/projects/${r.id}?subs=${encodeURIComponent(r.subError)}` : `/projects/${r.id}`);
+      router.push(`/projects/${r.id}`);
     });
 
   return (
@@ -162,17 +162,24 @@ export default function ProjectForm({ groups, teams, canAddGroup, canImport = fa
   );
 }
 
-// Rows of the subprojects file: name, due date. A header row is skipped; a leading project-code column is ignored.
+// Rows of the subprojects file: name, due date. A heading row (column names) is skipped; a leading project-code
+// column is ignored. A new project has numbers 101 to 999, so room for 899 subprojects.
 function toSubRows(data: unknown[][]): SubRow[] {
   const out: SubRow[] = [];
+  const room = subprojectRoom(null);
+  let first = true, good = 0;
   data.forEach((raw, i) => {
     const cells = raw.map((v) => (v instanceof Date ? v : String(v ?? "").trim()));
     if (!cells.some((v) => v)) return;
+    const heading = first && isHeaderRow(cells);
+    first = false;
+    if (heading) return;
     const [n, d] = cells.length >= 3 && /^\d+$/.test(String(cells[0])) && cells[2] ? [cells[1], cells[2]] : [cells[0], cells[1]];
     const due = toIso(d);
-    if (i === 0 && !due) return; // header row
     const name = String(n ?? "");
-    out.push({ line: i + 1, name, due, problem: !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined });
+    let problem = !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined;
+    if (!problem && ++good > room) problem = `A project has room for ${room} subprojects (numbers 101 to 999)`;
+    out.push({ line: i + 1, name, due, problem });
   });
   return out;
 }

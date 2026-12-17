@@ -3,10 +3,11 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importSubprojects } from "@/features/imports/import.actions";
 import { dmy } from "@/lib/utils/labels";
-import { parseCsv, toIso } from "@/lib/utils/sheet";
+import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
 import { IMPORT_LIMITS } from "@/config/business-rules";
 
-type Proj = { code: number; name: string; team: string };
+// room: how many more subprojects the project can take (numbers run 101 to 999).
+type Proj = { code: number; name: string; team: string; room: number };
 type Row = { line: number; code: string; name: string; due: string; proj?: Proj; problem?: string };
 
 // Import subprojects from Excel (.xlsx or .csv).
@@ -170,22 +171,32 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
 // (a leading project-code column is ignored if present); otherwise code, name, due date.
 function toRows(data: unknown[][], target: string, projects: Proj[]): Row[] {
   const out: Row[] = [];
+  const taken = new Map<string, number>();
+  let first = true;
   data.forEach((raw, i) => {
     const cells = raw.map((v) => (v instanceof Date ? v : String(v ?? "").trim()));
     if (!cells.some((v) => v)) return;
+    const heading = first && isHeaderRow(cells);
+    first = false;
+    if (heading) return;
     let [c, n, d] = cells;
     if (target) {
       if (cells.length >= 3 && /^\d+$/.test(String(cells[0])) && cells[2]) { n = cells[1]; d = cells[2]; } else { n = cells[0]; d = cells[1]; }
       c = target;
     }
     const due = toIso(d);
-    if (i === 0 && !due && (target || !/^\d+$/.test(String(c)))) return; // header row
     const code = String(c ?? ""), name = String(n ?? "");
     const proj = projects.find((p) => String(p.code) === code);
-    out.push({
-      line: i + 1, code, name, due, proj,
-      problem: !proj ? "No project with this code" : !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined,
-    });
+    let problem = !proj ? "No project with this code" : !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined;
+    // Rows past a project's last free number (999) are refused here, before the import, rather than failing it.
+    if (!problem && proj) {
+      const used = (taken.get(code) ?? 0) + 1;
+      if (used > proj.room) problem = proj.room > 0
+        ? `Project ${code} has room for ${proj.room} more subproject${proj.room === 1 ? "" : "s"} (numbers end at 999)`
+        : `Project ${code} has no subproject numbers left (they end at 999)`;
+      else taken.set(code, used);
+    }
+    out.push({ line: i + 1, code, name, due, proj, problem });
   });
   return out;
 }

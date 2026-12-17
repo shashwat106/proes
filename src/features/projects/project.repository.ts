@@ -1,9 +1,11 @@
 import "server-only";
 import { supabaseServer } from "@/lib/database/server";
 import { must } from "@/lib/database/read";
-import { allRows, allRowsAtOnce } from "@/lib/database/paging";
+import { allRows } from "@/lib/database/paging";
 import { isUuid } from "@/lib/validation/ids";
 import { firmDate, NO_PROGRESS, type Progress } from "@/lib/utils/labels";
+import { subprojectRoom } from "@/lib/utils/sheet";
+import { pageFrom } from "@/lib/utils/page-number";
 import type { ProjectDetail, ProjectRow } from "./project.types";
 import type { Waiting } from "./components/CloseReview";
 
@@ -13,11 +15,31 @@ const ROW = "id, code, name, status, close_date, renewal_date, fee, close_reques
 type RawRow = Omit<ProjectRow, "progress"> & { progress: Progress[] };
 const withProgress = (rows: RawRow[]): ProjectRow[] => rows.map((r) => ({ ...r, progress: r.progress[0] ?? NO_PROGRESS }));
 
-// Every active and closed project the person may see (the database decides), newest first.
-export async function listProjects(): Promise<ProjectRow[]> {
+export const PROJECT_TABS = ["active", "waiting", "closed", "archive"] as const;
+export type ProjectTab = (typeof PROJECT_TABS)[number];
+
+// The Projects page: one tab, one search and one page, newest first, with each tab's count. The database does the
+// filtering, counting and paging (project_list), so the page reads 100 rows however many projects the firm has.
+export async function projectPage(tab: ProjectTab, term: string, rawPage: string | undefined, size: number) {
   const db = await supabaseServer();
-  return withProgress(await allRowsAtOnce<RawRow>((a, b, count) => db.from("projects").select(ROW, count ? { count: "exact" } : undefined)
-    .in("status", ["active", "closed"]).order("code", { ascending: false }).order("id").range(a, b)));
+  // Search text is matched as typed: % and _ are not wildcards.
+  const like = term ? `%${term.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%` : "";
+  const scoped = <Q extends { ilike: (c: string, v: string) => Q }>(q: Q) => (like ? q.ilike("search", like) : q);
+  const counts = Object.fromEntries(await Promise.all(PROJECT_TABS.map(async (t) => {
+    const { count, error } = await scoped(db.from("project_list").select("id", { count: "exact", head: true }).eq("tab", t));
+    if (error) throw new Error(error.message);
+    return [t, count ?? 0] as const;
+  }))) as Record<ProjectTab, number>;
+  const total = counts[tab];
+  const at = pageFrom(rawPage, total, size);
+  const rows = total === 0 ? [] : await must<Omit<RawRow, "progress">[]>(scoped(db.from("project_list")
+    .select("id, code, name, status, close_date, renewal_date, fee, close_requested_at, closed_at, client:client_groups(name), team:teams(name)")
+    .eq("tab", tab)).order("code", { ascending: false }).range((at - 1) * size, at * size - 1));
+  const progress = rows.length
+    ? await must<(Progress & { project_id: string })[]>(db.from("project_progress").select("project_id, live, closed").in("project_id", rows.map((r) => r.id)))
+    : [];
+  const byId = new Map(progress.map((p) => [p.project_id, { live: p.live, closed: p.closed }]));
+  return { counts, total, page: at, rows: rows.map((r) => ({ ...r, progress: byId.get(r.id) ?? NO_PROGRESS })) as ProjectRow[] };
 }
 
 // A client group's projects, newest first.
@@ -62,9 +84,12 @@ export async function existingProjectNames() {
 }
 
 // Projects that can take new subprojects (active, not waiting to close), for Import subprojects.
+// room: how many more subprojects each can take (numbers run 101 to 999), from its highest number so far.
 export async function projectsTakingWork() {
   const db = await supabaseServer();
-  return allRows<{ id: string; code: number; name: string; team: { name: string } }>((a, b) => db.from("projects")
-    .select("id, code, name, team:teams(name)").eq("status", "active").is("close_requested_at", null)
+  type Raw = { id: string; code: number; name: string; team: { name: string }; progress: { last_seq: number | null }[] };
+  const rows = await allRows<Raw>((a, b) => db.from("projects")
+    .select("id, code, name, team:teams(name), progress:project_progress(last_seq)").eq("status", "active").is("close_requested_at", null)
     .order("code").order("id").range(a, b));
+  return rows.map(({ progress, ...p }) => ({ ...p, room: subprojectRoom(progress[0]?.last_seq) }));
 }

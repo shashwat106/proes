@@ -5,7 +5,8 @@ import { importProjects } from "@/features/imports/import.actions";
 import { type ImportProjectRow } from "@/features/imports/import.types";
 import { dmy, groupNo, inr, NONE } from "@/lib/utils/labels";
 import { DEFAULT_FEE_STATUS, FEE_STATUS } from "@/config/statuses";
-import { parseCsv, toIso } from "@/lib/utils/sheet";
+import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
+import { parseFee } from "@/features/projects/project.validation";
 import { IMPORT_LIMITS } from "@/config/business-rules";
 
 type Group = { id: string; code: number; name: string };
@@ -188,9 +189,14 @@ function toRows(data: unknown[][], target: string, groups: Group[], teams: Team[
     const n = norm(v);
     return groups.find((g) => norm(g.name) === n || norm(groupNo(g.code)) === n || String(g.code) === n);
   };
+  let first = true;
   data.forEach((raw, i) => {
     const cells = raw.map((v) => (v instanceof Date ? v : String(v ?? "").trim()));
     if (!cells.some((v) => v)) return;
+    // Only the file's first filled row can be its heading row, and only if it reads like column names.
+    const heading = first && isHeaderRow(cells);
+    first = false;
+    if (heading) return;
     let rest = cells;
     let groupText = "";
     let group: Group | undefined;
@@ -206,19 +212,16 @@ function toRows(data: unknown[][], target: string, groups: Group[], teams: Team[
     const [n, t, c, rn, fs, fe] = rest;
     const close = toIso(c);
     const renewal = toIso(rn);
-    if (i === 0 && !close) return; // header row
     const name = String(n ?? "");
     const teamText = String(t ?? "");
     const team = teams.find((x) => norm(x.name) === norm(teamText));
     const feeStatusText = String(fs ?? "");
     // Empty fee status means "Likely to change", the same default as the Create project form.
     const feeStatus = feeStatusText ? pickFrom(FEE_STATUS, feeStatusText) ?? "" : DEFAULT_FEE_STATUS;
-    const feeText = String(fe ?? "").replace(/[₹,\s]/g, "").replace(/^rs\.?/i, "");
-    const feeOk = !feeText || (/^\d+(\.\d+)?$/.test(feeText));
+    const fee = parseFee(String(fe ?? ""));
+    const feeOk = !("error" in fee);
     const key = `${group?.id}|${norm(name)}`;
-    const dup = group && name && (seen.has(key) || existing.some((e) => e.group === group!.id && norm(e.name) === norm(name)));
-    if (group && name) seen.add(key);
-    const problem =
+    const rowProblem =
       !group ? (target ? "Pick a group" : "No group with this name or number") :
       !name ? "No project name" :
       !team ? (teamText ? "No team with this name" : "No team") :
@@ -226,11 +229,14 @@ function toRows(data: unknown[][], target: string, groups: Group[], teams: Team[
       rn && String(rn).trim() && !renewal ? "Renewal date must be DD-MM-YYYY" :
       renewal && renewal < close ? "Renewal is before the close date" :
       feeStatusText && !feeStatus ? `Fee status must be one of: ${FEE_STATUS.join(", ")}` :
-      !feeOk ? "Fee must be a number" :
-      dup ? "This group already has a project with this name" : undefined;
+      !feeOk ? fee.error : undefined;
+    // A name is taken only by a row that is going in: a bad row must not block a good row with the same name.
+    const dup = !rowProblem && group && name && (seen.has(key) || existing.some((e) => e.group === group!.id && norm(e.name) === norm(name)));
+    if (!rowProblem && !dup) seen.add(key);
+    const problem = rowProblem ?? (dup ? "This group already has a project with this name" : undefined);
     out.push({
       line: i + 1, groupText, group, name, teamText, team, close, renewal,
-      feeStatus, fee: feeOk ? feeText : "", problem,
+      feeStatus, fee: feeOk && fee.fee != null ? String(fee.fee) : "", problem,
     });
   });
   return out;
