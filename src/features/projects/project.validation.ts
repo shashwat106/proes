@@ -1,19 +1,22 @@
 import type { NewProjectInput } from "./project.types";
 
-// A fee as typed: ₹, commas, spaces and "Rs" are allowed; anything else (minus signs, "50k", "1.2.3") is refused,
-// never guessed. Returns the amount, null for empty, or an error message.
-// Commas must sit where people write them: Indian (1,25,000) or international (125,000) grouping, so a slip like
-// "1,2,3" is refused instead of read as 123. Paise: at most two decimal places. The one rule for the Create project
-// form, both imports and the server.
+// The one fee rule for the Create project form, both imports and the server. The whole entry must be an amount:
+//   an optional ₹ or Rs / Rs. at the start, then digits with commas only where people write them (1,25,000 Indian
+//   or 125,000 international), then at most 2 decimal places. Nothing else anywhere: "12₹34", "1 2", "50.1,2"
+//   and a lone "₹" are refused, never guessed. The database stores up to 9,99,99,99,99,999.99 (numeric 14,2).
+// Returns the amount, null for empty, or an error message.
+export const MAX_FEE = 999_999_999_999.99;
+const FEE = /^(?:₹|rs\.?)?\s*(\d+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)(\.\d{1,2})?$/i;
+const FEE_HELP = "Fee must be an amount in rupees, like 50000 or 1,25,000.50.";
+
 export function parseFee(text: string): { fee: number | null } | { error: string } {
-  const t = String(text ?? "").replace(/[₹\s]/g, "").replace(/^rs\.?/i, "");
+  const t = String(text ?? "").trim();
   if (!t) return { fee: null };
-  const whole = t.split(".")[0];
-  const grouped = !whole.includes(",") || /^\d{1,2}(,\d{2})*,\d{3}$/.test(whole) || /^\d{1,3}(,\d{3})+$/.test(whole);
-  if (!grouped || !/^\d+(\.\d{1,2})?$/.test(t.replace(/,/g, ""))) {
-    return { error: "Fee must be a number in rupees, like 50000 or 1,25,000 (at most 2 decimal places)." };
-  }
-  return { fee: Number(t.replace(/,/g, "")) };
+  const m = FEE.exec(t);
+  if (!m) return { error: FEE_HELP };
+  const fee = Number(m[1].replace(/,/g, "") + (m[2] ?? ""));
+  if (fee > MAX_FEE) return { error: "Fee is too large. The most it can be is ₹ 9,99,99,99,99,999.99." };
+  return { fee };
 }
 
 // Checks a new project before it goes to the database (which checks again).

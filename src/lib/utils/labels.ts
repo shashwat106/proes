@@ -76,3 +76,6 @@ export function whenDue(due: string, status: Status): { text: string; tone: "lat
   if (isOpenStatus(status) && n === 0) return { text: "Today", tone: "today" };
   return { text: nearDate(due), tone: "" };
 }
+
+// Subproject codes in number order: 20015-101, 20015-999, 20015-1000 (not as text, which puts 1000 before 101).
+export const byCode = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });

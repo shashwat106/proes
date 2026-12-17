@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countProgress, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso } from "@/lib/utils/labels";
+import { byCode, countProgress, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso } from "@/lib/utils/labels";
 
 test("firmDate uses India time, not the server's UTC clock", () => {
   // 20:00 UTC on 16 Dec is 01:30 on 17 Dec in India.
@@ -61,4 +61,9 @@ test("projectState counts only live subprojects", () => {
   assert.equal(projectState({ status: "active", close_requested_at: "x" }, prog).text, "Waiting to close");
   assert.equal(projectState({ status: "closed", close_requested_at: null }, prog).text, "Closed");
   assert.equal(projectState({ status: "active", close_requested_at: null }, countProgress([])).text, "No subprojects");
+});
+
+test("byCode sorts subproject codes by number, past 999", () => {
+  assert.deepEqual(["20015-1000", "20015-1001", "20015-101", "20015-999"].sort(byCode), ["20015-101", "20015-999", "20015-1000", "20015-1001"]);
+  assert.deepEqual(["20016-101", "20015-1000"].sort(byCode), ["20015-1000", "20016-101"]);
 });

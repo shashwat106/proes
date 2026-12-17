@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireMe } from "@/lib/authentication/session";
 import { assignablePeople, myWork, sendBackNotes, teamPeople } from "@/features/subprojects/subproject.repository";
 import { type Sub } from "@/types";
-import { daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/utils/labels";
+import { byCode, daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/utils/labels";
 import WorkBoard, { type Card, type Column } from "@/features/subprojects/components/WorkBoard";
 import SubList from "@/features/subprojects/components/SubList";
 import ProjectBlock from "@/features/projects/components/ProjectBlock";
@@ -59,7 +59,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     && (!statuses || statuses.includes(s.status))
     && (!term || `${s.project.name} ${s.project.code} ${s.project.client.name} ${s.name}`.toLowerCase().includes(term)));
   const byProj = new Map<string, Sub[]>();
-  for (const s of [...mineByRole].sort((a, b) => a.project.code - b.project.code || a.code.localeCompare(b.code))) {
+  for (const s of [...mineByRole].sort((a, b) => a.project.code - b.project.code || byCode(a.code, b.code))) {
     byProj.set(s.project.id, [...(byProj.get(s.project.id) ?? []), s]);
   }
   const board = !byProject;
