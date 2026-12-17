@@ -1,5 +1,5 @@
 "use client";
-import { fd } from "@/lib/utils/labels";
+import { byDue, fd } from "@/lib/utils/labels";
 import { useContext, useEffect, useRef, useState, useTransition } from "react";
 import { ToolSlot } from "@/components/layout/tool-slot";
 import { createPortal } from "react-dom";
@@ -66,7 +66,9 @@ export default function SubList({
   const isBoss = (s: Sub) => bossOf === "all" || bossOf.includes(s.project.team_id);
   const canEdit = (s: Sub) => !viewOnly && s.status !== "closed";
   const term = q.trim().toLowerCase();
-  const found = term ? subs.filter((s) => `${s.name} ${s.code} ${s.doer?.full_name ?? ""} ${s.reviewer?.full_name ?? ""}`.toLowerCase().includes(term)) : subs;
+  // Always in due-date order, earliest first (same day: by number), whatever order the page passed them in.
+  const ordered = [...subs].sort(byDue);
+  const found = term ? ordered.filter((s) => `${s.name} ${s.code} ${s.doer?.full_name ?? ""} ${s.reviewer?.full_name ?? ""}`.toLowerCase().includes(term)) : ordered;
   const isLater = (s: Sub) => !!laterAfter && !term && s.status === "not_started" && s.due > laterAfter;
   const hidden = allLater ? 0 : found.filter(isLater).length;
   const shown = hidden ? found.filter((s) => !isLater(s)) : found;

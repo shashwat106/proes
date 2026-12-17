@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byCode, countProgress, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso } from "@/lib/utils/labels";
+import { byCode, byDue, countProgress, fullDate, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso } from "@/lib/utils/labels";
 
 test("firmDate uses India time, not the server's UTC clock", () => {
   // 20:00 UTC on 16 Dec is 01:30 on 17 Dec in India.
@@ -29,9 +29,9 @@ test("isArchived: closed more than a year ago, by closing time or else close dat
 });
 
 test("whenDue reads late, today and future dates", () => {
-  assert.deepEqual(whenDue(isoInDays(-3), "in_progress"), { text: "3 days late", tone: "late" });
-  assert.deepEqual(whenDue(isoInDays(-1), "not_started"), { text: "1 day late", tone: "late" });
-  assert.deepEqual(whenDue(todayIso(), "in_progress"), { text: "Today", tone: "today" });
+  assert.deepEqual(whenDue(isoInDays(-3), "in_progress"), { text: fullDate(isoInDays(-3)), tone: "late", note: "3 days late" });
+  assert.deepEqual(whenDue(isoInDays(-1), "not_started"), { text: fullDate(isoInDays(-1)), tone: "late", note: "1 day late" });
+  assert.deepEqual(whenDue(todayIso(), "in_progress"), { text: fullDate(todayIso()), tone: "today", note: "Today" });
   // Submitted or closed work is never "late".
   assert.equal(whenDue(isoInDays(-3), "submitted").tone, "");
   assert.equal(whenDue(isoInDays(-3), "closed").tone, "");
@@ -66,4 +66,15 @@ test("projectState counts only live subprojects", () => {
 test("byCode sorts subproject codes by number, past 999", () => {
   assert.deepEqual(["20015-1000", "20015-1001", "20015-101", "20015-999"].sort(byCode), ["20015-101", "20015-999", "20015-1000", "20015-1001"]);
   assert.deepEqual(["20016-101", "20015-1000"].sort(byCode), ["20015-1000", "20016-101"]);
+});
+
+test("fullDate shows day, date, month and year", () => {
+  assert.equal(fullDate("2027-03-31"), "Wed 31 Mar 2027");
+  assert.equal(fullDate("2026-12-17"), "Thu 17 Dec 2026");
+  assert.equal(fullDate("2027-01-04"), "Mon 4 Jan 2027");
+});
+
+test("byDue puts the earliest due date first, then the lower number", () => {
+  const list = [{ due: "2027-02-01", code: "20015-102" }, { due: "2027-01-15", code: "20015-1000" }, { due: "2027-01-15", code: "20015-999" }];
+  assert.deepEqual([...list].sort(byDue).map((s) => s.code), ["20015-999", "20015-1000", "20015-102"]);
 });

@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Sub } from "@/types";
-import { fd, whenDue } from "@/lib/utils/labels";
+import { whenDue } from "@/lib/utils/labels";
 import { changeDue } from "@/features/subprojects/subproject.actions";
 
 // The due date, edited in place. The browser's own date field lies invisibly over the text,
@@ -14,7 +14,7 @@ export default function DueCell({ sub, canChange }: { sub: Sub; canChange: boole
   const [saved, setSaved] = useState(sub.due);
   const [err, setErr] = useState("");
   const w = whenDue(saved, sub.status);
-  const text = <span className={w.tone === "late" ? "red" : w.tone === "today" ? "today" : undefined}>{w.text}</span>;
+  const text = <span className={w.tone === "late" ? "red" : w.tone === "today" ? "today" : undefined} title={w.note || undefined} style={{ whiteSpace: "nowrap" }}>{w.text}</span>;
   if (!canChange) return text;
 
   const save = (due: string) =>
@@ -30,7 +30,7 @@ export default function DueCell({ sub, canChange }: { sub: Sub; canChange: boole
     <span>
       <label className="dwrap" title="Change due date">
         {text}
-        <input type="date" className="dpick" value={saved} disabled={busy} aria-label={`Due ${fd(saved)}, change due date`}
+        <input type="date" className="dpick" value={saved} disabled={busy} aria-label={`Due ${w.text}${w.note ? `, ${w.note.toLowerCase()}` : ""}, change due date`}
           onChange={(e) => save(e.target.value)} />
       </label>
       {err && <span className="err" role="alert" style={{ display: "block", fontSize: 12 }}>{err}</span>}

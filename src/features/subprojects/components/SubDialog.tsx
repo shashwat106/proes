@@ -133,9 +133,9 @@ export default function SubDialog({
             <div className="chips2">
               <StatusTag status={sub.status} />
               <span className={`chip2 ${w.tone === "late" ? "late" : w.tone === "today" ? "tdy" : ""}`}>
-                {w.tone !== "late" && "Due "}
-                {canAssign ? <DueCell key={sub.due} sub={sub} canChange /> : w.tone === "today" ? "today" : w.text}
-                {w.tone === "late" && `, due ${fd(sub.due)}`}
+                <span style={{ marginRight: "0.3em" }}>Due</span>
+                {canAssign ? <DueCell key={sub.due} sub={sub} canChange /> : w.text}
+                {w.note && `, ${w.note.toLowerCase()}`}
               </span>
             </div>
           </div>
