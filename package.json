@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "test:access": "node scripts/test-access.mjs"
+    "test:access": "node scripts/test-access.mjs",
+    "test:fresh": "node scripts/test-fresh.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

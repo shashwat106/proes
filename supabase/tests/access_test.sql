@@ -409,4 +409,23 @@ select pg_temp.expect(not (select public.is_archived(p) from public.projects p w
 select pg_temp.as_user('vikram@acupro.in');
 select pg_temp.expect(exists (select 1 from public.projects where code = 20015), 'partners see the archive');
 
+-- Team manager: a manager whose access is off stays the manager when the team is saved (bug fix 2026-12-17).
+reset role;
+update public.profiles set active = false where email = 'arjun@acupro.in';
+create temp table team_a_members on commit drop as
+  select coalesce(array_agg(user_id), '{}') as ids from public.team_members where team_id = '22222222-0000-0000-0000-00000000000a';
+grant select on team_a_members to authenticated;
+select pg_temp.as_user('neha@acupro.in');
+select public.save_team('22222222-0000-0000-0000-00000000000a', 'Team A renamed', pg_temp.pid('arjun@acupro.in'), (select ids from team_a_members));
+select pg_temp.expect((select name = 'Team A renamed' and manager_id = pg_temp.pid('arjun@acupro.in') from public.teams where id = '22222222-0000-0000-0000-00000000000a'),
+  'a team can be saved while its manager''s access is off, and keeps that manager');
+select pg_temp.expect((select count(*) from public.team_members where team_id = '22222222-0000-0000-0000-00000000000a') = (select coalesce(array_length(ids, 1), 0) from team_a_members),
+  'saving the team keeps its members');
+select pg_temp.blocked($$select public.save_team('22222222-0000-0000-0000-00000000000a', 'Team A', pg_temp.pid('riya@acupro.in'), '{}')$$,
+  'a team member cannot be made a team manager');
+select pg_temp.blocked($$select public.save_team('22222222-0000-0000-0000-00000000000a', '  ', pg_temp.pid('arjun@acupro.in'), '{}')$$,
+  'a team needs a name');
+select pg_temp.expect(public.save_team(null, 'Team Z', pg_temp.pid('arjun@acupro.in'), '{}') is not null,
+  'a manager whose access is off can be picked for a new team (the list shows "access off")');
+
 rollback;

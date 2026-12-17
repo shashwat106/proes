@@ -2,7 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveTeam } from "@/app/actions";
-import { type P, type T, type M, levelName, initials } from "./people";
+import { type P, type T, type M, levelName, initials, hasLeft } from "./people";
 
 // The Teams tab of People & teams: one card per team (manager and members; click to edit), and + Create team.
 // Partners and admins are in every team, so they are not picked as members. A team member is in one team:
@@ -21,16 +21,23 @@ export default function TeamsAdmin({ people, teams, members }: { people: P[]; te
     return () => clearTimeout(t);
   }, [msg]);
 
-  const current = people.filter((p) => p.active && !p.left_at);
-  const leads = current.filter((p) => p.role === "manager" || p.role === "partner");
-  const pickable = current.filter((p) => p.role === "manager" || p.role === "member");
+  // Who can lead a team: managers and partners who have not left, whether their access is on or off
+  // (save_team accepts the same people). The team's current manager is always listed, so the select never
+  // shows someone else's name when the manager's access is off.
+  const canLead = (p: P) => (p.role === "manager" || p.role === "partner") && !p.left_at;
+  const leadsFor = (currentId: string) => people.filter((p) => canLead(p) || p.id === currentId);
+  const leadNote = (p: P) => (hasLeft(p) ? " (has left)" : p.left_at ? " (leaving)" : !p.active ? " (access off)" : "");
+  const leads = people.filter(canLead);
+  // Members: managers and team members who have not left, access on or off (save_team keeps the same people),
+  // so someone whose access is off can still be seen and taken out of a team.
+  const pickable = people.filter((p) => (p.role === "manager" || p.role === "member") && !p.left_at);
   const name = (id: string) => people.find((p) => p.id === id)?.full_name ?? "";
   const teamOf = (id: string, not: string | null) => teams.find((t) => t.id !== not && members.some((m) => m.team_id === t.id && m.user_id === id))?.name;
 
   const openTeam = (t: T | null) => {
     setErr(""); setMq("");
     setEdit(t ? { id: t.id, name: t.name, manager: t.manager_id, members: members.filter((m) => m.team_id === t.id).map((m) => m.user_id) }
-      : { id: null, name: "", manager: leads[0]?.id ?? "", members: [] });
+      : { id: null, name: "", manager: (leads.find((p) => p.active) ?? leads[0])?.id ?? "", members: [] });
   };
   const save = () =>
     start(async () => {
@@ -80,7 +87,8 @@ export default function TeamsAdmin({ people, teams, members }: { people: P[]; te
               <div><label htmlFor="tmg">Manager</label>
                 <select id="tmg" className="in" value={edit.manager}
                   onChange={(e) => setEdit({ ...edit, manager: e.target.value, members: edit.members.filter((x) => x !== e.target.value) })}>
-                  {leads.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+                  {!edit.manager && <option value="">Pick a manager</option>}
+                  {leadsFor(edit.manager).map((p) => <option key={p.id} value={p.id}>{p.full_name}{leadNote(p)}</option>)}
                 </select></div>
               <fieldset className="mpick">
                 <legend className="fl">Members <span className="sm">{edit.members.length} picked</span></legend>
@@ -99,7 +107,7 @@ export default function TeamsAdmin({ people, teams, members }: { people: P[]; te
                         <input type="checkbox" className="ck" checked={picked}
                           onChange={(e) => setEdit({ ...edit, members: e.target.checked ? [...edit.members, p.id] : edit.members.filter((x) => x !== p.id) })} />
                         <span style={{ flex: 1 }}>{p.full_name}</span>
-                        <span className="sm">{other ? (picked ? `Moves from ${other}` : `In ${other}`) : levelName(p.role)}</span>
+                        <span className="sm">{other ? (picked ? `Moves from ${other}` : `In ${other}`) : levelName(p.role)}{!p.active ? " · access off" : ""}</span>
                       </label>
                     );
                   })}
