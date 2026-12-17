@@ -9,11 +9,10 @@ import ProjectClose from "@/features/projects/components/ProjectClose";
 
 
 // One project: its details, every subproject the viewer may see, and the line to send it to the admin.
-export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ subs?: string }> }) {
+export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireMe();
   const { id } = await params;
   // Set by Create project when the project was made but its subprojects file was refused.
-  const subsError = (await searchParams).subs;
   const p = await projectById(id);
   if (!p) notFound();
   const [subs, people, teamPpl] = await Promise.all([projectSubprojects(p.id), assignablePeople(), teamPeople([p.team_id])]);
@@ -48,7 +47,6 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         {p.renewal_date && <span>Renewal <b>{fdy(p.renewal_date)}</b></span>}
         {(firm || boss) && p.fee != null && <span>Fee <b>{inr(p.fee)}</b>{p.fee_basis ? `, ${p.fee_basis.toLowerCase()}` : ""}{p.fee_status ? ` (${p.fee_status.toLowerCase()})` : ""}</span>}
       </div>
-      {subsError && <div className="closeln back2" role="alert" style={{ margin: "0 0 14px" }}>The project was created, but its subprojects were not added: {subsError} Use Import subprojects to try again.</div>}
       {/* The note is for the team that has to fix it, not for the admin or partner who wrote it. */}
       {!firm && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
       <div className="card">
