@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { requireMe, ROLE_LABEL } from "@/lib/authentication/session";
 import { idleLogoutMinutes } from "@/lib/database/settings";
@@ -33,7 +34,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="wrap wide">
       <header className="pillnav">
-        <Link href="/" className="logo" aria-label="Acupro, home"><span className="mk" aria-hidden="true">A</span><span className="wm">Acupro</span></Link>
+        <Link href="/" className="logo" aria-label="Acupro Consulting, home">
+          <Image className="wm" src="/brand/acupro-consulting-logo.png" alt="" width={80} height={35} priority />
+          <Image className="mk" src="/brand/acupro-mark.png" alt="" width={30} height={30} />
+        </Link>
         <Nav items={items} />
         <div className="me">
           <span className="av" aria-hidden="true">{me.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>

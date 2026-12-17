@@ -1,12 +1,13 @@
 :root,:root[data-theme]{color-scheme:light;--bg:#F3F4F6;--ink:#212529;--mut:#5C636B;--line:#DEE2E6;--soft:#ECEEF1;--blue:#1F2E4A;--blue2:#15203A;--red:#B3261E;--pick:#E2E7EF;--linen:#E9ECEF;--card:#FFFFFF;--on:#FFFFFF;--tint:#F8F9FA;--hover:#EEF0F3;--band-hover:#DFE3E8;--tag-bg:#ECEEF1;--ink2:#495057;--faint:#687079;--faint2:#9AA1A9;--edge:#CED4DA;--edge-soft:#CED4DA;--edge-strong:#8A929B;--check:#8A929B;--acc-mid:#4A5A78;--acc-tint:#EEF1F5;--acc-tint2:#E9EDF3;--ok-bg:#E4EFE3;--ok-ink:#2F5A36;--ok-edge:#C5DCC4;--warn-bg:#F7EDD9;--warn-ink:#7A5518;--warn-edge:#EBD8B2;--info-bg:#E5EBF1;--info-ink:#38567A;--info-edge:#CCD8E5;--bad-bg:#FBEDEB;--bad-bg2:#FDEEEC;--bad-edge:#EFCFCB;--shade-rgb:33,37,41;--acc-rgb:31,46,74;--card-rgb:255,255,255;--ease-out:cubic-bezier(.23,1,.32,1);--t-hover:110ms;--t-pop:140ms;--t-enter:170ms;--rise:6px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-plex),system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-ui),system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 a{color:var(--blue);text-decoration:none}a:where(:hover){color:var(--blue2)} /* :where keeps this weaker than any class, so a link styled as a button keeps its own colours on hover */
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .wrap{max-width:960px;margin:0 auto;padding:20px 20px 64px}
 .top{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding-bottom:28px;font-size:14px}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;margin-right:10px}
+.brand img{display:block;height:auto}
 .mark{width:26px;height:26px;border-radius:7px;background:var(--blue);color:var(--on);display:grid;place-items:center;font-size:12px}
 .top nav{display:flex;flex-wrap:wrap;gap:4px 16px;flex:1}
 .top nav button{border:0;background:none;padding:6px 0;cursor:pointer;color:var(--mut);font-weight:500}
@@ -16,7 +17,7 @@ button{font:inherit;color:inherit}
 .lnk:hover{text-decoration:underline}
 .head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
 .lab{font-size:13px;font-weight:600;color:var(--mut)}
-h1{margin:4px 0 0;font-size:30px;line-height:1.15;font-weight:700}
+h1{margin:4px 0 0;font-size:30px;line-height:1.15;font-weight:600;font-family:var(--font-head),Georgia,serif}
 h2{margin:0;font-size:17px;font-weight:700}
 .meta{font-size:14px;color:var(--mut);margin:12px 0 20px}
 .stack{display:flex;flex-direction:column;gap:20px}
@@ -233,7 +234,7 @@ select.in{height:44px}
 /* Top navigation: a light floating bar in the app's own style */
 .pillnav{position:sticky;top:12px;z-index:20;display:flex;align-items:center;gap:8px;margin:0 0 30px;padding:7px 8px 7px 10px;background:rgba(var(--card-rgb),.88);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px rgba(var(--shade-rgb),.06),0 1px 2px rgba(var(--shade-rgb),.04)}
 .pillnav .logo{display:flex;align-items:center;gap:9px;flex:none;padding:0 14px 0 2px;margin-right:4px;border-right:1px solid var(--line);color:var(--ink);font-weight:700;font-size:15px;letter-spacing:-.01em}
-.pillnav .logo .mk{width:30px;height:30px;border-radius:9px;background:var(--blue);color:var(--on);display:grid;place-items:center;font-size:13px;font-weight:800}
+.pillnav .logo img{display:block}.pillnav .logo .mk{display:none;width:30px;height:30px}
 .pillnav nav{display:flex;align-items:center;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .pillnav .navl{flex:none;height:36px;padding:0 14px;border-radius:10px;display:inline-flex;align-items:center;white-space:nowrap;color:var(--mut);font-size:14px;font-weight:500;box-shadow:none}
 .pillnav .navl:hover{color:var(--ink);background:var(--hover)}
@@ -247,7 +248,7 @@ select.in{height:44px}
 .pillnav form{margin:0;display:flex}
 .pillnav .out{width:34px;height:34px;border:0;border-radius:10px;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}
 .pillnav .out:hover{background:var(--hover);color:var(--red)}
-@media(max-width:760px){.pillnav .who{display:none}.pillnav .logo .wm{display:none}.pillnav .logo{padding-right:8px}}
+@media(max-width:760px){.pillnav .who{display:none}.pillnav .logo .wm{display:none}.pillnav .logo .mk{display:block}.pillnav .logo{padding-right:8px}}
 @media(max-width:480px){.pillnav{gap:2px;padding:6px}.pillnav .logo{border:0;padding:0;margin:0}.pillnav .navl{padding:0 8px;font-size:13px}.pillnav .me{padding-left:6px;gap:4px}.pillnav .av{display:none}}
 @media(max-width:520px){.pillnav .who{display:none}}
 
@@ -440,7 +441,6 @@ input.datef{background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://
 body{line-height:1.45}
 .wrap.wide{max-width:1240px;padding:14px 24px 72px}
 .pillnav{margin-bottom:28px;background:rgba(var(--card-rgb),.9)}
-.pillnav .logo .mk{font-weight:700}
 .pillnav .navl{height:38px;font-size:15px}
 .pillnav .navl.on{color:var(--blue2)}
 /* My work board */

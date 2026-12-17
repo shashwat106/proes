@@ -31,7 +31,9 @@ export async function proxy(request: NextRequest) {
   if (!data?.claims && !open) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.search = "";
+    // A refused Google sign-in (say, a personal Gmail) can come back to any page with ?error=...: keep it, so the
+    // sign-in page says why instead of showing nothing.
+    url.search = request.nextUrl.searchParams.has("error") ? "?error=google" : "";
     return NextResponse.redirect(url);
   }
   response.headers.set("X-Frame-Options", "DENY");
@@ -41,5 +43,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/).*)"],
 };

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { signInWithGoogle } from "@/features/authentication/auth.actions";
 import TestLogin from "@/features/authentication/components/TestLogin";
 import { testLoginsAllowed } from "@/config/environment";
@@ -8,8 +9,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <main className="login">
       <div className="card">
-        <div className="brand" style={{ marginBottom: 18 }}>
-          <span className="mark">A</span>Acupro
+        <div className="brand" style={{ marginBottom: 22 }}>
+          <Image src="/brand/acupro-consulting-logo.png" alt="Acupro Consulting" width={150} height={66} priority />
         </div>
         <h1 style={{ fontSize: 24 }}>Sign in</h1>
         <p className="meta" style={{ margin: "8px 0 22px" }}>Use your firm Google account.</p>
