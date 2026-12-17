@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isHeaderRow, parseCsv, subprojectRoom, toIso } from "@/lib/utils/sheet";
+import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
 
 test("toIso reads the firm's date formats and Excel dates", () => {
   assert.equal(toIso("31-03-2027"), "2027-03-31");
@@ -34,11 +34,4 @@ test("isHeaderRow never swallows a data row, even a broken one", () => {
   assert.equal(isHeaderRow(["Project status review", "11-08-2027"]), false);
   assert.equal(isHeaderRow(["TDS return", new Date(2027, 6, 31)]), false);
   assert.equal(isHeaderRow(["", ""]), false);
-});
-
-test("subprojectRoom counts the numbers left up to 999", () => {
-  assert.equal(subprojectRoom(null), 899);
-  assert.equal(subprojectRoom(101), 898);
-  assert.equal(subprojectRoom(998), 1);
-  assert.equal(subprojectRoom(999), 0);
 });

@@ -628,4 +628,19 @@ select pg_temp.blocked($$select public.create_project_with_subprojects('Member m
   'a member cannot create a project this way either');
 reset role;
 
+-- ---------------------------------------------------------------- no limit on subprojects per project (2026-12-17)
+reset role;
+create temp table big on commit drop as
+  select id, code from public.projects where status = 'active' and close_requested_at is null order by code limit 1;
+grant select on big to authenticated;
+insert into public.subprojects (project_id, seq, code, name, due, category, created_by)
+  select id, 999, code || '-999', 'Number 999', date '2027-06-30', 'non_statutory', pg_temp.pid('vikram@acupro.in') from big;
+select pg_temp.as_user('vikram@acupro.in');
+select public.import_subprojects((select jsonb_build_array(jsonb_build_object('code', code, 'name', 'After 999', 'due', '2027-07-31'),
+                                                           jsonb_build_object('code', code, 'name', 'And again', 'due', '2027-08-31')) from big));
+reset role;
+select pg_temp.expect((select array_agg(code order by seq) from public.subprojects where project_id = (select id from big) and seq >= 999)
+    = array[(select code from big) || '-999', (select code from big) || '-1000', (select code from big) || '-1001'],
+  'a project keeps numbering past 999 (1000, 1001)');
+
 rollback;

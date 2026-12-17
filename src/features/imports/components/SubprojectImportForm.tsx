@@ -6,8 +6,7 @@ import { dmy } from "@/lib/utils/labels";
 import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
 import { IMPORT_LIMITS } from "@/config/business-rules";
 
-// room: how many more subprojects the project can take (numbers run 101 to 999).
-type Proj = { code: number; name: string; team: string; room: number };
+type Proj = { code: number; name: string; team: string };
 type Row = { line: number; code: string; name: string; due: string; proj?: Proj; problem?: string };
 
 // Import subprojects from Excel (.xlsx or .csv).
@@ -171,7 +170,6 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
 // (a leading project-code column is ignored if present); otherwise code, name, due date.
 function toRows(data: unknown[][], target: string, projects: Proj[]): Row[] {
   const out: Row[] = [];
-  const taken = new Map<string, number>();
   let first = true;
   data.forEach((raw, i) => {
     const cells = raw.map((v) => (v instanceof Date ? v : String(v ?? "").trim()));
@@ -187,15 +185,7 @@ function toRows(data: unknown[][], target: string, projects: Proj[]): Row[] {
     const due = toIso(d);
     const code = String(c ?? ""), name = String(n ?? "");
     const proj = projects.find((p) => String(p.code) === code);
-    let problem = !proj ? "No project with this code" : !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined;
-    // Rows past a project's last free number (999) are refused here, before the import, rather than failing it.
-    if (!problem && proj) {
-      const used = (taken.get(code) ?? 0) + 1;
-      if (used > proj.room) problem = proj.room > 0
-        ? `Project ${code} has room for ${proj.room} more subproject${proj.room === 1 ? "" : "s"} (numbers end at 999)`
-        : `Project ${code} has no subproject numbers left (they end at 999)`;
-      else taken.set(code, used);
-    }
+    const problem = !proj ? "No project with this code" : !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined;
     out.push({ line: i + 1, code, name, due, proj, problem });
   });
   return out;

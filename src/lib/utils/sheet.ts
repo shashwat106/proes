@@ -49,7 +49,3 @@ export function isHeaderRow(cells: unknown[]): boolean {
   };
   return filled.filter(heading).length >= Math.max(1, Math.ceil((filled.length * 2) / 3));
 }
-
-// Subproject numbers run 101 to 999 within a project. How many more fit, given its highest number so far.
-export const SUB_NUMBER_LAST = 999;
-export const subprojectRoom = (lastSeq: number | null | undefined) => SUB_NUMBER_LAST - Math.max(lastSeq ?? 0, 100);

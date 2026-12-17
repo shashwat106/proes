@@ -4,7 +4,6 @@ import { must } from "@/lib/database/read";
 import { allRows } from "@/lib/database/paging";
 import { isUuid } from "@/lib/validation/ids";
 import { firmDate, NO_PROGRESS, type Progress } from "@/lib/utils/labels";
-import { subprojectRoom } from "@/lib/utils/sheet";
 import { pageFrom } from "@/lib/utils/page-number";
 import type { ProjectDetail, ProjectRow } from "./project.types";
 import type { Waiting } from "./components/CloseReview";
@@ -84,12 +83,9 @@ export async function existingProjectNames() {
 }
 
 // Projects that can take new subprojects (active, not waiting to close), for Import subprojects.
-// room: how many more subprojects each can take (numbers run 101 to 999), from its highest number so far.
 export async function projectsTakingWork() {
   const db = await supabaseServer();
-  type Raw = { id: string; code: number; name: string; team: { name: string }; progress: { last_seq: number | null }[] };
-  const rows = await allRows<Raw>((a, b) => db.from("projects")
-    .select("id, code, name, team:teams(name), progress:project_progress(last_seq)").eq("status", "active").is("close_requested_at", null)
+  return allRows<{ id: string; code: number; name: string; team: { name: string } }>((a, b) => db.from("projects")
+    .select("id, code, name, team:teams(name)").eq("status", "active").is("close_requested_at", null)
     .order("code").order("id").range(a, b));
-  return rows.map(({ progress, ...p }) => ({ ...p, room: subprojectRoom(progress[0]?.last_seq) }));
 }
