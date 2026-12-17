@@ -22,10 +22,13 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  const { data } = await supabase.auth.getUser();
+  // getClaims refreshes an expiring session, then checks the token's signature locally (no call to the sign-in
+  // server on every request). Pages still confirm the person with the sign-in server (requireMe), and the
+  // database checks the token on every query.
+  const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
   const open = path.startsWith("/login") || path.startsWith("/auth");
-  if (!data.user && !open) {
+  if (!data?.claims && !open) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

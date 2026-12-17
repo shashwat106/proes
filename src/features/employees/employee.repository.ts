@@ -12,10 +12,9 @@ export async function peopleAndTeams() {
     allRows<P>((a, b) => db.from("profiles").select("id, email, full_name, role, active, left_at, last_day").order("full_name").order("id").range(a, b)),
     must<T[]>(db.from("teams").select("id, name, manager_id").order("name")),
     allRows<M>((a, b) => db.from("team_members").select("team_id, user_id").order("team_id").order("user_id").range(a, b)),
-    allRows<{ doer_id: string | null; reviewer_id: string | null }>((a, b) =>
-      db.from("subprojects").select("doer_id, reviewer_id").neq("status", "closed").order("id").range(a, b)),
+    allRows<{ person_id: string; open: number }>((a, b) =>
+      db.from("open_work_by_person").select("person_id, open").order("person_id").range(a, b)),
   ]);
-  const openWork: Record<string, number> = {};
-  for (const s of open) for (const id of new Set([s.doer_id, s.reviewer_id])) if (id) openWork[id] = (openWork[id] ?? 0) + 1;
+  const openWork: Record<string, number> = Object.fromEntries(open.map((o) => [o.person_id, o.open]));
   return { people, teams, members, openWork };
 }

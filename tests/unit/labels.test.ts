@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso } from "@/lib/utils/labels";
+import { countProgress, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso } from "@/lib/utils/labels";
 
 test("firmDate uses India time, not the server's UTC clock", () => {
   // 20:00 UTC on 16 Dec is 01:30 on 17 Dec in India.
@@ -54,8 +54,11 @@ test("group numbers, money and missing values", () => {
 
 test("projectState counts only live subprojects", () => {
   const subs = [{ status: "closed", approval: "approved" }, { status: "in_progress", approval: "approved" }, { status: "in_progress", approval: "rejected" }];
-  assert.deepEqual(projectState({ status: "active", close_requested_at: null }, subs), { text: "1 of 2 closed", tone: "" });
-  assert.equal(projectState({ status: "active", close_requested_at: "x" }, subs).text, "Waiting to close");
-  assert.equal(projectState({ status: "closed", close_requested_at: null }, subs).text, "Closed");
-  assert.equal(projectState({ status: "active", close_requested_at: null }, []).text, "No subprojects");
+  assert.deepEqual(countProgress(subs), { live: 2, closed: 1 });
+  const prog = countProgress(subs);
+  assert.deepEqual(projectState({ status: "active", close_requested_at: null }, prog), { text: "1 of 2 closed", tone: "" });
+  assert.equal(projectState({ status: "active", close_requested_at: null }, { live: 3, closed: 3 }).tone, "okc");
+  assert.equal(projectState({ status: "active", close_requested_at: "x" }, prog).text, "Waiting to close");
+  assert.equal(projectState({ status: "closed", close_requested_at: null }, prog).text, "Closed");
+  assert.equal(projectState({ status: "active", close_requested_at: null }, countProgress([])).text, "No subprojects");
 });

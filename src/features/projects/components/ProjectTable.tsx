@@ -21,7 +21,7 @@ export default function ProjectTable({ list, showClient = true, showRenewal = fa
         </thead>
         <tbody>
           {list.map((p) => {
-            const st = projectState(p, p.subs);
+            const st = projectState(p, p.progress);
             return (
               <tr key={p.id}>
                 <td className="num">{p.code}</td>
@@ -41,15 +41,14 @@ export default function ProjectTable({ list, showClient = true, showRenewal = fa
 }
 
 function Progress({ p }: { p: ProjectRow }) {
-  const subs = p.subs.filter((s) => s.approval !== "rejected");
-  const done = subs.filter((s) => s.status === "closed").length;
+  const { live, closed: done } = p.progress;
   if (p.status === "closed") return <span className="tag d">Closed</span>;
   if (p.close_requested_at) return <span className="tag p">Waiting to close</span>;
-  if (!subs.length) return <span className="sm">No subprojects</span>;
+  if (!live) return <span className="sm">No subprojects</span>;
   return (
-    <span className="prog" title={`${done} of ${subs.length} subprojects closed`}>
-      <span className="bar2"><span style={{ width: `${subs.length ? (done / subs.length) * 100 : 0}%` }} /></span>
-      <span className="sm">{done}/{subs.length}</span>
+    <span className="prog" title={`${done} of ${live} subprojects closed`}>
+      <span className="bar2"><span style={{ width: `${(done / live) * 100}%` }} /></span>
+      <span className="sm">{done}/{live}</span>
     </span>
   );
 }

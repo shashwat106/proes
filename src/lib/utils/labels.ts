@@ -48,13 +48,18 @@ export const groupNo = (code: number) => `G-${String(code - GROUP_CODE_BASE).pad
 export const NONE = "–";
 export const fdy = (iso: string | null) => (!iso ? NONE : iso.slice(0, 4) === todayIso().slice(0, 4) ? fd(iso) : `${fd(iso)} ${iso.slice(0, 4)}`);
 // How far a project has got, as the team page shows it: "Closed", "Waiting to close" or "3 of 5 closed".
-export function projectState(p: { status: string; close_requested_at: string | null }, subs: { status: string; approval: string }[]) {
+// How far along a project is: its live (not rejected) subprojects, and how many of those are closed.
+export type Progress = { live: number; closed: number };
+export const NO_PROGRESS: Progress = { live: 0, closed: 0 };
+export function countProgress(subs: { status: string; approval: string }[]): Progress {
   const live = subs.filter((s) => s.approval !== "rejected");
-  const done = live.filter((s) => s.status === "closed").length;
+  return { live: live.length, closed: live.filter((s) => s.status === "closed").length };
+}
+export function projectState(p: { status: string; close_requested_at: string | null }, { live, closed }: Progress) {
   if (p.status === "closed") return { text: "Closed", tone: "" };
   if (p.close_requested_at) return { text: "Waiting to close", tone: "wait" };
-  if (!live.length) return { text: "No subprojects", tone: "" };
-  return { text: `${done} of ${live.length} closed`, tone: live.length > 0 && done === live.length ? "okc" : "" };
+  if (!live) return { text: "No subprojects", tone: "" };
+  return { text: `${closed} of ${live} closed`, tone: closed === live ? "okc" : "" };
 }
 // 2027-03-31 → 31-03-2027, the way the firm writes dates in its files (import only).
 export const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}` : NONE);

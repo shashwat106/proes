@@ -16,12 +16,12 @@ export default function ExportProjects() {
       const head = ["Code", "Project", "Group no.", "Group", "Team", "Status", "Close date", "Renewal date", "Subprojects closed", "Subprojects", "Fee status", "Fee (INR)"]
         .map((value) => ({ value, fontWeight: "bold" as const }));
       const rows = list.map((p) => {
-        const subs = p.subs.filter((s) => s.approval !== "rejected");
+        const prog = p.progress[0] ?? { live: 0, closed: 0 };
         const status = isArchived(p) ? "Archived" : p.status === "closed" ? "Closed" : p.close_requested_at ? "Waiting to close" : "Active";
         return [
           { value: p.code, type: Number }, p.name, p.client ? groupNo(p.client.code) : "", p.client?.name ?? "", p.team?.name ?? "", status,
           date(p.close_date), date(p.renewal_date),
-          { value: subs.filter((s) => s.status === "closed").length, type: Number }, { value: subs.length, type: Number },
+          { value: prog.closed, type: Number }, { value: prog.live, type: Number },
           p.fee_status ?? "", p.fee == null ? null : { value: Number(p.fee), type: Number, format: "#,##0" },
         ];
       });

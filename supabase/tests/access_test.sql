@@ -455,4 +455,39 @@ select pg_temp.blocked($$select public.save_team('22222222-0000-0000-0000-000000
 select pg_temp.expect(public.save_team(null, 'Team Z', pg_temp.pid('arjun@acupro.in'), '{}') is not null,
   'a manager whose access is off can be picked for a new team (the list shows "access off")');
 
+-- Firm-scale access rules and database counts (2026-12-17). The counts must follow each person's access:
+-- a count over rows they can't see would leak how much work other teams have.
+reset role;
+create temp table truth on commit drop as
+  select s.project_id, count(*) filter (where s.approval <> 'rejected') as live,
+         count(*) filter (where s.approval <> 'rejected' and s.status = 'closed') as closed
+  from public.subprojects s group by s.project_id;
+grant select on truth to authenticated;
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect(not exists (select 1 from public.project_progress v full join truth t using (project_id)
+    where v.live is distinct from t.live or v.closed is distinct from t.closed),
+  'a partner''s project progress counts match every subproject');
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(not exists (select 1 from public.project_progress v where v.project_id not in (select id from public.projects)),
+  'a member gets progress only for projects she can see');
+select pg_temp.expect((select coalesce(sum(live), 0) from public.project_progress)
+    = (select count(*) from public.subprojects where approval <> 'rejected'),
+  'a member''s progress counts only the subprojects she can see');
+select pg_temp.expect((select count(*) from public.open_work_by_person) <= (select count(*) from public.profiles),
+  'open work by person is one row per person at most');
+select pg_temp.expect(coalesce((select open from public.open_work_by_person where person_id = pg_temp.pid('riya@acupro.in')), 0)
+    = (select count(*) from public.subprojects where status <> 'closed' and (doer_id = pg_temp.pid('riya@acupro.in') or reviewer_id = pg_temp.pid('riya@acupro.in'))),
+  'a member''s own open work count matches her open subprojects');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.expect((select sum(open) from public.open_work_by_person)
+    = (select count(*) from (select id, doer_id from public.subprojects where status <> 'closed' and doer_id is not null
+                              union select id, reviewer_id from public.subprojects where status <> 'closed' and reviewer_id is not null) x),
+  'the admin''s open work counts add up to every open assignment');
+reset role;
+select pg_temp.expect(not has_table_privilege('anon', 'public.project_progress', 'select')
+    and not has_table_privilege('anon', 'public.open_work_by_person', 'select'),
+  'signed-out visitors cannot read the counts');
+select pg_temp.expect(not has_function_privilege('anon', 'public.my_team_project_ids()', 'execute'),
+  'signed-out visitors cannot call the access helpers');
+
 rollback;

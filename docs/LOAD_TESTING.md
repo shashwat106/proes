@@ -1,0 +1,55 @@
+# Load testing: the whole firm at once
+
+Fills the local database to firm scale and has hundreds of simulated employees use the app at the same time,
+through real page requests and the same database calls the buttons make. Local Supabase only.
+
+## Firm-scale data
+
+| | |
+| --- | --- |
+| People | 300 (`load.001`–`load.300@acupro.in`, password `demo123`): 6 partners, 2 admins, 30 managers, 262 members |
+| Teams | 30, one manager each, 8–9 members |
+| Client groups | 800 |
+| Projects | 6,000 (4,114 active, 91 waiting to close, 920 closed this year, 882 archived) |
+| Subprojects | 80,648 |
+| Comments / log entries | 40,000 / 150,000 |
+
+## Run it
+
+1. Back up your local data first (the load goes into the app's own database, because sign-in only works there):
+   `docker exec supabase_db_acupro-practice pg_dump -U supabase_admin -d postgres -Fc -f /tmp/before_load.dump`
+2. Load: `node scripts/load/volume.mjs postgres` (about 40 s; refuses to run twice).
+3. Build and start the production server (development mode is much slower and not representative):
+   `npx next build`, then `npx next start --port 3200`.
+4. Simulate:
+   - Real working pace: `node scripts/load/simulate.mjs --users 300 --seconds 180 --think 15-45 --base http://127.0.0.1:3200`
+   - Stress (each person acts every 1–5 s, about ten times real use): `node scripts/load/simulate.mjs --users 300 --seconds 120 --base http://127.0.0.1:3200`
+5. Put your data back: empty the app tables, delete the `load.%` sign-in accounts, then
+   `pg_restore -U supabase_admin -d postgres --data-only --disable-triggers -n public -1 /tmp/before_load.dump`.
+
+The report lists each action's count, failures, and timings (p50 = half were faster, p95 = 95 in 100 were faster).
+Refusals by business rules (for example "Only the doer can send this for review" after a reassign) are listed
+apart from real failures.
+
+## Results (2026-12-17, one laptop, one Next.js server process)
+
+| Run | Actions | Failed | Typical (p50) | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Before the fixes, stress | 1,079 | 971 (90%) | 30 s (timeouts) | 30 s |
+| After, 300 people at a real pace | 1,865 | 0 | 0.14 s | 0.36 s |
+| After, 300 people at stress pace | 3,681 | 0 | 1.7 s (pages queue, saving stays 0.02 s) | 17 s |
+
+What was fixed:
+- Row-level security ran its permission functions once per row (a manager's Log took 72 s). The rules now work
+  out "my teams and projects" once per query (`20261217000300_fast_access_rules.sql`); the Log takes 0.045 s.
+  A check over all 313 people and 6 tables (5 million rows, one database snapshot) found every person sees
+  exactly the same rows as under the old rules.
+- Missing indexes (`20261217000200_scale_indexes.sql`).
+- Counts are made by the database (`project_progress`, `open_work_by_person`) instead of reading every
+  subproject; the Overview and Projects lists show 100 rows per page (they sent 3.5–4 MB of HTML each).
+- One sign-in check per page instead of three.
+
+Limit found: under stress, one Next.js server process tops out near 45 requests a second (about 15 pages a
+second); the database is not the limit. Real use by 300 people is about 5 pages a second. For headroom, host
+the app so it runs more than one server process (serverless hosting does this by itself, or two or more
+instances behind a load balancer).

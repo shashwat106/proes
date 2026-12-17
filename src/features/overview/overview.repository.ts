@@ -1,6 +1,6 @@
 import "server-only";
 import { supabaseServer } from "@/lib/database/server";
-import { allRows } from "@/lib/database/paging";
+import { must } from "@/lib/database/read";
 import { isoInDays, todayIso } from "@/lib/utils/labels";
 import { OVERVIEW_WINDOWS } from "@/config/business-rules";
 import { OPEN_STATUSES } from "@/config/statuses";
@@ -54,13 +54,14 @@ export async function overviewCounts(): Promise<Record<OverviewKind, number>> {
   return out;
 }
 
-export async function overviewSubs(kind: "late" | "soon" | "review"): Promise<OverviewSub[]> {
+// One page of a list (from, to: 0-based row numbers, at most 1000 apart).
+export async function overviewSubs(kind: "late" | "soon" | "review", from: number, to: number): Promise<OverviewSub[]> {
   const db = await supabaseServer();
-  return allRows<OverviewSub>((a, b) => subsQuery(db, kind, SUB_FIELDS).order("due").order("id").range(a, b));
+  return must<OverviewSub[]>(subsQuery(db, kind, SUB_FIELDS).order("due").order("id").range(from, to));
 }
 
-export async function overviewProjects(kind: "fee" | "renew"): Promise<OverviewProject[]> {
+export async function overviewProjects(kind: "fee" | "renew", from: number, to: number): Promise<OverviewProject[]> {
   const db = await supabaseServer();
-  return allRows<OverviewProject>((a, b) => projectsQuery(db, kind, PROJECT_FIELDS)
-    .order(kind === "renew" ? "renewal_date" : "code").order("id").range(a, b));
+  return must<OverviewProject[]>(projectsQuery(db, kind, PROJECT_FIELDS)
+    .order(kind === "renew" ? "renewal_date" : "code").order("id").range(from, to));
 }

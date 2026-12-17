@@ -39,7 +39,7 @@ tests/
   unit/                Unit tests for pure logic, run by npm run test:unit
   support/             Lets Node's test runner read the app's TypeScript
 scripts/
-  load/                Firm-scale sample data and the many-users simulation
+  load/                Firm-scale sample data and the many-users simulation (docs/LOAD_TESTING.md)
 docs/                  This file
 ```
 
@@ -67,7 +67,11 @@ and two copies drift apart. Actions only check input for a friendly message, the
 ## Rules for new code
 
 - A page never calls the database directly: add a function to the feature's repository.
-- A list that can grow past 1000 rows is read with `allRows()` and a stable order ending in `.order("id")`.
+- A list that can grow past 1000 rows is read with `allRows()` (or `allRowsAtOnce()` for lists read on every
+  visit) and a stable order ending in `.order("id")`. A list people scroll shows 100 rows a page (`Pager`).
+- Counts and totals are made by the database (a view with `security_invoker = true`), never by reading every row.
+- Row-level security never calls a function once per row: wrap it as `(select fn())`, or compare against a
+  set-returning helper (`id in (select public.my_team_project_ids())`). Check a new rule at firm scale.
 - Reads go through `must()` or `allRows()`, which raise errors. A failed read shows the error screen.
 - No fixed number or name in code: add it to `src/config/`. Rules the database also enforces are marked (db).
 - Dates are the firm's (India) dates: use `firmDate()` and `todayIso()`, never `.slice(0, 10)` on a timestamp.

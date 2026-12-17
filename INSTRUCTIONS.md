@@ -239,3 +239,11 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - Business rules stay in the database functions. There is no TypeScript service layer copying them.
 - Fixed values live in `src/config/`. Reads raise errors instead of showing an empty list, and `app/(app)/error.tsx` shows a Try again screen.
 - Before every push: `npx tsc --noEmit`, `npx eslint src`, `npm test` and `npx next build`.
+
+## Firm scale (2026-12-17)
+
+- The app was tested with 300 people, 6,000 projects and 80,000 subprojects (`docs/LOAD_TESTING.md`). Re-run the simulation after any change to access rules or to a page that lists work.
+- Access rules work out "my teams and projects" once per query, never once per row. A new rule gets the same treatment and a firm-scale timing.
+- Counts come from the database (`project_progress`, `open_work_by_person`), not from reading every subproject.
+- Long lists show 100 rows a page with Previous / Next (`LIST_PAGE_SIZE`).
+- For production, host so the app runs more than one server process; one process handles about 15 pages a second.

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { requireMe } from "@/lib/authentication/session";
 import { daysBetween, fd, inr, nearDate, NONE, todayIso } from "@/lib/utils/labels";
 import StatusTag from "@/components/ui/StatusTag";
-import { OVERVIEW_WINDOWS } from "@/config/business-rules";
+import { LIST_PAGE_SIZE, OVERVIEW_WINDOWS } from "@/config/business-rules";
+import Pager from "@/components/shared/Pager";
+import { pageFrom } from "@/lib/utils/page-number";
 import { OVERVIEW_KINDS, overviewCounts, overviewProjects, overviewSubs, type OverviewKind as Key, type OverviewSub as S } from "@/features/overview/overview.repository";
 
 const COUNTS: [Key, string][] = [
@@ -11,16 +13,20 @@ const COUNTS: [Key, string][] = [
 ];
 
 // The partner's first screen: what needs attention across the firm, as five counts. Each count opens its list.
-export default async function Overview({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+export default async function Overview({ searchParams }: { searchParams: Promise<{ show?: string; p?: string }> }) {
   await requireMe(["partner"]);
   const sp = await searchParams;
   const show: Key = sp.show && (OVERVIEW_KINDS as readonly string[]).includes(sp.show) ? (sp.show as Key) : "late";
   const isProjects = show === "fee" || show === "renew";
-  const [counts, subs, projects] = await Promise.all([
-    overviewCounts(),
-    isProjects ? Promise.resolve([]) : overviewSubs(show),
-    isProjects ? overviewProjects(show) : Promise.resolve([]),
+  // Counts first: they say how many pages the open list has, and the database reads only the page shown.
+  const counts = await overviewCounts();
+  const page = pageFrom(sp.p, counts[show], LIST_PAGE_SIZE);
+  const from = (page - 1) * LIST_PAGE_SIZE, to = page * LIST_PAGE_SIZE - 1;
+  const [subs, projects] = await Promise.all([
+    isProjects ? Promise.resolve([]) : overviewSubs(show, from, to),
+    isProjects ? overviewProjects(show, from, to) : Promise.resolve([]),
   ]);
+  const pageHref = (n: number) => `/overview?${new URLSearchParams({ ...(show !== "late" ? { show } : {}), ...(n > 1 ? { p: String(n) } : {}) })}`;
   const today = todayIso();
   const open = (s: S) => s.status === "not_started" || s.status === "in_progress";
   const label = COUNTS.find(([k]) => k === show)![1];
@@ -80,6 +86,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             </tbody>
           </table>
         )}
+        <Pager page={page} size={LIST_PAGE_SIZE} total={counts[show]} href={pageHref} />
       </div>
     </>
   );

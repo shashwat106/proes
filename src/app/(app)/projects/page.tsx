@@ -6,6 +6,9 @@ import type { ProjectRow } from "@/features/projects/project.types";
 import { listProjects } from "@/features/projects/project.repository";
 import ExportProjects from "@/features/exports/components/ExportProjects";
 import { isArchived } from "@/lib/utils/labels";
+import Pager from "@/components/shared/Pager";
+import { pageFrom } from "@/lib/utils/page-number";
+import { LIST_PAGE_SIZE } from "@/config/business-rules";
 
 const TABS: Record<string, { label: string; empty: string }> = {
   active: { label: "Active", empty: "No active projects." },
@@ -16,7 +19,7 @@ const TABS: Record<string, { label: string; empty: string }> = {
 
 // All projects, for the admin and partners. Built like My work: the title and actions, then one lean bar
 // with underline tabs and count badges. Search finds projects by name, code or client, across the tabs' counts.
-export default async function Projects({ searchParams }: { searchParams: Promise<{ show?: string; q?: string }> }) {
+export default async function Projects({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; p?: string }> }) {
   await requireMe(["admin", "partner"]);
   const sp = await searchParams;
   const show = sp.show && sp.show in TABS ? sp.show : "active";
@@ -28,10 +31,14 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const tabOf = (p: ProjectRow) => (isArchived(p) ? "archive" : p.status === "closed" ? "closed" : p.close_requested_at ? "waiting" : "active");
   const list = all.filter((p) => tabOf(p) === show);
   const count = (t: string) => all.filter((p) => tabOf(p) === t).length;
-  const href = (k: string) => {
+  const page = pageFrom(sp.p, list.length, LIST_PAGE_SIZE);
+  const shown = list.slice((page - 1) * LIST_PAGE_SIZE, page * LIST_PAGE_SIZE);
+  // A tab's address; a page number only when asked (changing tab or search starts again at page 1).
+  const href = (k: string, n = 1) => {
     const q = new URLSearchParams();
     if (k !== "active") q.set("show", k);
     if (sp.q) q.set("q", sp.q);
+    if (n > 1) q.set("p", String(n));
     const s = q.toString();
     return s ? `/projects?${s}` : "/projects";
   };
@@ -64,7 +71,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       <div className="card">
         {list.length === 0
           ? <div className="empty">{term ? `Nothing in ${TABS[show].label} matches "${sp.q}".` : TABS[show].empty}</div>
-          : <ProjectTable list={list} />}
+          : <><ProjectTable list={shown} /><Pager page={page} size={LIST_PAGE_SIZE} total={list.length} href={(n) => href(show, n)} /></>}
       </div>
     </>
   );

@@ -1,3 +1,5 @@
+import type { Progress } from "@/lib/utils/labels";
+
 export type NewProjectInput = {
   name: string; group: string; team: string; close: string; renewal: string;
   feeStatus: string; fee: string;
@@ -7,7 +9,7 @@ export type NewProjectInput = {
 export type ProjectRow = {
   id: string; code: number; name: string; status: string; close_date: string | null; renewal_date?: string | null;
   fee: number | null; close_requested_at: string | null; closed_at?: string | null; client?: { name: string }; team: { name: string };
-  subs: { status: string; approval: string }[];
+  progress: Progress;
 };
 
 // A project as its own page shows it.

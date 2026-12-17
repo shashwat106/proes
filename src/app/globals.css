@@ -745,3 +745,7 @@ html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar nev
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
   .btn:active:not(:disabled){transform:none}
 }
+/* Previous / Next under long lists */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+.pager .bar{gap:8px}
+.pager [aria-disabled="true"]{opacity:.45;cursor:default}

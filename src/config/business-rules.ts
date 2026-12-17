@@ -32,3 +32,6 @@ export const FILE_LINK_SECONDS = 300;
 
 // Largest proof file (the storage bucket refuses bigger ones too).
 export const MAX_FILE_MB = 25;
+
+// Long lists (Projects, the Overview lists) show this many rows per page, with Previous / Next below.
+export const LIST_PAGE_SIZE = 100;

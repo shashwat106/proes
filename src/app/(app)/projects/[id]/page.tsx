@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/authentication/session";
 import { assignablePeople, projectSubprojects, teamPeople } from "@/features/subprojects/subproject.repository";
 import { projectById } from "@/features/projects/project.repository";
-import { fdy, inr, projectState } from "@/lib/utils/labels";
+import { countProgress, fdy, inr, projectState } from "@/lib/utils/labels";
 import SubList from "@/features/subprojects/components/SubList";
 import ProjectClose from "@/features/projects/components/ProjectClose";
 
@@ -22,7 +22,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const allClosed = subs.length > 0 && subs.every((s) => s.status === "closed");
   const closed = p.status === "closed";
 
-  const st = projectState(p, subs);
+  const st = projectState(p, countProgress(subs));
   const back = me.role === "admin" ? ["/projects", "Projects"] : me.role === "partner" ? ["/teams", "Teams"] : ["/teams", "My teams"];
 
   return (
