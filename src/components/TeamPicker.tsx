@@ -25,7 +25,11 @@ export default function TeamPicker({ teams, selected }: { teams: { id: string; n
   const go = (ids: string[]) => {
     setSel(ids);
     remember(ids);
-    router.push(`/teams?t=${ids.join(",")}`);
+    // Keep Open | Closed and the filter; the rest belongs to the teams being left.
+    const keep = new URLSearchParams(window.location.search);
+    const next = new URLSearchParams({ t: ids.join(",") });
+    ["view", "show", "mine"].forEach((k) => { const v = keep.get(k); if (v) next.set(k, v); });
+    router.push(`/teams?${next}`);
   };
   const toggle = (id: string) => {
     const next = sel.includes(id) ? sel.filter((x) => x !== id) : sel.length < 3 ? [...sel, id] : sel;

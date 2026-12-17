@@ -24,10 +24,12 @@ import AddRow from "./AddRow";
 // The box's own click is never cancelled (that would leave a highlighted row with an empty box); the range is read
 // from the change event's Shift key, and the box always shows the selection.
 export default function SubList({
-  subs, me, people, peopleByTeam, bossOf, empty = "Nothing here.", tools, viewOnly = false, addTo, laterAfter, toolsIn, openFirst, openKey,
+  subs, me, people, peopleByTeam, bossOf, empty = "Nothing here.", tools, viewOnly = false, waiting = false, addTo, laterAfter, toolsIn, openFirst, openKey,
 }: {
   subs: Sub[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; bossOf: string[] | "all";
   empty?: string; tools?: React.ReactNode; viewOnly?: boolean;
+  // The project waits for the admin to close it: its closed work stays closed (comments only).
+  waiting?: boolean;
   toolsIn?: HTMLElement | string | null;
   // Open this subproject's work window on arrival (picked in the search at the top).
   openFirst?: Sub; openKey?: string;
@@ -48,6 +50,8 @@ export default function SubList({
   const pick = openFirst ? `${openFirst.id}|${openKey ?? ""}` : "";
   const [picked, setPicked] = useState(pick);
   if (pick !== picked) { setPicked(pick); if (openFirst) setOpen(openFirst); }
+  // The open work window always shows the latest copy of its row (after a change, the list is read again).
+  const cur = open ? subs.find((s) => s.id === open.id) ?? open : null;
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const [allLater, setAllLater] = useState(false);
@@ -179,7 +183,7 @@ export default function SubList({
           {msg && <span className="err">{msg}</span>}
         </div>
       )}
-      {open && <SubDialog sub={open} me={me} boss={isBoss(open)} viewOnly={viewOnly} people={peopleFor([open.project.team_id])} onClose={() => setOpen(null)} />}
+      {cur && <SubDialog key={cur.id} sub={cur} me={me} boss={isBoss(cur)} viewOnly={viewOnly} waiting={waiting} people={peopleFor([cur.project.team_id])} onClose={() => setOpen(null)} />}
     </>
   );
 }

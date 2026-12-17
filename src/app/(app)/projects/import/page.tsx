@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { allRows } from "@/lib/data";
 import ImportForm from "@/components/ImportForm";
 import ProjectImportForm from "@/components/ProjectImportForm";
 
@@ -26,7 +27,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
     const [{ data: groups }, { data: teams }, { data: existing }] = await Promise.all([
       db.from("client_groups").select("id, code, name").order("name"),
       db.from("teams").select("id, name").order("name"),
-      db.from("projects").select("client_group_id, name").in("status", ["active", "closed"]),
+      allRows((a, b) => db.from("projects").select("client_group_id, name").in("status", ["active", "closed"]).order("id").range(a, b)).then((data) => ({ data: data as { client_group_id: string; name: string }[] })),
     ]);
     const from = sp.g ? (groups ?? []).find((g) => g.id === sp.g) : undefined;
     if (from) back = { href: `/groups/${from.id}`, label: from.name };
@@ -36,7 +37,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         doneHref={from ? `/groups/${from.id}` : "/projects"} />
     );
   } else {
-    const { data } = await db.from("projects").select("id, code, name, team:teams(name)").eq("status", "active").is("close_requested_at", null).order("code");
+    const data = await allRows((a, b) => db.from("projects").select("id, code, name, team:teams(name)").eq("status", "active").is("close_requested_at", null).order("code").order("id").range(a, b));
     const rows = (data ?? []) as unknown as { id: string; code: number; name: string; team: { name: string } }[];
     const from = sp.p ? rows.find((r) => String(r.code) === sp.p) : undefined;
     if (from) back = { href: `/projects/${from.id}`, label: from.name };

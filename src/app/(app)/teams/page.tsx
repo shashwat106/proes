@@ -3,7 +3,7 @@ import { fdy, firmDate, isArchived, isoInDays } from "@/lib/labels";
 import { cookies } from "next/headers";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
+import { allRows, assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
 import TeamPicker from "@/components/TeamPicker";
 import SubList from "@/components/SubList";
 import ProjectClose from "@/components/ProjectClose";
@@ -33,10 +33,12 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const member = me.role === "member";
 
   let q = db.from("teams").select("id, name, manager_id, manager:profiles!teams_manager_id_fkey(full_name)").order("name");
-  if (me.role === "manager") q = q.eq("manager_id", me.id);
-  if (member) {
+  // A member sees the teams they are in; a manager sees the teams they lead and any team they have also joined.
+  if (!firmwide) {
     const { data: mt } = await db.from("team_members").select("team_id").eq("user_id", me.id);
-    q = q.in("id", (mt ?? []).map((m) => m.team_id));
+    const joined = (mt ?? []).map((m) => m.team_id as string);
+    if (member) q = q.in("id", joined);
+    else q = joined.length ? q.or(`manager_id.eq.${me.id},id.in.(${joined.join(",")})`) : q.eq("manager_id", me.id);
   }
   const { data: teamRows } = await q;
   const teams = (teamRows ?? []) as unknown as { id: string; name: string; manager_id: string; manager: { full_name: string } }[];
@@ -54,8 +56,8 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const closedView = sp.view === "closed";
 
   const [{ data: projRows }, { data: subRows }, people] = await Promise.all([
-    db.from("projects").select("id, code, name, status, team_id, close_requested_at, close_note, closed_at, close_date, client:client_groups(name)").in("team_id", shown).in("status", ["active", "closed"]).order("code"),
-    db.from("subprojects").select(SUB_SELECT).in("project.team_id", shown).neq("approval", "rejected").order("due"),
+    allRows((a, b) => db.from("projects").select("id, code, name, status, team_id, close_requested_at, close_note, closed_at, close_date, client:client_groups(name)").in("team_id", shown).in("status", ["active", "closed"]).order("code").order("id").range(a, b)).then((data) => ({ data })),
+    allRows((a, b) => db.from("subprojects").select(SUB_SELECT).in("project.team_id", shown).neq("approval", "rejected").order("due").order("id").range(a, b)).then((data) => ({ data })),
     assignablePeople(),
   ]);
   // Search: by project name, code or client.
@@ -68,7 +70,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
     .sort((a, b) => (closedView ? b.code - a.code : a.code - b.code))
     .filter((p) => !term || `${p.name} ${p.code} ${p.client.name}`.toLowerCase().includes(term));
   const subs = (subRows ?? []) as unknown as Sub[];
-  const bossOf: string[] | "all" = me.role === "partner" ? "all" : me.role === "manager" ? shown : [];
+  const bossOf: string[] | "all" = me.role === "partner" ? "all" : me.role === "manager" ? shown.filter((t) => teams.find((x) => x.id === t)?.manager_id === me.id) : [];
   // Team members pick doer and reviewer only from the project's own team.
   const teamPpl = await teamPeople(shown);
   // Team members and the admin pick doer and reviewer from the project's own team (0021); partners and managers from everyone.

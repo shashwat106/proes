@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { firmDate } from "@/lib/labels";
 import CloseReview, { type Waiting } from "@/components/CloseReview";
 
 export default async function ToClose() {
@@ -14,7 +15,7 @@ export default async function ToClose() {
   };
   const list: Waiting[] = ((data ?? []) as unknown as Row[]).map((p) => ({
     id: p.id, code: p.code, name: p.name, close_date: p.close_date, renewal_date: p.renewal_date, fee: p.fee, fee_basis: p.fee_basis,
-    group: p.client.name, team: p.team.name, sentBy: p.by?.full_name ?? "", sentAt: p.close_requested_at.slice(0, 10),
+    group: p.client.name, team: p.team.name, sentBy: p.by?.full_name ?? "", sentAt: firmDate(p.close_requested_at),
     subs: p.subs.filter((s) => s.approval !== "rejected").length,
   }));
   return (

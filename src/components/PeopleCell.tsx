@@ -32,6 +32,9 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
       router.refresh();
     });
   const close = () => setEditing(false);
+  // The current doer or reviewer stays visible even when they cannot be picked (access off, leaving, another team).
+  const opts = (cur: Person | null) => cur && !people.some((p) => p.id === cur.id)
+    ? [<option key={cur.id} value={cur.id} disabled>{firstName(cur.full_name)} (can&apos;t be given work)</option>] : [];
 
   return (
     <span ref={box} style={{ display: "block" }}
@@ -40,11 +43,13 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
       <span className="pe">
         <select aria-label="Doer" autoFocus disabled={busy} defaultValue={sub.doer?.id ?? ""} onChange={(e) => e.target.value && pick(e.target.value, null)}>
           {!sub.doer && <option value="">{NONE}</option>}
+          {opts(sub.doer)}
           {people.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
         </select>
         <span aria-hidden="true">→</span>
         <select aria-label="Reviewer" disabled={busy} defaultValue={sub.reviewer?.id ?? ""} onChange={(e) => e.target.value && pick(null, e.target.value)}>
           {!sub.reviewer && <option value="">{NONE}</option>}
+          {opts(sub.reviewer)}
           {people.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
         </select>
       </span>

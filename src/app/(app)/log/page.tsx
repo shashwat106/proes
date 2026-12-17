@@ -11,20 +11,24 @@ type Entry = {
 // The activity log is append-only in the database. Partners and admins see every team;
 // managers and team members see the teams they belong to. Entries are grouped by project,
 // most recently changed project first.
+// The log shows the latest changes; the note under the list says so when the limit is reached.
+const LOG_LIMIT = 500;
+
 export default async function Log({ searchParams }: { searchParams: Promise<{ team?: string }> }) {
   const me = await requireMe(["partner", "admin", "manager", "member"]);
   const db = await supabaseServer();
   const team = (await searchParams).team ?? "";
   let tq = db.from("teams").select("id, name").order("name");
-  if (me.role === "manager") tq = tq.eq("manager_id", me.id);
-  if (me.role === "member") {
+  if (me.role === "manager" || me.role === "member") {
     const { data: mt } = await db.from("team_members").select("team_id").eq("user_id", me.id);
-    tq = tq.in("id", (mt ?? []).map((m) => m.team_id));
+    const joined = (mt ?? []).map((m) => m.team_id as string);
+    if (me.role === "member") tq = tq.in("id", joined);
+    else tq = joined.length ? tq.or(`manager_id.eq.${me.id},id.in.(${joined.join(",")})`) : tq.eq("manager_id", me.id);
   }
   const { data: teams } = await tq;
   let q = db.from("activity_log")
     .select("id, at, summary, project_id, actor:profiles!activity_log_actor_id_fkey(full_name), team:teams(name), project:projects(code, name, client:client_groups(name))")
-    .order("at", { ascending: false }).limit(500);
+    .order("at", { ascending: false }).limit(LOG_LIMIT);
   if (team) q = q.eq("team_id", team);
   const { data } = await q;
   const entries = (data ?? []) as unknown as Entry[];
@@ -50,6 +54,7 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
       )}
       <div className="pcards">
         {groups.size === 0 && <div className="empty">Nothing yet.</div>}
+        {entries.length === LOG_LIMIT && <p className="note">Showing the latest {LOG_LIMIT} changes. Older changes are kept, but not listed here.</p>}
         {[...groups].map(([k, es], i) => {
           const p = es[0].project;
           return (

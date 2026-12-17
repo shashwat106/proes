@@ -16,6 +16,8 @@ begin
   set local role authenticated;
 end $$;
 
+create function pg_temp.pid(_email text) returns uuid language sql as $f$ select id from public.profiles where email = _email $f$;
+
 create function pg_temp.expect(ok boolean, what text) returns void language plpgsql as $$
 begin
   if ok then raise notice 'PASS  %', what; else raise exception 'FAIL  %', what; end if;
@@ -170,7 +172,19 @@ select pg_temp.as_user('neha@acupro.in');
 select pg_temp.expect((select count(*) from public.activity_log) > 0, 'admin reads the whole log');
 select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20019-102'), 'start')$$,
   'admin does no client work');
-select public.set_user_level((select id from public.profiles where email = 'tara@acupro.in'), 'member', false);
+select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('tara@acupro.in'), 'member', false)$$,
+  'access cannot be switched off while the person still has open work');
+select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('arjun@acupro.in'), 'manager', false)$$,
+  'a team manager cannot be switched off');
+-- Hand Tara's open work to Kabir and Riya (as setup), then switching off works.
+reset role;
+update public.subprojects s set doer_id = case when s.doer_id = pg_temp.pid('tara@acupro.in') then
+    case when s.reviewer_id = pg_temp.pid('kabir@acupro.in') then pg_temp.pid('riya@acupro.in') else pg_temp.pid('kabir@acupro.in') end else s.doer_id end,
+  reviewer_id = case when s.reviewer_id = pg_temp.pid('tara@acupro.in') then
+    case when s.doer_id = pg_temp.pid('kabir@acupro.in') then pg_temp.pid('riya@acupro.in') else pg_temp.pid('kabir@acupro.in') end else s.reviewer_id end
+ where s.status <> 'closed' and pg_temp.pid('tara@acupro.in') in (s.doer_id, s.reviewer_id);
+select pg_temp.as_user('neha@acupro.in');
+select public.set_user_level(pg_temp.pid('tara@acupro.in'), 'member', false);
 select pg_temp.blocked($$update public.activity_log set summary = 'edited'$$, 'nobody can edit the log');
 
 -- ------------------------------------------------------------ admin: groups, projects, import, closing
@@ -258,6 +272,20 @@ select public.request_close((select id from public.projects where name = 'Close 
 select pg_temp.as_user('neha@acupro.in');
 select public.decide_close((select id from public.projects where name = 'Close test'), true, null);
 select pg_temp.expect((select status from public.projects where name = 'Close test') = 'closed', 'admin closes the project');
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.blocked($$select public.act_on_subproject((select s.id from public.subprojects s join public.projects p on p.id = s.project_id
+  where p.name = 'Close test' and s.is_billing), 'reopen')$$, 'nothing can be reopened in a closed project');
+select pg_temp.blocked($$select public.act_on_subproject((select s.id from public.subprojects s join public.projects p on p.id = s.project_id
+  where p.name = 'Close test' and s.is_billing), 'comment', null, null, 'late note')$$, 'a closed project takes no comments');
+-- Work with no doer or reviewer yet: nobody in the team can act on it as if it were theirs.
+select pg_temp.as_user('neha@acupro.in');
+select public.create_project('Unassigned test', (select id from public.client_groups where name = 'Test Group One'),
+  '22222222-0000-0000-0000-00000000000a', '2027-03-31', '2027-04-01', 'Fixed', 'Final', 100);
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$select public.act_on_subproject((select s.id from public.subprojects s join public.projects p on p.id = s.project_id
+  where p.name = 'Unassigned test' and s.is_billing), 'submit')$$, 'unassigned work cannot be sent for review by a team member');
+select pg_temp.blocked($$select public.act_on_subproject((select s.id from public.subprojects s join public.projects p on p.id = s.project_id
+  where p.name = 'Unassigned test' and s.is_billing), 'not_applicable', null, null, 'why')$$, 'unassigned work cannot be marked not applicable by a team member');
 
 -- ------------------------------------------------------------ switched-off account
 select pg_temp.as_user('tara@acupro.in');
@@ -289,7 +317,6 @@ select pg_temp.blocked($$select public.set_user_level((select id from public.pro
   'a manager who leads a team cannot become a team member');
 -- handover on leaving (0020): every open subproject and managed team goes to a named person, in one step
 reset role;
-create function pg_temp.pid(_email text) returns uuid language sql as $f$ select id from public.profiles where email = _email $f$;
 -- Hands each open subproject of _who to _to, or to _alt where _to already holds the other role on it
 -- (nobody may be both doer and reviewer), so the tests do not depend on exactly which local data exists.
 create function pg_temp.items(_who text, _to text, _alt text default null) returns jsonb language sql as $f$

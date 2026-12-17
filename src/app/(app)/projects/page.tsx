@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { allRows } from "@/lib/data";
 import ProjectSearch from "@/components/ProjectSearch";
 import ProjectTable, { type ProjectRow } from "@/components/ProjectTable";
 import ExportProjects from "@/components/ExportProjects";
@@ -20,9 +21,9 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const show = sp.show && sp.show in TABS ? sp.show : "active";
   const db = await supabaseServer();
-  const { data } = await db.from("projects")
+  const data = await allRows((a, b) => db.from("projects")
     .select("id, code, name, status, close_date, fee, close_requested_at, closed_at, client:client_groups(name), team:teams(name), subs:subprojects(status, approval)")
-    .in("status", ["active", "closed"]).order("code", { ascending: false });
+    .in("status", ["active", "closed"]).order("code", { ascending: false }).order("id").range(a, b));
   const term = (sp.q ?? "").trim().toLowerCase();
   const all = ((data ?? []) as unknown as ProjectRow[])
     .filter((p) => !term || `${p.name} ${p.code} ${p.client?.name ?? ""}`.toLowerCase().includes(term));

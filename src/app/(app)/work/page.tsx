@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
+import { allRows, assignablePeople, SUB_SELECT, teamPeople, type Sub } from "@/lib/data";
 import { daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/labels";
 import WorkBoard, { type Card, type Column } from "@/components/WorkBoard";
 import SubList from "@/components/SubList";
@@ -24,9 +24,14 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
   const tab = sp.tab === "review" ? "review" : "do";
   const byProject = sp.by === "project";
   const db = await supabaseServer();
-  const { data } = await db.from("subprojects").select(SUB_SELECT)
-    .or(`doer_id.eq.${me.id},reviewer_id.eq.${me.id}`).eq("approval", "approved").order("due");
-  const all = (data ?? []) as unknown as Sub[];
+  // Closed work is read only when the By project filter asks for it (Reviewed and closed, or All); otherwise just
+  // open work. Read page by page, so a long closed history can never push current work out of the list.
+  const withClosed = sp.by === "project" && (sp.show === "closed" || sp.show === "all");
+  const all = await allRows<Sub>((a, b) => {
+    const q = db.from("subprojects").select(SUB_SELECT)
+      .or(`doer_id.eq.${me.id},reviewer_id.eq.${me.id}`).eq("approval", "approved");
+    return (withClosed ? q : q.in("status", ["not_started", "in_progress", "submitted"])).order("due").order("id").range(a, b);
+  });
   const todo = all.filter((s) => s.doer?.id === me.id && ["not_started", "in_progress"].includes(s.status));
   const review = all.filter((s) => s.reviewer?.id === me.id && s.status === "submitted");
   const people = await assignablePeople();
@@ -35,11 +40,16 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
   const wip = todo.filter((s) => s.status === "in_progress").map((s) => s.id);
   const backNote = new Map<string, string>();
   if (wip.length) {
-    const [{ data: acts }, { data: cms }] = await Promise.all([
-      db.from("activity_log").select("subproject_id, action").in("subproject_id", wip)
+    // In batches of 100 ids, so the request address stays short however much work is in progress.
+    const batches: string[][] = [];
+    for (let i = 0; i < wip.length; i += 100) batches.push(wip.slice(i, i + 100));
+    const parts = await Promise.all(batches.map((ids) => Promise.all([
+      db.from("activity_log").select("subproject_id, action").in("subproject_id", ids)
         .in("action", ["subproject.send_back", "subproject.submit", "subproject.reopen"]).order("at", { ascending: false }),
-      db.from("comments").select("subproject_id, body, author:profiles!comments_author_id_fkey(full_name)").in("subproject_id", wip).order("created_at", { ascending: false }),
-    ]);
+      db.from("comments").select("subproject_id, body, author:profiles!comments_author_id_fkey(full_name)").in("subproject_id", ids).order("created_at", { ascending: false }),
+    ])));
+    const acts = parts.flatMap(([x]) => x.data ?? []);
+    const cms = parts.flatMap(([, y]) => y.data ?? []);
     const lastAct = new Map<string, string>();
     for (const a of acts ?? []) if (a.subproject_id && !lastAct.has(a.subproject_id)) lastAct.set(a.subproject_id, a.action);
     for (const c of (cms ?? []) as unknown as { subproject_id: string; body: string; author: { full_name: string } | null }[]) {

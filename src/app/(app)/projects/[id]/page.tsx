@@ -28,7 +28,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const [{ data: subRows }, people, teamPpl] = await Promise.all([
     db.from("subprojects").select(SUB_SELECT).eq("project_id", p.id).neq("approval", "rejected").order("seq"),
     assignablePeople(),
-    me.role === "admin" ? Promise.resolve({} as Awaited<ReturnType<typeof teamPeople>>) : teamPeople([p.team_id]),
+    teamPeople([p.team_id]),
   ]);
   const subs = (subRows ?? []) as unknown as Sub[];
   const boss = me.role === "partner" || p.team.manager_id === me.id;
@@ -66,9 +66,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       {/* The note is for the team that has to fix it, not for the admin or partner who wrote it. */}
       {!firm && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
       <div className="card">
-        <SubList subs={subs} me={me.id} people={people} peopleByTeam={me.role === "member" ? teamPpl : undefined}
+        <SubList subs={subs} me={me.id} people={people} peopleByTeam={me.role === "member" || me.role === "admin" ? teamPpl : undefined}
+          viewOnly={closed} waiting={!!p.close_requested_at}
           bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} toolsIn="sub-tools" empty="No subprojects yet."
-          addTo={!closed && p.status === "active" && !p.close_requested_at ? { projectId: p.id, manager: p.team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
+          addTo={!closed && !p.close_requested_at && (firm || boss || (teamPpl[p.team_id] ?? []).some((x) => x.id === me.id)) ? { projectId: p.id, manager: p.team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
         {!closed && allClosed && (boss || firm) && (
           <ProjectClose id={p.id} name={p.name} total={subs.length} waiting={!!p.close_requested_at} note={null} canSend={boss}
             reviewHref={firm ? "/close" : undefined} />

@@ -25,9 +25,14 @@ const Check = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10" cy="8" r="4" /><path d="M2 21a8 8 0 0 1 13.5-5.8" /><path d="m16 19 2 2 4-4" /></svg>
 );
 
+// The current doer or reviewer may not be in the pick list (access off, leaving, another team). They are still
+// shown as they are, as a choice that cannot be picked again, so the box never shows someone else by mistake.
+const withCurrent = (people: Person[], cur: Person | null) =>
+  cur && !people.some((p) => p.id === cur.id) ? [{ ...cur, off: true }, ...people] : people;
+
 export default function SubDialog({
-  sub, me, boss, people, onClose, viewOnly = false,
-}: { sub: Sub; me: string; boss: boolean; people: Person[]; onClose: () => void; viewOnly?: boolean }) {
+  sub, me, boss, people, onClose, viewOnly = false, waiting = false,
+}: { sub: Sub; me: string; boss: boolean; people: Person[]; onClose: () => void; viewOnly?: boolean; waiting?: boolean }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [err, setErr] = useState("");
@@ -38,7 +43,9 @@ export default function SubDialog({
   const reviewing = isRev && sub.status === "submitted";
   const closed = sub.status === "closed";
   // Anyone in the team can change open work (decision 0011); the database checks it again.
-  const canAssign = !viewOnly && !closed;
+  const canAssign = !viewOnly && !waiting && !closed;
+  const doerOpts = withCurrent(people, sub.doer);
+  const revOpts = withCurrent(people, sub.reviewer);
   // Date filed starts as today for the doer; it can be changed or cleared.
   const [filed, setFiled] = useState(sub.date_filed ?? (editable ? toDisp(todayIso()) : ""));
   const [ack, setAck] = useState(sub.ack_no ?? "");
@@ -145,13 +152,13 @@ export default function SubDialog({
           <div className="pp">
             <label className="pi" title="Doer"><Person /><span className="sr">Doer</span>
               {canAssign
-                ? <select value={doer} disabled={busy} onChange={(e) => pickPerson("doer", e.target.value)}>{!doer && <option value="">Pick a doer</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+                ? <select value={doer} disabled={busy} onChange={(e) => pickPerson("doer", e.target.value)}>{!doer && <option value="">Pick a doer</option>}{doerOpts.map((p) => <option key={p.id} value={p.id} disabled={"off" in p}>{p.full_name}{"off" in p ? " (can't be given work)" : ""}</option>)}</select>
                 : <b>{nameOf(doer)}</b>}
             </label>
             <span aria-hidden="true" style={{ color: "var(--mut)" }}>→</span>
             <label className="pi" title="Reviewer"><Check /><span className="sr">Reviewer</span>
               {canAssign
-                ? <select value={rev} disabled={busy} onChange={(e) => pickPerson("reviewer", e.target.value)}>{!rev && <option value="">Pick a reviewer</option>}{people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+                ? <select value={rev} disabled={busy} onChange={(e) => pickPerson("reviewer", e.target.value)}>{!rev && <option value="">Pick a reviewer</option>}{revOpts.map((p) => <option key={p.id} value={p.id} disabled={"off" in p}>{p.full_name}{"off" in p ? " (can't be given work)" : ""}</option>)}</select>
                 : <b>{nameOf(rev)}</b>}
             </label>
           </div>
@@ -192,22 +199,22 @@ export default function SubDialog({
               ))}
             </div>
           )}
-          <div className="cmbox">
+          {!viewOnly && <div className="cmbox">
             <input className="in" aria-label="Comment" placeholder="Add a comment" autoComplete="off" value={cm} onChange={(e) => setCm(e.target.value)} />
             <button type="button" className="clip" title="Attach files" aria-label="Attach files" disabled={busy} onClick={() => fileIn.current?.click()}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9" /></svg>
             </button>
             <input ref={fileIn} type="file" multiple hidden tabIndex={-1} onChange={(e) => upload(e.target.files)} />
-          </div>
+          </div>}
           {err && <p className="err" role="alert">{err}</p>}
-          <div className="bar" style={{ gap: 18 }}>
+          {!viewOnly && <div className="bar" style={{ gap: 18 }}>
             {editable && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("submit")}>Submit for review</button>}
             {(editable || (boss && !closed)) && <button className="btn q" disabled={busy} onClick={() => run("not_applicable")}>Not applicable</button>}
             {reviewing && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("approve")}>Reviewed, close</button>}
             {reviewing && <button className="btn o" disabled={busy} onClick={() => run("send_back")}>Send back</button>}
-            {closed && (isRev || boss) && <button className="btn o" disabled={busy} onClick={() => run("reopen")}>Reopen</button>}
+            {closed && !waiting && (isRev || boss) && <button className="btn o" disabled={busy} onClick={() => run("reopen")}>Reopen</button>}
             {!editable && !reviewing && <button className="btn o" disabled={busy} onClick={() => run("comment")}>Add comment</button>}
-          </div>
+          </div>}
         </div>
       </div>
     </div>

@@ -19,7 +19,9 @@ export default function Handover({ person, people, teams, members, openWork, onC
   const [lastDay, setLastDay] = useState(todayIso());
   const [mode, setMode] = useState<"one" | "spread">("one");
   const myTeam = teams.find((t) => members.some((m) => m.team_id === t.id && m.user_id === person.id));
-  const [successor, setSuccessor] = useState(myTeam && myTeam.manager_id !== person.id ? myTeam.manager_id : "");
+  // The team's manager is the default only if they can take work (not leaving, access on).
+  const [successor, setSuccessor] = useState(() => myTeam && myTeam.manager_id !== person.id
+    && people.some((p) => p.id === myTeam.manager_id && p.active && !p.left_at) ? myTeam.manager_id : "");
   const [rowTo, setRowTo] = useState<Record<string, string>>({});
   const led = teams.filter((t) => t.manager_id === person.id);
   const [newMgr, setNewMgr] = useState<Record<string, string>>({});

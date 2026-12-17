@@ -3,7 +3,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setLeft, setUserLevel } from "@/app/actions";
 import type { Role } from "@/lib/session";
-import { fd, fdy, NONE } from "@/lib/labels";
+import { fd, fdy, firmDate, NONE } from "@/lib/labels";
 import { type P, type T, type M, LEVELS, hasLeft, levelName, teamsOf } from "./people";
 import TeamCell from "./TeamCell";
 import Handover from "./Handover";
@@ -144,7 +144,7 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
                   <tr key={p.id} className="off">
                     <td><b className="pn">{p.full_name}</b><span className="reg">{p.email}</span></td>
                     <td>{levelName(p.role) || NONE}</td>
-                    <td>{fdy(p.last_day ?? p.left_at!.slice(0, 10))}</td>
+                    <td>{fdy(p.last_day ?? firmDate(p.left_at!))}</td>
                     <td><button className="btn o s" disabled={busy} onClick={() => move(p, false)}>Bring back</button></td>
                   </tr>
                 ))}

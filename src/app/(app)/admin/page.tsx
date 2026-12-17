@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { allRows } from "@/lib/data";
 import PeopleAdmin from "@/components/PeopleAdmin";
 import TeamsAdmin from "@/components/TeamsAdmin";
 import { type P, hasLeft } from "@/components/people";
@@ -14,7 +15,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     db.from("profiles").select("id, email, full_name, role, active, left_at, last_day").order("full_name"),
     db.from("teams").select("id, name, manager_id").order("name"),
     db.from("team_members").select("team_id, user_id"),
-    db.from("subprojects").select("doer_id, reviewer_id").neq("status", "closed"),
+    allRows<{ doer_id: string | null; reviewer_id: string | null }>((a, b) => db.from("subprojects").select("doer_id, reviewer_id").neq("status", "closed").order("id").range(a, b)).then((data) => ({ data })),
   ]);
   const all = people ?? [];
   // Open subprojects per person, to warn before someone is moved to Left.

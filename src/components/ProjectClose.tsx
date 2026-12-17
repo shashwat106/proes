@@ -41,7 +41,7 @@ export default function ProjectClose({ id, name, total, waiting, note, canSend, 
         {canSend && <button className="btn s" onClick={() => setAsk(true)}>Send to admin to close</button>}
       </div>
       {ask && (
-        <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) setAsk(false); }}>
+        <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) setAsk(false); }} onKeyDown={(e) => { if (e.key === "Escape") setAsk(false); }}>
           <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="pc-t">
             <div className="hd"><h2 id="pc-t">Send {name} to admin?</h2><button className="x" aria-label="Close" onClick={() => setAsk(false)}>×</button></div>
             <div className="bd stack" style={{ gap: 14 }}>

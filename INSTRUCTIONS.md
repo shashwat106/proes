@@ -217,3 +217,17 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **Team page: Open | Closed switch** (top right). Open is the usual work. Closed lists the team's projects closed in the last year, newest first, with all their subprojects, **view only**. After a year they leave this list and go to the Archive.
 - Projects tabs: Active, Waiting to close, Closed (last year), Archive. Export marks archived projects "Archived".
 
+
+## Pickers, closed work and long lists (review of 2026-12-17)
+
+- **A picker always shows the real person.** If the current doer, reviewer or team manager can't be picked any more (access off, leaving, another team), they still appear, marked "(can't be given work)" or "(access off)", so the box never shows someone else by mistake.
+- **Team manager list:** anyone at manager or partner level who hasn't left. The current manager stays in the list whatever their access.
+- **People lists for new work** leave out anyone who is leaving or has left, matching what the database accepts.
+- **Switching off access or making someone Admin** is refused while they still have open work or manage a team. Hand the work over first, or use Move to Left.
+- **Closed projects can't be changed** in any way, including comments. A project waiting for the admin takes only comments. The admin can't close a project if any of its work was opened again.
+- **Work with no doer or reviewer yet** (Billing and archive, imported rows) can't be submitted or closed by just anyone in the team.
+- **A manager who has also joined other teams** sees those teams on My team and in the Activity log; they manage only the teams they lead.
+- **No list stops at 1000 rows.** The database sends at most 1000 rows per request, so every list that can grow (projects, subprojects, open work, the export) is read page by page with `allRows()` in `src/lib/data.ts`. New lists must use it, with a stable order ending in `.order("id")`.
+- **Dates in firm time:** a timestamp shown as a date uses `firmDate()`, never `.slice(0, 10)` (that gives the UTC date).
+- **The fee** accepts ₹, commas, spaces and "Rs"; anything else is refused with a message, never guessed.
+- **Testing:** `npm run test:fresh` runs every database test on a throwaway copy with the fresh sample data. Run it before every push.

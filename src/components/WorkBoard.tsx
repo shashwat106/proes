@@ -15,6 +15,8 @@ export default function WorkBoard({
 }: { columns: Column[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; laterAfter?: string }) {
   const [open, setOpen] = useState<Sub | null>(null);
   const [allLater, setAllLater] = useState(false);
+  // The open work window always shows the latest copy of its card (after a change, the board is read again).
+  const cur = open ? columns.flatMap((c) => c.cards.map((k) => k.sub)).find((s) => s.id === open.id) ?? open : null;
   const peopleFor = (team: string) => (peopleByTeam ? peopleByTeam[team] ?? [] : people);
 
   return (
@@ -47,7 +49,7 @@ export default function WorkBoard({
           );
         })}
       </div>
-      {open && <SubDialog sub={open} me={me} boss={false} people={peopleFor(open.project.team_id)} onClose={() => setOpen(null)} />}
+      {cur && <SubDialog key={cur.id} sub={cur} me={me} boss={false} people={peopleFor(cur.project.team_id)} onClose={() => setOpen(null)} />}
     </>
   );
 }

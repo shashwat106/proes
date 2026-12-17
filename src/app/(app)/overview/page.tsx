@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { allRows } from "@/lib/data";
 import { daysBetween, fd, inr, isoInDays, nearDate, NONE, todayIso } from "@/lib/labels";
 import Tag from "@/components/Tag";
 import type { Status } from "@/lib/labels";
@@ -22,14 +23,15 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   await requireMe(["partner"]);
   const sp = await searchParams;
   const db = await supabaseServer();
-  const [{ data: subRows }, { data: projRows }] = await Promise.all([
-    db.from("subprojects")
+  // Every count is read in full, page by page (the database returns at most 1000 rows per request). Only open and
+  // submitted work is needed for the counts, so closed work is not read at all.
+  const [subs, projects] = await Promise.all([
+    allRows<S>((a, b) => db.from("subprojects")
       .select("id, code, name, due, status, category, doer:profiles!subprojects_doer_id_fkey(full_name), reviewer:profiles!subprojects_reviewer_id_fkey(full_name), project:projects!inner(id, status, client:client_groups(name), team:teams(name))")
-      .eq("project.status", "active").neq("approval", "rejected").order("due"),
-    db.from("projects").select("id, code, name, fee, fee_status, renewal_date, client:client_groups(name)").eq("status", "active").order("code"),
+      .eq("project.status", "active").neq("approval", "rejected").in("status", ["not_started", "in_progress", "submitted"])
+      .order("due").order("id").range(a, b)),
+    allRows<P>((a, b) => db.from("projects").select("id, code, name, fee, fee_status, renewal_date, client:client_groups(name)").eq("status", "active").order("code").order("id").range(a, b)),
   ]);
-  const subs = (subRows ?? []) as unknown as S[];
-  const projects = (projRows ?? []) as unknown as P[];
   const today = todayIso(), in7 = isoInDays(7), in60 = isoInDays(60);
   const open = (s: S) => s.status === "not_started" || s.status === "in_progress";
   const filing = (s: S) => s.category === "statutory";

@@ -29,5 +29,8 @@
     "eslint-config-next": "16.5.1",
     "supabase": "^3.6.0",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

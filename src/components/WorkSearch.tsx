@@ -55,6 +55,7 @@ export default function WorkSearch({ shown }: { shown: string[] }) {
     next.set("t", teams.join(","));
     remember(teams);
     next.delete("q");
+    next.delete("view");   // search finds open projects, so it lands on the Open view
     next.set("open", project);
     if (sub) next.set("sub", sub); else next.delete("sub");
     next.set("k", String((Number(params.get("k")) || 0) + 1));   // a fresh pick opens again even if it is the same item

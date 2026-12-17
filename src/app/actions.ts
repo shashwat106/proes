@@ -3,6 +3,7 @@ import { siteUrl } from "@/lib/siteUrl";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
+import { allRows } from "@/lib/data";
 import type { Role } from "@/lib/session";
 
 // Every action calls a database function that checks the caller's level itself.
@@ -63,7 +64,9 @@ export type NewProjectInput = {
 export async function createProject(f: NewProjectInput, subs: { name: string; due: string }[] = []): Promise<Result & { id?: string; subError?: string }> {
   if (!f.name.trim()) return { ok: false, error: "Add a project name." };
   if (!f.close) return { ok: false, error: "Add a close date." };
-  const fee = f.fee.replace(/[^0-9.]/g, "");
+  // ₹, commas, spaces and "Rs" are allowed; anything else (minus signs, "50k", "1.2.3") is refused, not guessed.
+  const fee = f.fee.replace(/[₹,\s]/g, "").replace(/^rs\.?/i, "");
+  if (fee && !/^\d+(\.\d{1,2})?$/.test(fee)) return { ok: false, error: "Fee must be a number in rupees, like 50000 or 1,25,000." };
   const db = await supabaseServer();
   const { data, error } = await db.rpc("create_project", {
     _name: f.name, _client_group: f.group, _team: f.team, _close: f.close, _renewal: f.renewal || null,
@@ -118,10 +121,10 @@ export type ExportProject = {
 };
 export async function exportProjects(): Promise<ExportProject[]> {
   const db = await supabaseServer();
-  const { data } = await db.from("projects")
+  // Every project, page by page (the database returns at most 1000 rows per request).
+  return allRows<ExportProject>((a, b) => db.from("projects")
     .select("code, name, status, close_date, renewal_date, fee_basis, fee_status, fee, close_requested_at, closed_at, client:client_groups(code, name), team:teams(name), subs:subprojects(status, approval)")
-    .in("status", ["active", "closed"]).order("code", { ascending: false });
-  return (data ?? []) as unknown as ExportProject[];
+    .in("status", ["active", "closed"]).order("code", { ascending: false }).order("id").range(a, b));
 }
 
 export async function requestClose(project: string) {
@@ -155,9 +158,9 @@ export type HandoverItem = {
 export async function handoverItems(user: string): Promise<HandoverItem[]> {
   if (!/^[0-9a-f-]{36}$/i.test(user)) return [];
   const db = await supabaseServer();
-  const { data } = await db.from("subprojects")
+  const data = await allRows((a, b) => db.from("subprojects")
     .select("id, code, name, due, doer_id, reviewer_id, project:projects(id, code, name, team_id)")
-    .neq("status", "closed").or(`doer_id.eq.${user},reviewer_id.eq.${user}`).order("due");
+    .neq("status", "closed").or(`doer_id.eq.${user},reviewer_id.eq.${user}`).order("due").order("id").range(a, b));
   type Row = { id: string; code: string; name: string; due: string; doer_id: string; reviewer_id: string; project: HandoverItem["project"] };
   return ((data ?? []) as unknown as Row[]).map((s) => ({
     id: s.id, code: s.code, name: s.name, due: s.due, project: s.project,
