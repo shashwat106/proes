@@ -396,6 +396,18 @@ select pg_temp.blocked($$insert into auth.users (id, email, aud, role) values (g
   'the old sample domain acupro.in cannot sign up');
 select pg_temp.blocked($$insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'someone@gmail.com', 'authenticated', 'authenticated')$$,
   'non-firm Google account cannot sign up');
+-- One named outside address can be let in; its domain stays closed (2026-12-18).
+update public.app_settings set allowed_emails = array['Owner.Test@Gmail.com'];
+insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'owner.test@gmail.com', 'authenticated', 'authenticated');
+select pg_temp.expect((select role from public.profiles where email = 'owner.test@gmail.com') = 'member',
+  'an individually allowed Gmail can sign up (as a team member, until an admin changes the level)');
+select pg_temp.blocked($$insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'someone.else@gmail.com', 'authenticated', 'authenticated')$$,
+  'other Gmail accounts still cannot sign up');
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$update public.app_settings set allowed_emails = array['me@gmail.com']$$,
+  'nobody can change the allowed list from the app');
+select pg_temp.expect(not exists (select 1 from public.app_settings where 'me@gmail.com' = any (allowed_emails)), 'the allowed list is unchanged');
+reset role;
 
 -- ---------------------------------------------------------------- project import (Excel)
 select pg_temp.as_user('riya@acupro.in');
