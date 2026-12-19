@@ -270,3 +270,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 ## Developers in the People list (2026-12-19)
 
 - The people who build the app are marked `profiles.developer`. In People, Active, they come last, with a "Developer" tag and a light tint. Their Level also reads **Developer**, with no picker, and it is not in the list of levels, so nobody else can be given it (2026-12-19). It is a label only: access still comes from their level (hover shows it), and an admin can still switch their access off. It is set on the server with SQL, never in the app, and their emails stay out of this repo.
+
+## Project codes from the firm's list (2026-12-19)
+
+- Projects brought in from the firm's Excel keep its **Project Code** (3470, 3469, …). Their subprojects follow the app's pattern from that code (3470-101 is Billing and archive, then 3470-102, …). Projects created in the app go on from 20021, so the two never clash.
