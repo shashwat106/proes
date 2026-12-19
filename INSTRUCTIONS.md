@@ -133,6 +133,7 @@ Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 202
 - The Create project form has a **+ New group** link under Group name.
 - **Groups page:** a search, then one row per group (number, name, category, active and closed project counts). **Clicking a group opens its projects** (the same list as Projects, plus renewal), with **+ Create project** that pre-fills the group.
 - Group numbers: code 5001 shows as G-001. Numbers are never reused, so gaps can appear.
+- **The firm's own client codes** (9000 and up, from its old list, for example 9435) are kept and shown as they are, without G-. The app's own numbers stop at 8999, so the two never clash.
 
 ## Admin screens follow the member screens
 

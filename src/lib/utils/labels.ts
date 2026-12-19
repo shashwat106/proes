@@ -1,6 +1,6 @@
 // How dates, money and progress read everywhere. Pure functions: no database, no React.
 import type { Status } from "@/types";
-import { FIRM_TIME_ZONE, FIRM_UTC_OFFSET, GROUP_CODE_BASE } from "@/config/application";
+import { FIRM_CODE_FROM, FIRM_TIME_ZONE, FIRM_UTC_OFFSET, GROUP_CODE_BASE } from "@/config/application";
 import { ARCHIVE_AFTER_YEARS, WEEKDAY_WITHIN_DAYS } from "@/config/business-rules";
 import { OPEN_STATUSES } from "@/config/statuses";
 
@@ -42,7 +42,8 @@ export const weekEndIso = (weeks = 0) => {
 };
 
 // Group numbers are stored from 5001 up and shown as G-001, G-002, ...
-export const groupNo = (code: number) => `G-${String(code - GROUP_CODE_BASE).padStart(3, "0")}`;
+export const groupNo = (code: number) =>
+  code >= FIRM_CODE_FROM ? String(code) : `G-${String(code - GROUP_CODE_BASE).padStart(3, "0")}`;
 // A date the way rows show it everywhere: "11 Jul", with the year only when it is not this year ("31 Mar 2027").
 // Shown wherever a value is missing (decision 0023): an empty cell reads as "–", never as blank.
 export const NONE = "–";

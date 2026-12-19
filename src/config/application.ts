@@ -13,3 +13,5 @@ export const TEAMS_COOKIE = { name: "acupro_teams", maxAgeSeconds: 60 * 60 * 24 
 
 // Group numbers are stored from 5001 up and shown as G-001, G-002, ...
 export const GROUP_CODE_BASE = 5000;
+// The firm's own client codes (9435) start here and show as they are. Numbers the app gives stop at 8999.
+export const FIRM_CODE_FROM = 9000;

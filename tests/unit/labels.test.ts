@@ -79,3 +79,10 @@ test("byDue puts the earliest due date first, then the lower number", () => {
   const list = [{ due: "2027-02-01", code: "20015-102" }, { due: "2027-01-15", code: "20015-1000" }, { due: "2027-01-15", code: "20015-999" }];
   assert.deepEqual([...list].sort(byDue).map((s) => s.code), ["20015-999", "20015-1000", "20015-102"]);
 });
+
+test("the app's own group numbers show as G-001; the firm's client codes show as they are", () => {
+  assert.equal(groupNo(5001), "G-001");
+  assert.equal(groupNo(8999), "G-3999");
+  assert.equal(groupNo(9020), "9020");
+  assert.equal(groupNo(9435), "9435");
+});
