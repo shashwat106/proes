@@ -269,4 +269,4 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 
 ## Developers in the People list (2026-12-19)
 
-- The people who build the app are marked `profiles.developer`. In People, Active, they come last, with a "Developer" tag and a light tint. It is a label only: access still comes from their level. It is set on the server with SQL, never in the app, and their emails stay out of this repo.
+- The people who build the app are marked `profiles.developer`. In People, Active, they come last, with a "Developer" tag and a light tint. Their Level also reads **Developer**, with no picker, and it is not in the list of levels, so nobody else can be given it (2026-12-19). It is a label only: access still comes from their level (hover shows it), and an admin can still switch their access off. It is set on the server with SQL, never in the app, and their emails stay out of this repo.

@@ -170,6 +170,8 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
 function LevelCell({ person, disabled, onPick }: { person: P; disabled: boolean; onPick: (r: Role) => void }) {
   const [editing, setEditing] = useState(false);
   const label = levelName(person.role);
+  // Developers show as Developer and cannot be changed here; nobody can be given it from the app. Their access is their level's.
+  if (person.developer) return <span title={label ? `Has ${label.toLowerCase()} access` : undefined}>Developer</span>;
   if (disabled) return <span className={label ? "" : "sm"}>{label || NONE}</span>;
   if (!editing) {
     return (
