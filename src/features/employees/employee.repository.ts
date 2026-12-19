@@ -9,7 +9,7 @@ import type { M, P, T } from "./employee.model";
 export async function peopleAndTeams() {
   const db = await supabaseServer();
   const [people, teams, members, open] = await Promise.all([
-    allRows<P>((a, b) => db.from("profiles").select("id, email, full_name, role, active, left_at, last_day").order("full_name").order("id").range(a, b)),
+    allRows<P>((a, b) => db.from("profiles").select("id, email, full_name, role, active, left_at, last_day, developer").order("full_name").order("id").range(a, b)),
     must<T[]>(db.from("teams").select("id, name, manager_id").order("name")),
     allRows<M>((a, b) => db.from("team_members").select("team_id, user_id").order("team_id").order("user_id").range(a, b)),
     allRows<{ person_id: string; open: number }>((a, b) =>

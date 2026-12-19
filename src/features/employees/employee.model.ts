@@ -1,7 +1,7 @@
 import type { Role } from "@/types";
 
 // Shared by the People and Teams tabs of People & teams.
-export type P = { id: string; email: string; full_name: string; role: Role | null; active: boolean; left_at: string | null; last_day: string | null };
+export type P = { id: string; email: string; full_name: string; role: Role | null; active: boolean; left_at: string | null; last_day: string | null; developer: boolean };
 // left_at is when access ends (the end of last_day). Before then the person is leaving; after it, they have left.
 export const hasLeft = (p: P) => !!p.left_at && new Date(p.left_at) <= new Date();
 export type T = { id: string; name: string; manager_id: string };

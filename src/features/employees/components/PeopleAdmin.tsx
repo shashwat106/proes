@@ -14,6 +14,7 @@ type Show = "active" | "left";
 // kept for the record). One tool line: the views, filters by team and level, and a search by name or email.
 // Rows edit where they are shown: team and level in place, access by the switch, and the last column opens the
 // handover that moves someone to Left (Handover.tsx). A new sign-in is a team member with no team, shown as "Unassigned".
+// The people who build the app (developer) come last in Active, tagged and lightly tinted; their level still applies.
 // Someone whose last working day is still ahead stays in Active, marked "Last day", until that day is over.
 export default function PeopleAdmin({ me, people, teams, members, openWork }: {
   me: string; people: P[]; teams: T[]; members: M[]; openWork: Record<string, number>;
@@ -59,7 +60,7 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
     .filter((p) => show === "left" || inTeam(p))
     .sort((a, b) => (show === "left"
       ? (b.left_at ?? "").localeCompare(a.left_at ?? "")
-      : Number(!!a.role) - Number(!!b.role) || a.full_name.localeCompare(b.full_name)));
+      : Number(a.developer) - Number(b.developer) || Number(!!a.role) - Number(!!b.role) || a.full_name.localeCompare(b.full_name)));
   const filtered = !!(term || lvl || (show === "active" && team));
   const clear = () => { setQ(""); setTeam(""); setLvl(""); };
 
@@ -112,8 +113,8 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
                   const self = p.id === me;
                   const going = !!p.left_at; // leaving: work handed over, access until their last day
                   return (
-                    <tr key={p.id} className={p.active ? "" : "off"}>
-                      <td><b className="pn">{p.full_name}</b>{self && <span className="you">You</span>}{going && p.last_day && <span className="tag s lday">Last day {fd(p.last_day)}</span>}<span className="reg">{p.email}</span></td>
+                    <tr key={p.id} className={`${p.active ? "" : "off"} ${p.developer ? "dev" : ""}`.trim() || undefined}>
+                      <td><b className="pn">{p.full_name}</b>{self && <span className="you">You</span>}{p.developer && <span className="tag p lday">Developer</span>}{going && p.last_day && <span className="tag s lday">Last day {fd(p.last_day)}</span>}<span className="reg">{p.email}</span></td>
                       <td>{going ? <span className="sm">{NONE}</span> : <TeamCell person={p} teams={teams} members={members} disabled={!p.active || busy} onMsg={setMsg} />}</td>
                       <td><LevelCell person={p} disabled={busy || self || going} onPick={(r) => level(p, r, p.active)} /></td>
                       <td>{p.role

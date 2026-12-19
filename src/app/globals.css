@@ -640,6 +640,7 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 .hgrp td{background:var(--tint);font-size:13px;padding:7px 14px!important}
 .hfoot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .lday{margin-left:8px;vertical-align:1px}
+.tbl tr.dev td,.tbl tbody tr.dev:hover td{background:color-mix(in srgb,var(--info-bg) 55%,var(--card))}
 /* Project band as a client block (ProjectBlock): open/close by the chevron or the band; tools on the band while open (0021). */
 .pcards>.pblock>.phd{border-top:0;padding:13px 18px;min-height:62px;cursor:pointer}
 .pcards>.pblock>.phd:hover{background:var(--band-hover)}

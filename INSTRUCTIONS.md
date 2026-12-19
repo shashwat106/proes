@@ -266,3 +266,6 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **Subproject lists are in due-date order**, earliest first, then by number on the same day.
 - **Sending a project to close:** anyone in the project's team (members too), its manager or a partner. The admin only receives. The button is on the project page for the team at all times, switched off with "N of M closed" until every subproject is reviewed and closed; the database refuses it too while anything is open.
 
+## Developers in the People list (2026-12-19)
+
+- The people who build the app are marked `profiles.developer`. In People, Active, they come last, with a "Developer" tag and a light tint. It is a label only: access still comes from their level. It is set on the server with SQL, never in the app, and their emails stay out of this repo.

@@ -409,6 +409,16 @@ select pg_temp.blocked($$update public.app_settings set allowed_emails = array['
 select pg_temp.expect(not exists (select 1 from public.app_settings where 'me@gmail.com' = any (allowed_emails)), 'the allowed list is unchanged');
 reset role;
 
+-- The developer mark is a label: it gives no access, and nobody sets it from the app (2026-12-19).
+update public.profiles set developer = true where email = 'riya@acupro.in';
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(public.my_role() = 'member', 'a developer keeps the access of their level');
+select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('kabir@acupro.in'), 'partner', true)$$, 'a developer who is a team member cannot manage people');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.blocked($$update public.profiles set developer = true$$, 'nobody marks developers from the app, not even the admin');
+reset role;
+update public.profiles set developer = false where email = 'riya@acupro.in';
+
 -- ---------------------------------------------------------------- project import (Excel)
 select pg_temp.as_user('riya@acupro.in');
 select pg_temp.blocked($$select public.import_projects(jsonb_build_array(jsonb_build_object('group', '33333333-0000-0000-0000-000000000001',
