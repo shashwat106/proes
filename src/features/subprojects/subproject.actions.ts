@@ -5,10 +5,12 @@ import { fail, type Result } from "@/lib/errors/result";
 import { FILE_LINK_SECONDS, SEARCH_LIMITS } from "@/config/business-rules";
 import { PROOF_BUCKET } from "@/config/application";
 import type { Found } from "./subproject.types";
+import { checkSendBack } from "./subproject.validation";
 
 // Changes to a subproject. Each calls a database function that checks who may do it.
 
 export async function actOnSubproject(id: string, action: string, ack: string, filed: string, comment: string) {
+  if (action === "send_back") { const bad = checkSendBack(comment); if (bad) return fail(bad); }
   return rpc("act_on_subproject", { _sub: id, _action: action, _ack: ack, _filed: filed, _comment: comment });
 }
 

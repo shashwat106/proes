@@ -45,6 +45,8 @@ apart from real failures.
 | Random doer and reviewer (2026-12-21), 300 people at stress pace | 4,323 | 0 | 1.5 s (pages queue; adding with a random pick 0.02 s) | 12.9 s |
 | Edit project, fee required (2026-12-21), 300 people at a real pace | 1,841 | 0 | 0.12 s | 0.34 s |
 | Edit project, fee required (2026-12-21), 300 people at stress pace | 4,465 | 0 | 1.4 s (pages queue; an edit 0.02 s) | 13.9 s |
+| Groups, send-back reasons, log buttons (2026-12-21), 300 people at a real pace | 1,810 | 0 | 0.15 s (a project log 0.04 s) | 0.49 s |
+| Groups, send-back reasons, log buttons (2026-12-21), 300 people at stress pace | 3,405 | 4 (page /teams timeouts) | 1.1 s (pages queue; log reads and edits stay under 0.03 s) | 19 s |
 
 What was fixed:
 - Row-level security ran its permission functions once per row (a manager's Log took 72 s). The rules now work
@@ -60,3 +62,8 @@ Limit found: under stress, one Next.js server process tops out near 45 requests 
 second); the database is not the limit. Real use by 300 people is about 5 pages a second. For headroom, host
 the app so it runs more than one server process (serverless hosting does this by itself, or two or more
 instances behind a load balancer).
+
+The 2026-12-21 stress run had 4 /teams page timeouts out of 3,405 actions; earlier stress runs on the same laptop
+had between 0 and 22, and every saving action and log read stayed quick. It is the one-process page limit above,
+not the new features: a second real-pace run came in at p95 0.49 s with no failures. The simulated people now also
+open project and subproject logs and edit groups (`scripts/load/simulate.mjs`).

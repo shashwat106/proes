@@ -9,6 +9,9 @@ import { firstName, fd, whenDue, todayIso, firmDate, NONE } from "@/lib/utils/la
 import DueCell from "@/features/subprojects/components/DueCell";
 import StatusTag from "@/components/ui/StatusTag";
 import { uploadProof } from "@/features/attachments/attachment.upload";
+import { checkSendBack } from "@/features/subprojects/subproject.validation";
+import { subprojectLog, type LogLine } from "@/features/activity-log/activity-log.actions";
+import LogLines from "@/features/activity-log/components/LogLines";
 
 type Detail = Awaited<ReturnType<typeof subprojectDetail>>;
 const AUTO = ["Started", "Submitted for review", "Approved", "Reopened"];
@@ -57,6 +60,14 @@ export default function SubDialog({
   const fileIn = useRef<HTMLInputElement>(null);
   const primaryBtn = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  // This subproject's own Activity log (review P1-19), read when asked for.
+  const [log, setLog] = useState<LogLine[] | null | "error">(null);
+  const [logOpen, setLogOpen] = useState(false);
+  const toggleLog = () => {
+    if (logOpen) return setLogOpen(false);
+    setLogOpen(true); setLog(null);
+    subprojectLog(sub.id).then(setLog, () => setLog("error"));
+  };
 
   // Where the cursor starts, fixed when the pop-up opens: the doer → Ack. no.;
   // the reviewer → the main button; anyone else → the comment box.
@@ -76,6 +87,7 @@ export default function SubDialog({
   const run = (action: string) =>
     start(async () => {
       setErr("");
+      if (action === "send_back") { const bad = checkSendBack(cm); if (bad) { setErr(bad); box.current?.querySelector<HTMLInputElement>("input[aria-label='Comment']")?.focus(); return; } }
       const r = await actOnSubproject(sub.id, action, ack, filed, cm);
       if (!r.ok) return setErr(r.error);
       router.refresh();
@@ -195,12 +207,15 @@ export default function SubDialog({
             </div>
           )}
           {!viewOnly && <div className="cmbox">
-            <input className="in" aria-label="Comment" placeholder="Add a comment" autoComplete="off" value={cm} onChange={(e) => setCm(e.target.value)} />
+            <input className="in" aria-label="Comment" placeholder={reviewing ? "Comment, or why you send it back" : "Add a comment"} autoComplete="off" value={cm} onChange={(e) => setCm(e.target.value)} />
             <button type="button" className="clip" title="Attach files" aria-label="Attach files" disabled={busy} onClick={() => fileIn.current?.click()}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9" /></svg>
             </button>
             <input ref={fileIn} type="file" multiple hidden tabIndex={-1} onChange={(e) => upload(e.target.files)} />
           </div>}
+          <div><button type="button" className="lnk logb" aria-expanded={logOpen} onClick={toggleLog}>{logOpen ? "Hide activity log" : "Activity log"}</button></div>
+          {logOpen && (log === "error" ? <p className="err" role="alert">The log could not be read. Try again.</p>
+            : log === null ? <p className="sm">Loading…</p> : <LogLines lines={log} empty="No changes yet." compact />)}
           {err && <p className="err" role="alert">{err}</p>}
           {!viewOnly && <div className="bar" style={{ gap: 18 }}>
             {editable && <button ref={primaryBtn} className="btn" disabled={busy} onClick={() => run("submit")}>Submit for review</button>}

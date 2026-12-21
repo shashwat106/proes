@@ -6,8 +6,11 @@ import { groupNo, inr } from "@/lib/utils/labels";
 import ProjectTable from "@/features/projects/components/ProjectTable";
 import { groupById } from "@/features/client-groups/group.repository";
 import { groupProjects } from "@/features/projects/project.repository";
+import GroupActions from "@/features/client-groups/components/GroupActions";
+import { isCurrentCategory } from "@/config/statuses";
 
 // One client group and all its projects, newest first. Same list as the Projects page.
+// Edit group and Deactivate / Reactivate (review P1-05); a deactivated group offers no Create or Import.
 export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
   await requireMe(["admin", "partner"]);
   const { id } = await params;
@@ -22,12 +25,13 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       <Link href="/groups" className="back">← Groups</Link>
       <div className="head">
         <div>
-          <div className="eyebrow"><span className="code">{groupNo(g.code)}</span>{g.category}</div>
-          <h1>{g.name}</h1>
+          <div className="eyebrow"><span className="code">{groupNo(g.code)}</span>{isCurrentCategory(g.category) ? g.category : `${g.category} (old category)`}</div>
+          <h1>{g.name} {!g.active && <span className="tag n" style={{ verticalAlign: "middle" }}>Inactive</span>}</h1>
         </div>
         <div className="bar">
-          <Link className="btn o" href={`/projects/import?what=projects&g=${g.id}`}>Import projects</Link>
-          <Link className="btn" href={`/projects/new?g=${g.id}`}>+ Create project</Link>
+          <GroupActions group={{ id: g.id, code: groupNo(g.code), name: g.name, category: g.category, active: g.active }} activeProjects={active.length} />
+          {g.active && <Link className="btn o" href={`/projects/import?what=projects&g=${g.id}`}>Import projects</Link>}
+          {g.active && <Link className="btn" href={`/projects/new?g=${g.id}`}>+ Create project</Link>}
         </div>
       </div>
       <div className="pmeta">

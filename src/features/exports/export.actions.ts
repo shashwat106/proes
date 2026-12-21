@@ -11,7 +11,7 @@ export async function exportProjects(): Promise<ExportProject[]> {
   const out: ExportProject[] = [];
   for (let after: number | null = null; ;) {
     let q = db.from("projects")
-      .select("code, name, status, close_date, renewal_date, fee_basis, fee_status, fee, close_requested_at, closed_at, client:client_groups(code, name), team:teams(name), progress:project_progress(live, closed)")
+      .select("code, name, status, close_date, renewal_date, fee_basis, fee_status, fee, close_requested_at, closed_at, client:client_groups(code, name, category), team:teams(name), progress:project_progress(live, closed)")
       .in("status", ["active", "closed"]).order("code", { ascending: false }).limit(PAGE_SIZE);
     if (after != null) q = q.lt("code", after);
     const { data, error } = await q;

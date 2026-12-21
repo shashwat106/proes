@@ -103,8 +103,8 @@ select g, gen_random_uuid() as id, nextval('public.client_group_code')::int as c
        pg_temp.pick(array['Foods','Textiles','Logistics','Pharma','Steels','Motors','Agro','Realty','Chemicals','Polymers',
                           'Infotech','Traders','Exports','Ceramics','Packaging','Hospitality','Finance','Engineering'])
        || ' ' || g as name,
-       pg_temp.pick(array['Private limited company','Private limited company','Private limited company','LLP','Partnership firm',
-                          'Individual','HUF','Public limited company','Trust or society']) as category
+       pg_temp.pick(array['Domestic Company','Domestic Company','Multinational Corporation','Start-up','Individual',
+                          'Not set','Private limited company','LLP','Public limited company']) as category
 from generate_series(1, 800) g;
 
 insert into public.client_groups (id, code, name, category, created_by, created_at)

@@ -219,15 +219,17 @@ const WEIGHTS = {
   member: [
     ["page /work", 16], ["page /work by project", 7], ["page /work to review", 4], ["page /teams", 10], ["page /log", 2],
     ["open subproject", 12], ["search", 3], ["start", 6], ["submit", 6], ["approve", 5], ["send back", 2],
-    ["comment", 6], ["reassign", 3], ["change due", 4], ["add, random people", 2],
+    ["comment", 6], ["reassign", 3], ["change due", 4], ["add, random people", 2], ["project log", 3], ["subproject log", 3],
   ],
   partner: [
     ["page /overview", 10], ["page /overview tab", 8], ["page /projects", 6], ["page /projects tab", 3], ["page /teams", 6],
     ["page /log", 5], ["open subproject", 4], ["comment", 1], ["approve", 3], ["send back", 1], ["edit project", 1],
+    ["project log", 3], ["subproject log", 2], ["edit group", 1],
   ],
   admin: [
     ["page /admin", 6], ["page /admin teams", 3], ["page /projects", 6], ["page /projects tab", 2], ["page /projects search", 2], ["page /close", 4],
     ["export", 2], ["page /groups", 4], ["page /groups/[id]", 3], ["page /teams", 3],
+    ["project log", 2], ["edit group", 1],
   ],
 };
 WEIGHTS.senior = [...WEIGHTS.member, ["edit project", 2]];
@@ -397,6 +399,29 @@ class Employee {
         const to = pick(choices).id;
         await db(this.sb.rpc("reassign_subproject", { _sub: s.id, _doer: to, _reviewer: null }));
         s.doer_id = to;
+        return;
+      }
+      case "project log": case "subproject log": {
+        // The Activity log buttons (projectLog / subprojectLog): the latest 500 lines, read under the row rules.
+        const pool = this.acc.role === "partner" ? await this.anyOpen()
+          : this.acc.role === "admin" ? await db(this.sb.from("subprojects").select("id, project_id").limit(200))
+          : [...(await this.myWork()), ...(await this.teamWork())];
+        if (!pool.length) throw new Skip("nothing to read the log of");
+        const s = pick(pool);
+        const log = () => this.sb.from("activity_log").select("id, at, summary, actor:profiles!activity_log_actor_id_fkey(full_name)")
+          .order("at", { ascending: false }).order("id", { ascending: false }).limit(500);
+        if (action === "project log") await Promise.all([db(log().eq("project_id", s.project_id).is("subproject_id", null)),
+          db(log().eq("project_id", s.project_id).not("subproject_id", "is", null))]);
+        else await db(log().eq("subproject_id", s.id));
+        return;
+      }
+      case "edit group": {
+        // Edit group (P1-05), as the dialog sends it: the same name, one of the new categories.
+        const groups = await db(this.sb.from("client_groups").select("id, name").eq("active", true).limit(300));
+        if (!groups.length) throw new Skip("no group to edit");
+        const g = pick(groups);
+        await db(this.sb.rpc("edit_group", { _group: g.id, _name: g.name,
+          _category: pick(["Multinational Corporation", "Start-up", "Domestic Company", "Individual", "Internal"]) }));
         return;
       }
       case "edit project": {

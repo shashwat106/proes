@@ -207,3 +207,13 @@ that, so a blank doer or reviewer is **picked at random** from the project's tea
 - **The team is not editable.** Moving a project to another team would leave its doers and reviewers outside it; that needs its own flow if the firm asks.
 - An open Billing and archive due on the old close date follows a new close date; one moved by hand stays where it is.
 - **The fee is required** everywhere a project is made or edited, and `projects.fee` is NOT NULL. Every live project had a fee when this was made. Zero is allowed (a free engagement is still a decision someone made).
+
+## 0028: Edit and deactivate groups, new client categories, send-back reasons, log buttons (21-12-2026)
+
+From the firm's review (P1-05, P1-05A, P1-14, P1-19).
+- **Groups** get Edit (name and category; the number is fixed) and Deactivate/Reactivate, for the admin and partners, through `edit_group` and `set_group_active`. Every change is logged with old and new values; a save that changes nothing is not logged.
+- **Deactivating is refused while the group has an active project.** A partner is told when some of those projects are in teams they are not in, since they cannot see them.
+- **An inactive group** is left out of the group pickers and refused by `create_project`, `edit_project` (when moving into it) and imports. It lists under the Inactive tab on Groups.
+- **Categories:** the five from the review. The 27 live groups with an old category (Private limited company, Public limited company, LLP) and the 32 with "Not set" are **not remapped**: an old category does not say which new one is right. They show as "(old)", the filter "Not set or old" finds them, and editing such a group asks for a new one. The category is in the export.
+- **Send back needs a reason of 15 characters or more**, counted after trimming spaces.
+- **Activity log buttons** read the existing log, narrowed to one project or subproject, under the same row rules. A new index (`activity_log_subproject_at`) keeps a subproject's log quick.

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ToolSlot } from "@/components/layout/tool-slot";
+import ProjectLogButton from "@/features/activity-log/components/ProjectLogButton";
 
 // One project on Subprojects and My work: the band (number, name, client, count) and, once opened, its subprojects.
 // While open, the band also holds the list's tools (search, filter, + Add subproject): the list puts them into the
@@ -32,6 +33,7 @@ export default function ProjectBlock({ id, code, name, client, count, countOk, d
         <span className="code">{code}</span>
         <span className="pname pn2"><Link href={`/projects/${id}`} className="plink">{name}</Link>{client && <span className="sm">{client}</span>}</span>
         {open && <span className="btools" ref={setSlot} />}
+        <ProjectLogButton id={id} code={code} name={name} small />
         <span className={`sm pcount ${countOk ? "okc" : ""}`}>{count}</span>
       </div>
       {open && <div className="inset" id={panel}><ToolSlot.Provider value={slot}>{children}</ToolSlot.Provider></div>}

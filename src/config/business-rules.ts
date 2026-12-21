@@ -33,5 +33,8 @@ export const FILE_LINK_SECONDS = 300;
 // Largest proof file (the storage bucket refuses bigger ones too).
 export const MAX_FILE_MB = 25;
 
+// (db) A reviewer sending work back must give a reason at least this long (review P1-14; "AVG" was accepted before).
+export const SEND_BACK_MIN_CHARS = 15;
+
 // Long lists (Projects, the Overview lists) show this many rows per page, with Previous / Next below.
 export const LIST_PAGE_SIZE = 100;

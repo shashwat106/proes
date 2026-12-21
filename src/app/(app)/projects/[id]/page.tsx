@@ -8,6 +8,7 @@ import SubList from "@/features/subprojects/components/SubList";
 import ProjectClose from "@/features/projects/components/ProjectClose";
 import EditProject from "@/features/projects/components/EditProject";
 import { groupOptions } from "@/features/client-groups/group.repository";
+import ProjectLogButton from "@/features/activity-log/components/ProjectLogButton";
 
 
 // One project: its details, every subproject the viewer may see, and the line to send it to the admin.
@@ -45,6 +46,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <div className="pstat"><span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : st.text}</span></div>
         </div>
         <span className="bar">
+          <ProjectLogButton id={p.id} code={p.code} name={p.name} />
           {canEdit && <EditProject project={p} groups={groups} />}
           {firm && !closed && !p.close_requested_at && <Link className="btn o" href={`/projects/import?p=${p.code}`}>Import subprojects</Link>}
           {/* The subproject list puts its search and "+ Add subproject" here, on the project's title line (0021). */}

@@ -72,12 +72,14 @@ insert into public.team_members (team_id, user_id) values
   ('22222222-0000-0000-0000-00000000000a', '11111111-0000-0000-0000-000000000001'),
   ('22222222-0000-0000-0000-00000000000b', '11111111-0000-0000-0000-000000000001');
 
-insert into public.client_groups (id, code, name) values
-  ('33333333-0000-0000-0000-000000000001', 5001, 'ABC Group'),
-  ('33333333-0000-0000-0000-000000000002', 5002, 'Kaveri Foods'),
-  ('33333333-0000-0000-0000-000000000003', 5003, 'Northline Logistics'),
-  ('33333333-0000-0000-0000-000000000004', 5004, 'Sunrise Textiles');
-select setval('public.client_group_code', 5004);
+-- Sunrise Textiles keeps an old legal-form category, and Old Mills is deactivated, as some live groups are.
+insert into public.client_groups (id, code, name, category, active, deactivated_at) values
+  ('33333333-0000-0000-0000-000000000001', 5001, 'ABC Group', 'Domestic Company', true, null),
+  ('33333333-0000-0000-0000-000000000002', 5002, 'Kaveri Foods', 'Start-up', true, null),
+  ('33333333-0000-0000-0000-000000000003', 5003, 'Northline Logistics', 'Multinational Corporation', true, null),
+  ('33333333-0000-0000-0000-000000000004', 5004, 'Sunrise Textiles', 'Private limited company', true, null),
+  ('33333333-0000-0000-0000-000000000005', 5005, 'Old Mills', 'Domestic Company', false, now() - interval '30 days');
+select setval('public.client_group_code', 5005);
 
 insert into public.projects (id, code, name, client_group_id, team_id, status, created_by, decided_by, fee, fee_status) values
   ('44444444-0000-0000-0000-000000020015', 20015, 'GST compliance FY 2027-28', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', 'active', '11111111-0000-0000-0000-000000000003', '11111111-0000-0000-0000-000000000001', 120000, 'Final'),

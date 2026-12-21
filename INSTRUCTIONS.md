@@ -276,3 +276,10 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 ## Project codes from the firm's list (2026-12-19)
 
 - Projects brought in from the firm's Excel keep its **Project Code** (3470, 3469, …). Their subprojects follow the app's pattern from that code (3470-101 is Billing and archive, then 3470-102, …). Projects created in the app go on from 20021, so the two never clash.
+
+## Groups, send-back reasons and log buttons (2026-12-21)
+
+- **Client categories** are Multinational Corporation, Start-up, Domestic Company, Individual and Internal (`CLIENT_CATEGORIES`; the database checks the same list in `group_category_ok`). A new group must have one. Groups from before keep their old category, shown as "(old)", until someone edits them; never remap them in bulk without the firm's list.
+- **Edit group and Deactivate/Reactivate** are for the admin and partners. The group number never changes. A group with any active project (waiting to close counts) cannot be deactivated. A deactivated group is not offered when creating, importing or moving a project, and the database refuses it too.
+- **Sending work back needs a reason of at least 15 characters** (`SEND_BACK_MIN_CHARS`), checked in the window, on the server and in `act_on_subproject`. The reason is kept as the comment and shows in the work window.
+- **Activity log buttons:** on the project page and each project band (Project log and Subproject log tabs), and in each subproject window. They read through the same row rules as the Activity log page, so nobody sees more there than on that page. Group changes have no team, so only the admin sees them in the log.

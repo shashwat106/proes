@@ -1,0 +1,22 @@
+"use client";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+// A drop-down that filters a list through the address (for example ?cat=Start-up). The first option clears it.
+export default function ParamSelect({ name, label, options, all }: { name: string; label: string; options: string[]; all: string }) {
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
+  const value = params.get(name) ?? "";
+  return (
+    <select className="fsel" aria-label={label} value={value} onChange={(e) => {
+      const next = new URLSearchParams(params.toString());
+      if (e.target.value) next.set(name, e.target.value); else next.delete(name);
+      next.delete("p");
+      const s = next.toString();
+      router.replace(s ? `${path}?${s}` : path, { scroll: false });
+    }}>
+      <option value="">{all}</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+  );
+}

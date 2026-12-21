@@ -496,6 +496,17 @@ body{line-height:1.45}
 .logt tr:last-child td{border-bottom:0}
 .logt td.w{width:130px;color:var(--mut);white-space:nowrap;padding-left:18px}
 .logt td.p{width:130px;font-weight:600}
+/* Activity log buttons (P1-19): the project pop-up is wider; the list scrolls inside it. */
+.dlg.wide{width:min(780px,100%)}
+.dlg .wtabs .bd{padding:0 7px}.dlg .wtabs a{height:40px}
+.logbox{margin:0;max-height:58vh;overflow:auto}
+.logbox .logt td.w{padding-left:12px}
+.logc{max-height:40vh}.logc>div{padding:9px 12px;border-bottom:1px solid var(--soft);font-size:14px}.logc>div:last-child{border-bottom:0}
+.lnk.logb{font-size:13px;font-weight:500;white-space:nowrap}
+@media(max-width:600px){.logt td.w,.logt td.p{width:auto;white-space:normal}}
+@media(max-width:600px){.logbox .logt,.logbox .logt tbody{display:block}.logbox .logt thead{display:none}.logbox .logt tr{display:block;padding:9px 12px;border-bottom:1px solid var(--soft)}.logbox .logt tr:last-child{border-bottom:0}.logbox .logt td{display:inline;padding:0;border:0;width:auto;white-space:normal}.logbox .logt td.w{padding-left:0;font-size:13px}.logbox .logt td.p{font-size:13px;margin-left:6px}.logbox .logt td:last-child{display:block;margin-top:2px}}
+/* On a phone the band's log link and count drop under the name, so the name keeps the width. */
+
 .srow:not(.hd){padding-top:6px;padding-bottom:6px}
 .srow .ecell{font-size:15px}
 .search.sm2 input{font-size:15px}
@@ -751,3 +762,5 @@ html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar nev
 .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
 .pager .bar{gap:8px}
 .pager [aria-disabled="true"]{opacity:.45;cursor:default}
+/* On a phone the band's log link and count drop under the name, so the name keeps the width (after the 860px rule). */
+@media(max-width:640px){.pblock>.pband.phd{flex-wrap:wrap;row-gap:2px}.pblock>.pband.phd .pname{flex:1 1 calc(100% - 110px)}.pblock>.pband.phd .lnk.logb{margin-left:auto}}

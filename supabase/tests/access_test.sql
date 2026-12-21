@@ -16,6 +16,10 @@ begin
   set local role authenticated;
 end $$;
 
+-- Reads the whole log whoever is signed in (group changes are firm-wide entries only the admin reads in the app).
+create function pg_temp.log_rows(_action text) returns setof public.activity_log language sql security definer as $f$
+  select * from public.activity_log where action = _action $f$;
+
 create function pg_temp.pid(_email text) returns uuid language sql as $f$ select id from public.profiles where email = _email $f$;
 
 create function pg_temp.expect(ok boolean, what text) returns void language plpgsql as $$
@@ -182,7 +186,14 @@ select pg_temp.expect((select date_filed from public.subprojects where code = '2
 select pg_temp.expect((select status from public.subprojects where code = '20015-106') = 'closed', 'not applicable closes the work (four statuses only)');
 select public.act_on_subproject(pg_temp.sid('20015-106'), 'reopen');
 select pg_temp.expect((select date_filed from public.subprojects where code = '20015-106') is null, 'reopening clears the NA date');
-select public.act_on_subproject(pg_temp.sid('20015-103'), 'send_back', null, null, 'Fix the ITC figure');
+select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20015-103'), 'send_back', null, null, 'AVG')$$, 'a send-back reason like "AVG" is refused (P1-14)');
+select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20015-103'), 'send_back', null, null, 'Fix the ITC 12')$$, 'a send-back reason of 14 characters is refused');
+select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20015-103'), 'send_back', null, null, '      AVG          ')$$, 'spaces round a short reason do not count');
+select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20015-103'), 'send_back', null, null, null)$$, 'a send-back needs a reason');
+select pg_temp.expect((select status from public.subprojects where code = '20015-103') = 'submitted', 'refused send-backs leave the work with the reviewer');
+select public.act_on_subproject(pg_temp.sid('20015-103'), 'send_back', null, null, 'Fix the ITC 123');
+select pg_temp.expect((select body from public.comments where subproject_id = pg_temp.sid('20015-103') order by created_at desc, id desc limit 1) = 'Fix the ITC 123',
+  'a reason of exactly 15 characters is accepted and kept as the comment the window shows');
 select pg_temp.expect((select status from public.subprojects where code = '20015-103') = 'in_progress', 'sending back returns the work to work in progress');
 select pg_temp.expect(not exists (select 1 from public.subprojects where status not in ('not_started', 'in_progress', 'submitted', 'closed')),
   'only the four statuses are in use');
@@ -228,10 +239,10 @@ select pg_temp.blocked($$update public.activity_log set summary = 'edited'$$, 'n
 
 -- ------------------------------------------------------------ admin: groups, projects, import, closing
 select pg_temp.as_user('neha@acupro.in');
-select public.create_group('Test Group One', 'LLP');
-select pg_temp.expect(exists (select 1 from public.client_groups where name = 'Test Group One' and category = 'LLP' and code > 0),
+select public.create_group('Test Group One', 'Domestic Company');
+select pg_temp.expect(exists (select 1 from public.client_groups where name = 'Test Group One' and category = 'Domestic Company' and code > 0),
   'admin creates a client group with a number and a category');
-select pg_temp.blocked($$select public.create_group('test group one', 'LLP')$$, 'group names are unique');
+select pg_temp.blocked($$select public.create_group('test group one', 'Domestic Company')$$, 'group names are unique');
 select public.create_project('Close test', (select id from public.client_groups where name = 'Test Group One'),
   '22222222-0000-0000-0000-00000000000a', '2027-03-31', '2027-04-01', 'Fixed', 'Final', 100000);
 select pg_temp.expect(exists (select 1 from public.subprojects s join public.projects p on p.id = s.project_id
@@ -294,7 +305,7 @@ select public.reassign_subproject((select id from public.subprojects where name 
 select pg_temp.expect((select doer_id from public.subprojects where name = 'Imported one') = auth.uid(),
   'team member changes the randomly picked doer and reviewer');
 select pg_temp.blocked($$select public.import_subprojects('[]')$$, 'member cannot import');
-select pg_temp.blocked($$select public.create_group('Member group', 'LLP')$$, 'member cannot create a group');
+select pg_temp.blocked($$select public.create_group('Member group', 'Domestic Company')$$, 'member cannot create a group');
 select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
   'a team member cannot send the project to close while its work is open');
 
@@ -445,6 +456,79 @@ select pg_temp.blocked($$insert into public.projects (name, client_group_id, tea
 select pg_temp.expect(not exists (select 1 from public.projects where fee is null), 'every project has a fee');
 select pg_temp.expect(not has_function_privilege('anon', 'public.edit_project(uuid, text, uuid, date, date, text, numeric)', 'execute'),
   'signed-out visitors cannot edit projects');
+
+-- ------------------------------------------------------------ client groups: edit, deactivate, new categories (P1-05, P1-05A)
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.blocked($$select public.create_group('Old style group', 'LLP')$$, 'a new group cannot use an old legal-form category');
+select pg_temp.blocked($$select public.create_group('No category group', '')$$, 'a new group needs a category');
+select public.create_group('Cat ' || c, c) from unnest(array['Multinational Corporation', 'Start-up', 'Domestic Company', 'Individual', 'Internal']) c;
+select pg_temp.expect((select count(*) = 5 from public.client_groups where name like 'Cat %'), 'a partner creates groups in each of the five new categories');
+select set_config('test.cg', (select id::text from public.client_groups where name = 'Cat Multinational Corporation'), true);
+select set_config('test.cgcode', (select code::text from public.client_groups where name = 'Cat Multinational Corporation'), true);
+select public.edit_group(current_setting('test.cg')::uuid, 'Cat Renamed', 'Start-up');
+select pg_temp.expect((select name = 'Cat Renamed' and category = 'Start-up' and code::text = current_setting('test.cgcode') from public.client_groups where id = current_setting('test.cg')::uuid),
+  'a partner edits a group''s name and category; its number stays');
+select pg_temp.expect((select count(*) = 1 and bool_and(summary like 'Edited group % Cat Renamed: name Cat Multinational Corporation → Cat Renamed, category Multinational Corporation → Start-up'
+    and actor_id = auth.uid() and old_value->>'category' = 'Multinational Corporation' and new_value->>'category' = 'Start-up')
+    from pg_temp.log_rows('group.edit')), 'the edit is logged with old and new values');
+select public.edit_group(current_setting('test.cg')::uuid, 'Cat Renamed', 'Start-up');
+select pg_temp.expect((select count(*) = 1 from pg_temp.log_rows('group.edit')), 'saving a group with no change adds nothing to the log');
+select pg_temp.blocked($$select public.edit_group(current_setting('test.cg')::uuid, 'Cat Renamed', 'Private limited company')$$, 'an edit cannot put back an old category');
+select pg_temp.blocked($$select public.edit_group(current_setting('test.cg')::uuid, '  ', 'Start-up')$$, 'an edit cannot blank the name');
+select pg_temp.blocked($$select public.edit_group(current_setting('test.cg')::uuid, 'abc group', 'Start-up')$$, 'an edit cannot take another group''s name');
+select pg_temp.blocked($$select public.edit_group(gen_random_uuid(), 'x', 'Start-up')$$, 'an edit refuses an unknown group');
+select public.edit_group('33333333-0000-0000-0000-000000000004', 'Sunrise Textiles', 'Domestic Company');
+select pg_temp.expect((select category = 'Domestic Company' from public.client_groups where code = 5004), 'a group with an old category is moved to a new one by editing it');
+select pg_temp.blocked($$select public.set_group_active('33333333-0000-0000-0000-000000000001', false)$$, 'a group with active projects cannot be deactivated');
+select pg_temp.expect((select active from public.client_groups where code = 5001), 'and it stays active');
+do $$ begin
+  perform public.set_group_active('33333333-0000-0000-0000-000000000004', false);
+  raise exception 'FAIL  Sunrise was deactivated with active projects';
+exception when raise_exception then
+  if sqlerrm like 'FAIL%' then raise; end if;
+  if sqlerrm not like 'This group has % active project% (% in teams you are not in). Close % first.' then
+    raise exception 'FAIL  the refusal should say some projects are in other teams: %', sqlerrm;
+  end if;
+  raise notice 'PASS  a partner is told when the active projects are in teams he is not in (%)', sqlerrm;
+end $$;
+select pg_temp.as_user('vikram@acupro.in');
+reset role;
+insert into public.projects (name, client_group_id, team_id, status, created_by, fee, closed_at)
+values ('Closed for deactivation', current_setting('test.cg')::uuid, '22222222-0000-0000-0000-00000000000a', 'closed', pg_temp.pid('neha@acupro.in'), 1000, now());
+select pg_temp.as_user('vikram@acupro.in');
+select public.set_group_active(current_setting('test.cg')::uuid, false);
+select pg_temp.expect((select not active and deactivated_at is not null from public.client_groups where id = current_setting('test.cg')::uuid),
+  'a group whose projects are all closed can be deactivated');
+select pg_temp.expect((select count(*) = 1 and bool_and(summary like 'Deactivated group % Cat Renamed' and actor_id = auth.uid()) from pg_temp.log_rows('group.deactivate')),
+  'deactivating is logged');
+select pg_temp.blocked($$select public.set_group_active(current_setting('test.cg')::uuid, false)$$, 'a deactivated group cannot be deactivated again');
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.blocked($$select public.create_project('Into inactive', current_setting('test.cg')::uuid, '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, 1000)$$,
+  'no project can be created for a deactivated group');
+select pg_temp.blocked($$select public.create_project('Into Old Mills', '33333333-0000-0000-0000-000000000005', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, 1000)$$,
+  'Old Mills, deactivated in the sample data, takes no projects');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'Edit test, partner', current_setting('test.cg')::uuid, '2027-05-31', null, 'Final', 80000)$$,
+  'a project cannot be moved into a deactivated group');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.blocked($$select public.import_projects(jsonb_build_array(jsonb_build_object('name', 'Imported inactive', 'group', current_setting('test.cg'), 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2027-03-31', 'fee', '1000')))$$,
+  'an import cannot add a project to a deactivated group');
+select pg_temp.expect(not exists (select 1 from public.projects where name in ('Into inactive', 'Into Old Mills', 'Imported inactive')), 'none of the refused projects exists');
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$select public.edit_group(current_setting('test.cg')::uuid, 'Member edit', 'Start-up')$$, 'a team member cannot edit a group');
+select pg_temp.blocked($$select public.set_group_active(current_setting('test.cg')::uuid, true)$$, 'a team member cannot reactivate a group');
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.blocked($$select public.edit_group(current_setting('test.cg')::uuid, 'Senior edit', 'Start-up')$$, 'a senior cannot edit a group');
+select pg_temp.blocked($$select public.set_group_active('33333333-0000-0000-0000-000000000005', true)$$, 'a senior cannot reactivate a group');
+select pg_temp.as_user('neha@acupro.in');
+select public.set_group_active(current_setting('test.cg')::uuid, true);
+select pg_temp.expect((select active and deactivated_at is null from public.client_groups where id = current_setting('test.cg')::uuid), 'the admin reactivates the group');
+select pg_temp.expect(exists (select 1 from pg_temp.log_rows('group.reactivate') where actor_id = auth.uid()), 'reactivating is logged');
+select pg_temp.expect((public.create_project('Back in use', current_setting('test.cg')::uuid, '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, 0)).id is not null,
+  'a reactivated group takes projects again (an internal project may have a zero fee)');
+select pg_temp.expect(not has_function_privilege('anon', 'public.edit_group(uuid, text, text)', 'execute')
+    and not has_function_privilege('anon', 'public.set_group_active(uuid, boolean)', 'execute'), 'signed-out visitors cannot edit or deactivate groups');
+reset role;
+select pg_temp.expect(exists (select 1 from pg_indexes where indexname = 'activity_log_subproject_at'), 'a subproject''s own log has an index (P1-19)');
 
 -- ------------------------------------------------------------ switched-off account
 select pg_temp.as_user('tara@acupro.in');
