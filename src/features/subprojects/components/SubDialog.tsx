@@ -3,6 +3,7 @@ import { forThisHost } from "@/lib/database/host";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/types";
+import { doers, reviewers } from "@/lib/utils/positions";
 import { actOnSubproject, reassignSubproject, subprojectDetail } from "@/features/subprojects/subproject.actions";
 import { firstName, fd, whenDue, todayIso, firmDate, NONE } from "@/lib/utils/labels";
 import DueCell from "@/features/subprojects/components/DueCell";
@@ -44,8 +45,9 @@ export default function SubDialog({
   const closed = sub.status === "closed";
   // Anyone in the team can change open work (decision 0011); the database checks it again.
   const canAssign = !viewOnly && !waiting && !closed;
-  const doerOpts = withCurrent(people, sub.doer);
-  const revOpts = withCurrent(people, sub.reviewer);
+  // The doer list is the team's members and seniors, the reviewer list its seniors and partners.
+  const doerOpts = withCurrent(doers(people), sub.doer);
+  const revOpts = withCurrent(reviewers(people), sub.reviewer);
   // Date filed starts as today for the doer; it can be changed or cleared.
   const [filed, setFiled] = useState(sub.date_filed ?? (editable ? toDisp(todayIso()) : ""));
   const [ack, setAck] = useState(sub.ack_no ?? "");

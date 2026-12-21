@@ -7,8 +7,8 @@ through real page requests and the same database calls the buttons make. Local S
 
 | | |
 | --- | --- |
-| People | 300 (`load.001`–`load.300@acupro.in`, password `demo123`): 6 partners, 2 admins, 30 managers, 262 members |
-| Teams | 30, one manager each, 8–9 members |
+| People | 300 (`load.001`–`load.300@acupro.in`, password `demo123`): 6 partners, 2 admins, 30 seniors, 262 members |
+| Teams | 30: one senior each, one partner (each partner is in five teams), 8–9 members. The doer is always a member; the reviewer is the senior (70%) or the partner |
 | Client groups | 800 |
 | Projects | 6,000 (4,114 active, 91 waiting to close, 920 closed this year, 882 archived) |
 | Subprojects | 80,648 |
@@ -39,6 +39,8 @@ apart from real failures.
 | After, 300 people at a real pace | 1,865 | 0 | 0.14 s | 0.36 s |
 | After, 300 people at stress pace | 3,681 | 0 | 1.7 s (pages queue, saving stays 0.02 s) | 17 s |
 | After the second review, 300 people at a real pace | 1,544 | 0 | 0.14 s | 0.42 s |
+| Seniors and team roles (2026-12-21), 300 people at a real pace | 1,858 | 0 | 0.14 s | 0.42 s |
+| Seniors and team roles (2026-12-21), 300 people at stress pace | 4,032 | 0 | 2.9 s (pages queue, saving stays 0.02 s) | 14 s |
 
 What was fixed:
 - Row-level security ran its permission functions once per row (a manager's Log took 72 s). The rules now work

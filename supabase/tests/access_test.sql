@@ -55,9 +55,9 @@ update public.subprojects s set status = v.st::public.sub_status, approval = 'ap
        doer_id = (select id from public.profiles where email = v.d), reviewer_id = (select id from public.profiles where email = v.r)
 from (values ('20015-102', 'not_started', 'riya@acupro.in', 'arjun@acupro.in'),
              ('20015-103', 'submitted',   'riya@acupro.in', 'arjun@acupro.in'),
-             ('20015-105', 'not_started', 'kabir@acupro.in', 'riya@acupro.in'),
+             ('20015-105', 'not_started', 'kabir@acupro.in', 'vikram@acupro.in'),
              ('20015-106', 'not_started', 'kabir@acupro.in', 'arjun@acupro.in'),
-             ('20015-107', 'in_progress', 'riya@acupro.in', 'kabir@acupro.in'),
+             ('20015-107', 'in_progress', 'riya@acupro.in', 'vikram@acupro.in'),
              ('20019-101', 'in_progress', 'sana@acupro.in', 'meera@acupro.in'),
              ('20019-102', 'not_started', 'sana@acupro.in', 'meera@acupro.in')) as v(code, st, d, r)
 where s.code = v.code;
@@ -90,9 +90,19 @@ select pg_temp.blocked($$select public.create_project('Test project', '33333333-
 select public.act_on_subproject((select id from public.subprojects where code = '20015-107'), 'submit', 'AA1', '14-06-2027', 'Filed late, interest paid');
 select pg_temp.expect((select status from public.subprojects where code = '20015-107') = 'submitted', 'member submits her own filing');
 select public.reassign_subproject((select id from public.subprojects where code = '20015-102'), null,
-  (select id from public.profiles where email = 'kabir@acupro.in'));
-select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-102') = (select id from public.profiles where email = 'kabir@acupro.in'),
-  'member changes the reviewer on her own subproject');
+  (select id from public.profiles where email = 'vikram@acupro.in'));
+select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-102') = (select id from public.profiles where email = 'vikram@acupro.in'),
+  'member changes the reviewer on her own subproject (to the partner in her team)');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-102'), null, pg_temp.pid('kabir@acupro.in'))$$,
+  'a team member cannot be the reviewer (2026-12-21)');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-106'), pg_temp.pid('vikram@acupro.in'), null)$$,
+  'a partner cannot be the doer (2026-12-21)');
+select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Bad reviewer', 'statutory', current_date + 10,
+  auth.uid(), pg_temp.pid('kabir@acupro.in'))$$, 'new work cannot have a team member as reviewer');
+select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Bad doer', 'statutory', current_date + 10,
+  pg_temp.pid('vikram@acupro.in'), pg_temp.pid('arjun@acupro.in'))$$, 'new work cannot have a partner as doer');
+select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Same person', 'statutory', current_date + 10,
+  pg_temp.pid('arjun@acupro.in'), pg_temp.pid('arjun@acupro.in'))$$, 'a senior cannot be both doer and reviewer of one subproject');
 select pg_temp.blocked($$select public.reassign_subproject((select id from public.subprojects where code = '20019-101'), auth.uid(), null)$$,
   'member cannot change who works on another team''s work');
 select public.change_due(pg_temp.sid('20015-102'), current_date + 30);
@@ -110,19 +120,21 @@ select pg_temp.blocked($$select public.rename_subproject(pg_temp.sid('20015-106'
 select pg_temp.blocked($$select public.rename_subproject(pg_temp.sid('20015-101'), 'New name')$$, 'closed work keeps its name');
 select pg_temp.blocked($$select public.change_due(pg_temp.sid('20015-101'), current_date + 5)$$, 'closed work keeps its due date');
 select public.reassign_many(array[pg_temp.sid('20015-102'), pg_temp.sid('20015-107')], null,
-  (select id from public.profiles where email = 'kabir@acupro.in'));
-select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-102', '20015-107')
-  and reviewer_id = (select id from public.profiles where email = 'kabir@acupro.in')) = 2, 'member can bulk-change the reviewer on her own work');
-select public.reassign_many(array[pg_temp.sid('20015-102'), pg_temp.sid('20015-106')], null,
   (select id from public.profiles where email = 'arjun@acupro.in'));
+select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-102', '20015-107')
+  and reviewer_id = (select id from public.profiles where email = 'arjun@acupro.in')) = 2, 'member can bulk-change the reviewer on her own work');
+select public.reassign_many(array[pg_temp.sid('20015-102'), pg_temp.sid('20015-106')], null,
+  (select id from public.profiles where email = 'vikram@acupro.in'));
 select pg_temp.expect((select count(*) from public.subprojects where code in ('20015-102', '20015-106')
-  and reviewer_id = (select id from public.profiles where email = 'arjun@acupro.in')) = 2, 'member bulk change can include a teammate''s work');
+  and reviewer_id = (select id from public.profiles where email = 'vikram@acupro.in')) = 2, 'member bulk change can include a teammate''s work');
 select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-102'), null,
   (select id from public.profiles where email = 'sana@acupro.in'))$$, 'member cannot give her work to someone in another team');
 select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Test item', 'statutory', current_date + 10,
-  auth.uid(), (select id from public.profiles where email = 'meera@acupro.in'))$$, 'member cannot request work reviewed by another team''s manager');
+  auth.uid(), (select id from public.profiles where email = 'meera@acupro.in'))$$, 'member cannot ask a senior from another team to review');
 select pg_temp.expect((select count(*) from public.team_people(array['22222222-0000-0000-0000-00000000000a'::uuid])) = 4,
-  'member sees her own team''s people (Arjun, Kabir, Riya) and the partner, who is in every team');
+  'member sees her own team''s people (Arjun, Kabir, Riya, and Vikram, the partner in Team A)');
+select pg_temp.expect((select string_agg(full_name || ':' || role, ',' order by full_name) from public.team_people(array['22222222-0000-0000-0000-00000000000a'::uuid]))
+  = 'Arjun Mehta:senior,Kabir Rao:member,Riya Shah:member,Vikram Nair:partner', 'the team''s people come with their level, for the doer and reviewer lists');
 select pg_temp.expect((select count(*) from public.team_people(array['22222222-0000-0000-0000-00000000000b'::uuid])) = 0,
   'member cannot list another team''s people');
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-101'), 'comment', null, null, 'hello')$$,
@@ -131,32 +143,38 @@ select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Form 27
   (select id from public.profiles where email = 'arjun@acupro.in'));
 select pg_temp.expect((select approval from public.subprojects where name = 'Form 27Q, Q1') = 'approved', 'member''s new subproject is live at once (no approvals)');
 
--- ------------------------------------------------------------ reviewer: Kabir
-select pg_temp.as_user('kabir@acupro.in');
+-- ------------------------------------------------------------ reviewer: Arjun (a senior)
+select pg_temp.as_user('arjun@acupro.in');
 select public.act_on_subproject((select id from public.subprojects where code = '20015-107'), 'approve');
 select pg_temp.expect((select status from public.subprojects where code = '20015-107') = 'closed', 'reviewer approves and closes');
 
--- ------------------------------------------------------------ manager: Arjun (Team A)
+-- ------------------------------------------------------------ senior: Arjun (Teams A and D)
 select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.expect(public.my_role() = 'senior', 'the manager level is now called senior, and Arjun keeps it');
 select pg_temp.expect(not exists (select 1 from public.subprojects s join public.projects p on p.id = s.project_id
-  where p.team_id not in ('22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000d')), 'manager sees only the teams he leads (A and D)');
-select pg_temp.expect(exists (select 1 from public.subprojects where code like '20027-%'), 'manager with two teams sees his second team''s work');
-select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%') >= 8, 'manager sees all of his team''s work');
+  where p.team_id not in ('22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000d')), 'senior sees only the teams he is in (A and D)');
+select pg_temp.expect(exists (select 1 from public.subprojects where code like '20027-%'), 'senior in two teams sees his second team''s work');
+select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%') >= 8, 'senior sees all of his team''s work');
 select pg_temp.expect(not exists (select 1 from public.activity_log where team_id not in ('22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000d')),
-  'manager sees only his team''s log');
-select pg_temp.expect(exists (select 1 from public.activity_log where summary like 'Sent for review 20015-107%'), 'manager sees the member''s submission in the log');
+  'senior sees only his teams'' log');
+select pg_temp.expect(exists (select 1 from public.activity_log where summary like 'Sent for review 20015-107%'), 'senior sees the member''s submission in the log');
 select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-101'), auth.uid(), null)$$,
-  'manager cannot reassign another team''s work');
+  'senior cannot reassign another team''s work');
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-101'), 'not_applicable', null, null, 'x')$$,
-  'manager cannot close another team''s work');
+  'senior cannot close another team''s work');
 select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, null);
-select pg_temp.expect((select status from public.projects where name = 'Test project') = 'active', 'manager''s new project is active at once (no approvals)');
-select public.reassign_subproject(pg_temp.sid('20015-106'), null, (select id from public.profiles where email = 'sana@acupro.in'));
-select pg_temp.expect((select reviewer_id from public.subprojects where code = '20015-106') = (select id from public.profiles where email = 'sana@acupro.in'),
-  'the own-team limit applies to members only (manager can still borrow from another team)');
--- bulk change is all-or-nothing: 20015-105 has Riya as reviewer, so making her doer fails and 20015-106 must not change
-select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-106'), pg_temp.sid('20015-105')],
-  (select id from public.profiles where email = 'riya@acupro.in'), null)$$, 'bulk change with one bad row is refused');
+select pg_temp.expect((select status from public.projects where name = 'Test project') = 'active', 'senior''s new project is active at once (no approvals)');
+select pg_temp.blocked($$select public.create_project('Not my team', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000b', '2027-03-31', null, null, null, null)$$,
+  'senior cannot create a project for a team he is not in');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-105'), null, pg_temp.pid('meera@acupro.in'))$$,
+  'nobody borrows a reviewer from another team any more: work stays in the project''s team');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-105'), pg_temp.pid('sana@acupro.in'), null)$$,
+  'nor a doer from another team');
+select public.reassign_subproject(pg_temp.sid('20015-105'), auth.uid(), null);
+select pg_temp.expect((select doer_id from public.subprojects where code = '20015-105') = auth.uid(), 'a senior can be the doer');
+-- bulk change is all-or-nothing: 20015-103 has Arjun as reviewer, so making him doer fails and 20015-106 must not change
+select pg_temp.blocked($$select public.reassign_many(array[pg_temp.sid('20015-106'), pg_temp.sid('20015-103')],
+  (select id from public.profiles where email = 'arjun@acupro.in'), null)$$, 'bulk change with one bad row is refused');
 select pg_temp.expect((select doer_id from public.subprojects where code = '20015-106') = (select id from public.profiles where email = 'kabir@acupro.in'),
   'nothing changed after the refused bulk change');
 select public.act_on_subproject(pg_temp.sid('20015-106'), 'not_applicable', null, null, 'Not needed this quarter');
@@ -169,10 +187,23 @@ select pg_temp.expect((select status from public.subprojects where code = '20015
 select pg_temp.expect(not exists (select 1 from public.subprojects where status not in ('not_started', 'in_progress', 'submitted', 'closed')),
   'only the four statuses are in use');
 
--- ------------------------------------------------------------ partner: Vikram
+-- ------------------------------------------------------------ partner: Vikram (Teams A and B only, 2026-12-21)
 select pg_temp.as_user('vikram@acupro.in');
-select pg_temp.expect((select count(distinct p.team_id) from public.subprojects s join public.projects p on p.id = s.project_id) = (select count(*) from public.teams),
-  'partner sees every team');
+select pg_temp.expect((select array_agg(distinct p.team_id order by p.team_id) from public.subprojects s join public.projects p on p.id = s.project_id)
+  = array['22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000b']::uuid[], 'partner sees only the teams he is in (A and B)');
+select pg_temp.expect((select array_agg(id order by id) from public.teams) = array['22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000b']::uuid[], 'partner lists only his own teams');
+select pg_temp.expect(not exists (select 1 from public.projects where code in (20024, 20027)), 'partner sees no project of Teams C and D');
+select pg_temp.expect(not exists (select 1 from public.activity_log where team_id in ('22222222-0000-0000-0000-00000000000c', '22222222-0000-0000-0000-00000000000d')), 'nor their log');
+select pg_temp.expect((select count(*) from public.team_people(array['22222222-0000-0000-0000-00000000000c'::uuid])) = 0, 'nor their people');
+select pg_temp.blocked($$select public.create_project('Partner, wrong team', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000c', '2027-03-31', null, null, null, null)$$,
+  'partner cannot create a project for a team he is not in');
+select pg_temp.blocked($$select public.import_subprojects('[{"code": 20024, "name": "x", "due": "2027-01-01"}]')$$,
+  'partner cannot import subprojects into another team''s project');
+select pg_temp.blocked($$select public.change_due(pg_temp.sid('20024-102'), current_date + 3)$$, 'partner cannot change another team''s work');
+select public.reassign_subproject(pg_temp.sid('20019-101'), null, auth.uid());
+select pg_temp.expect((select reviewer_id from public.subprojects where code = '20019-101') = auth.uid(), 'a partner in the team can be the reviewer');
+select public.reassign_subproject(pg_temp.sid('20019-101'), null, pg_temp.pid('meera@acupro.in'));
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-101'), auth.uid(), null)$$, 'but not the doer');
 select pg_temp.expect(not exists (select 1 from pg_proc where proname in ('decide_project', 'decide_subproject')), 'no approval functions exist');
 
 -- ------------------------------------------------------------ admin: Neha
@@ -182,8 +213,8 @@ select pg_temp.blocked($$select public.act_on_subproject((select id from public.
   'admin does no client work');
 select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('tara@acupro.in'), 'member', false)$$,
   'access cannot be switched off while the person still has open work');
-select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('arjun@acupro.in'), 'manager', false)$$,
-  'a team manager cannot be switched off');
+select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('arjun@acupro.in'), 'senior', false)$$,
+  'a senior with open work cannot be switched off');
 -- Hand Tara's open work to Kabir and Riya (as setup), then switching off works.
 reset role;
 update public.subprojects s set doer_id = case when s.doer_id = pg_temp.pid('tara@acupro.in') then
@@ -274,7 +305,7 @@ select pg_temp.blocked($$select public.request_close((select id from public.proj
   'it cannot be sent twice');
 select pg_temp.as_user('arjun@acupro.in');
 select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), true, null)$$,
-  'manager cannot close a project');
+  'a senior cannot close a project');
 
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), false, '')$$,
@@ -309,77 +340,99 @@ select pg_temp.blocked($$select public.act_on_subproject((select s.id from publi
 select pg_temp.as_user('tara@acupro.in');
 select pg_temp.expect((select count(*) from public.subprojects) = 0, 'switched-off account sees nothing');
 
--- ------------------------------------------------------------ people rules (0017, 0018, 0020)
+-- ------------------------------------------------------------ people rules (0017, 0018, 0020; teams 2026-12-21)
 select pg_temp.as_user('riya@acupro.in');
 select pg_temp.blocked($$select public.set_left((select id from public.profiles where email = 'kabir@acupro.in'), true)$$, 'member cannot move people to Left');
-select pg_temp.blocked($$select public.set_member_team(auth.uid(), '22222222-0000-0000-0000-00000000000b')$$, 'member cannot change her own team');
-select pg_temp.as_user('neha@acupro.in');
+select pg_temp.blocked($$select public.set_in_team(auth.uid(), '22222222-0000-0000-0000-00000000000b', true)$$, 'member cannot put herself in a team');
+select pg_temp.blocked($$select public.save_team('22222222-0000-0000-0000-00000000000a', 'Team A', '{}')$$, 'member cannot change a team');
 reset role; -- as the owner, so the trigger itself is tested, not table permissions
-select pg_temp.blocked($$insert into public.team_members values ('22222222-0000-0000-0000-00000000000b', (select id from public.profiles where email = 'kabir@acupro.in'))$$,
-  'a team member cannot be put in a second team');
-select pg_temp.blocked($$insert into public.team_members values ('22222222-0000-0000-0000-00000000000b', (select id from public.profiles where email = 'vikram@acupro.in'))$$,
-  'a partner is not added to a team: they are in every team');
+select pg_temp.blocked($$insert into public.team_members values ('22222222-0000-0000-0000-00000000000b', pg_temp.pid('neha@acupro.in'))$$,
+  'an admin is not put in a team: admins are in every team');
+select pg_temp.blocked($$insert into public.team_members values ('22222222-0000-0000-0000-00000000000b', pg_temp.pid('rohan@acupro.in'))$$,
+  'someone who has left is not put in a team');
 select pg_temp.as_user('neha@acupro.in');
-select public.set_member_team((select id from public.profiles where email = 'kabir@acupro.in'), '22222222-0000-0000-0000-00000000000b');
-select pg_temp.expect((select array_agg(team_id) from public.team_members where user_id = (select id from public.profiles where email = 'kabir@acupro.in'))
-  = array['22222222-0000-0000-0000-00000000000b'::uuid], 'set_member_team moves a team member to the new team');
-select public.save_team('22222222-0000-0000-0000-00000000000a', 'Team A', (select id from public.profiles where email = 'arjun@acupro.in'),
-  array[(select id from public.profiles where email = 'riya@acupro.in'), (select id from public.profiles where email = 'kabir@acupro.in')]);
-select pg_temp.expect((select count(*) from public.team_members where user_id = (select id from public.profiles where email = 'kabir@acupro.in')) = 1,
-  'saving a team moves a picked team member out of the old team');
-select public.save_team('22222222-0000-0000-0000-00000000000b', 'Team B', (select id from public.profiles where email = 'meera@acupro.in'),
-  array[(select id from public.profiles where email = 'sana@acupro.in'), (select id from public.profiles where email = 'arjun@acupro.in')]);
-select pg_temp.expect((select count(*) from public.team_members where user_id = (select id from public.profiles where email = 'arjun@acupro.in')) >= 1,
-  'a manager can be in several teams');
-select pg_temp.blocked($$select public.set_user_level((select id from public.profiles where email = 'arjun@acupro.in'), 'member', true)$$,
-  'a manager who leads a team cannot become a team member');
--- handover on leaving (0020): every open subproject and managed team goes to a named person, in one step
+select public.set_in_team(pg_temp.pid('kabir@acupro.in'), '22222222-0000-0000-0000-00000000000b', true);
+select pg_temp.expect((select array_agg(team_id order by team_id) from public.team_members where user_id = pg_temp.pid('kabir@acupro.in'))
+  = array['22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000b']::uuid[], 'a team member can be in several teams (Kabir in A and B)');
+select public.set_in_team(pg_temp.pid('kabir@acupro.in'), '22222222-0000-0000-0000-00000000000b', true);
+select pg_temp.expect((select count(*) from public.team_members where user_id = pg_temp.pid('kabir@acupro.in')) = 2, 'adding someone twice keeps one membership');
+select pg_temp.expect(exists (select 1 from public.activity_log where action like 'team.%' and summary like '%Kabir Rao%'), 'team changes are logged');
+select pg_temp.blocked($$select public.set_in_team(pg_temp.pid('neha@acupro.in'), '22222222-0000-0000-0000-00000000000b', true)$$, 'the admin cannot put an admin in a team');
+select public.set_in_team(pg_temp.pid('vikram@acupro.in'), '22222222-0000-0000-0000-00000000000c', true);
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect(exists (select 1 from public.projects where team_id = '22222222-0000-0000-0000-00000000000c'), 'a partner put in a team sees that team''s work at once');
+select pg_temp.as_user('neha@acupro.in');
+select public.set_in_team(pg_temp.pid('vikram@acupro.in'), '22222222-0000-0000-0000-00000000000c', false);
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect(not exists (select 1 from public.projects where team_id = '22222222-0000-0000-0000-00000000000c'), 'and stops seeing it once taken out');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('arjun@acupro.in'), 'member', true)$$,
+  'a senior who reviews open work cannot become a team member (they could no longer review it)');
+select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('riya@acupro.in'), 'partner', true)$$,
+  'a team member who does open work cannot become a partner (partners do not do the work)');
+select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('vikram@acupro.in'), 'member', true)$$,
+  'a partner who reviews open work cannot become a team member');
+select public.set_user_level(pg_temp.pid('pooja@acupro.in'), 'senior', true);
+select pg_temp.expect((select role from public.profiles where email = 'pooja@acupro.in') = 'senior'
+  and exists (select 1 from public.team_members where user_id = pg_temp.pid('pooja@acupro.in')), 'a team member becomes a senior and stays in her team');
+select public.set_user_level(pg_temp.pid('pooja@acupro.in'), 'member', true);
+-- handover on leaving (0020): every open subproject goes to a named person in the project's team, in one step
 reset role;
--- Hands each open subproject of _who to _to, or to _alt where _to already holds the other role on it
--- (nobody may be both doer and reviewer), so the tests do not depend on exactly which local data exists.
-create function pg_temp.items(_who text, _to text, _alt text default null) returns jsonb language sql as $f$
-  select coalesce(jsonb_agg(jsonb_build_object('sub', id, 'to',
-    case when _alt is not null and pg_temp.pid(_to) in (doer_id, reviewer_id) then pg_temp.pid(_alt) else pg_temp.pid(_to) end)), '[]')
-  from public.subprojects
-  where status <> 'closed' and pg_temp.pid(_who) in (doer_id, reviewer_id) $f$;
+-- Hands each open subproject of _who to the first of _to who may hold that row (in the project's team, the right
+-- level, not already holding the other position), or to the first of _to when none may: the refused-handover tests
+-- name one person on purpose. So the tests do not depend on exactly which local data exists.
+create function pg_temp.items(_who text, variadic _to text[]) returns jsonb language sql as $f$
+  select coalesce(jsonb_agg(jsonb_build_object('sub', s.id, 'to', coalesce((
+    select p.id from unnest(_to) with ordinality c(email, n) join public.profiles p on p.email = c.email
+    where exists (select 1 from public.team_members m where m.team_id = pr.team_id and m.user_id = p.id)
+      and p.id is distinct from (case when s.doer_id = pg_temp.pid(_who) then s.reviewer_id else s.doer_id end)
+      and (case when s.doer_id = pg_temp.pid(_who) then p.role in ('member', 'senior') else p.role in ('senior', 'partner') end)
+    order by c.n limit 1), pg_temp.pid(_to[1])))), '[]')
+  from public.subprojects s join public.projects pr on pr.id = s.project_id
+  where s.status <> 'closed' and pg_temp.pid(_who) in (s.doer_id, s.reviewer_id) $f$;
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.blocked($$select public.set_left(pg_temp.pid('sana@acupro.in'), true)$$, 'leaving without a handover is refused');
-select pg_temp.blocked($$select public.hand_over_and_leave(auth.uid(), current_date, '[]', '[]')$$, 'admin cannot move herself to Left');
-select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, '[]', '[]')$$,
+select pg_temp.blocked($$select public.hand_over_and_leave(auth.uid(), current_date, '[]')$$, 'admin cannot move herself to Left');
+select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, '[]')$$,
   'every open subproject must be handed to someone');
-select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'meera@acupro.in'), '[]')$$,
+select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'meera@acupro.in'))$$,
   'a handover cannot make someone both doer and reviewer');
-select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'rohan@acupro.in'), '[]')$$,
+select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'rohan@acupro.in'))$$,
   'work cannot go to someone who has left');
-select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('meera@acupro.in'), current_date - 1, pg_temp.items('meera@acupro.in', 'arjun@acupro.in'), '[]')$$,
-  'a manager cannot leave until each of their teams has a new manager');
+select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'vikram@acupro.in'))$$,
+  'a doer''s work cannot go to a partner');
+select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'riya@acupro.in'))$$,
+  'work cannot go to someone outside the project''s team');
 select pg_temp.expect((select count(*) from public.subprojects where status <> 'closed' and doer_id = pg_temp.pid('sana@acupro.in')) > 0,
   'a refused handover changes nothing');
-select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'arjun@acupro.in'), '[]');
+select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'kabir@acupro.in'));
 select pg_temp.expect(not exists (select 1 from public.subprojects where status <> 'closed' and pg_temp.pid('sana@acupro.in') in (doer_id, reviewer_id)),
-  'the handover moves all of their open work');
+  'the handover moves all of their open work (to Kabir, who is in Team B too)');
 select pg_temp.expect((select left_at <= now() and not active and last_day = current_date - 1 from public.profiles where email = 'sana@acupro.in'),
   'a past last working day switches access off at once');
 select pg_temp.expect(not exists (select 1 from public.team_members where user_id = pg_temp.pid('sana@acupro.in')),
-  'moving to Left takes the person out of their team');
-select pg_temp.expect((select count(*) from public.activity_log where action = 'subproject.handover' and summary like '%from Sana Khan to Arjun Mehta') > 0,
+  'moving to Left takes the person out of every team');
+select pg_temp.expect((select count(*) from public.activity_log where action = 'subproject.handover' and summary like '%from Sana Khan to Kabir Rao') > 0,
   'each handed-over subproject is logged');
 select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('sana@acupro.in'), 'member', true)$$,
   'access cannot be switched back on for someone who has left');
 select pg_temp.as_user('sana@acupro.in');
 select pg_temp.expect((select count(*) from public.subprojects) = 0, 'someone who has left sees nothing');
 select pg_temp.as_user('neha@acupro.in');
--- a manager leaving: their team gets the new manager picked in the same step
-select public.hand_over_and_leave(pg_temp.pid('dev@acupro.in'), current_date - 1, pg_temp.items('dev@acupro.in', 'arjun@acupro.in', 'meera@acupro.in'),
-  jsonb_build_array(jsonb_build_object('team', '22222222-0000-0000-0000-00000000000c', 'manager', pg_temp.pid('meera@acupro.in'))));
-select pg_temp.expect((select manager_id from public.teams where id = '22222222-0000-0000-0000-00000000000c') = pg_temp.pid('meera@acupro.in'),
-  'the new manager takes over the leaver''s team');
+-- a senior leaving: each row goes to a partner or senior in that project's team (Arjun is put in Team C for this)
+select public.set_in_team(pg_temp.pid('arjun@acupro.in'), '22222222-0000-0000-0000-00000000000c', true);
+select public.hand_over_and_leave(pg_temp.pid('dev@acupro.in'), current_date - 1, pg_temp.items('dev@acupro.in', 'vikram@acupro.in', 'arjun@acupro.in', 'pooja@acupro.in'));
+select pg_temp.expect(not exists (select 1 from public.subprojects where status <> 'closed' and pg_temp.pid('dev@acupro.in') in (doer_id, reviewer_id)),
+  'a senior''s work is handed over in one step');
+select pg_temp.expect(not exists (select 1 from public.subprojects where doer_id = reviewer_id), 'nobody is both doer and reviewer anywhere');
 -- a future last day: access stays until that day is over, but no new work can be given
-select public.hand_over_and_leave(pg_temp.pid('ishaan@acupro.in'), current_date + 7, pg_temp.items('ishaan@acupro.in', 'pooja@acupro.in'), '[]');
+select public.hand_over_and_leave(pg_temp.pid('ishaan@acupro.in'), current_date + 7, pg_temp.items('ishaan@acupro.in', 'pooja@acupro.in'));
 reset role;
-select pg_temp.blocked($$select public.check_assignable(pg_temp.pid('ishaan@acupro.in'))$$, 'someone who is leaving cannot be given new work');
+select pg_temp.blocked($$select public.check_pick('22222222-0000-0000-0000-00000000000d', pg_temp.pid('ishaan@acupro.in'), 'doer')$$, 'someone who is leaving cannot be given new work');
+select pg_temp.blocked($$select public.check_pick('22222222-0000-0000-0000-00000000000d', pg_temp.pid('neha@acupro.in'), 'doer')$$, 'the admin cannot be given work');
 select pg_temp.as_user('ishaan@acupro.in');
 select pg_temp.expect(public.my_role() = 'member', 'someone leaving keeps access until their last working day is over');
+select pg_temp.blocked($$select public.check_pick('22222222-0000-0000-0000-00000000000d', pg_temp.pid('pooja@acupro.in'), 'doer')$$, 'nobody can call the role check directly');
 select pg_temp.as_user('neha@acupro.in');
 select public.set_left(pg_temp.pid('sana@acupro.in'), false);
 select pg_temp.expect((select active and left_at is null and last_day is null from public.profiles where email = 'sana@acupro.in'), 'bringing someone back restores access');
@@ -467,33 +520,46 @@ grant select on arch_sub to authenticated;
 select pg_temp.as_user('riya@acupro.in');
 select pg_temp.blocked($$select public.rename_subproject((select id from arch_sub), 'Renamed')$$, 'a team member cannot change work in an archived project');
 select pg_temp.as_user('arjun@acupro.in');
-select pg_temp.expect(not exists (select 1 from public.projects where code = 20015), 'the team''s manager cannot see an archived project either');
-select pg_temp.blocked($$select public.change_due((select id from arch_sub), current_date + 3)$$, 'the manager cannot change work in an archived project');
+select pg_temp.expect(not exists (select 1 from public.projects where code = 20015), 'a senior in the team cannot see an archived project either');
+select pg_temp.blocked($$select public.change_due((select id from arch_sub), current_date + 3)$$, 'the senior cannot change work in an archived project');
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.expect((select public.is_archived(p) from public.projects p where code = 20015), 'the admin sees the archived project, marked archived');
 select pg_temp.expect((select count(*) from public.subprojects where code like '20015-%') > 0, 'and its subprojects');
 select pg_temp.expect(not (select public.is_archived(p) from public.projects p where code = 20021), 'a project closed last month is not archived yet');
 select pg_temp.as_user('vikram@acupro.in');
-select pg_temp.expect(exists (select 1 from public.projects where code = 20015), 'partners see the archive');
+select pg_temp.expect(exists (select 1 from public.projects where code = 20015), 'a partner sees his own teams'' archive');
+select pg_temp.expect(exists (select 1 from public.activity_log where project_id = (select id from public.projects where code = 20015)), 'and its log');
+reset role;
+update public.projects set status = 'closed', closed_at = now() - interval '13 months' where code = 20024;
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect(not exists (select 1 from public.projects where code = 20024), 'but not the archive of a team he is not in');
 
--- Team manager: a manager whose access is off stays the manager when the team is saved (bug fix 2026-12-17).
+-- Saving a team (no manager since 2026-12-21): someone whose access is off stays in it; an admin cannot be put in.
 reset role;
 update public.profiles set active = false where email = 'arjun@acupro.in';
 create temp table team_a_members on commit drop as
   select coalesce(array_agg(user_id), '{}') as ids from public.team_members where team_id = '22222222-0000-0000-0000-00000000000a';
 grant select on team_a_members to authenticated;
 select pg_temp.as_user('neha@acupro.in');
-select public.save_team('22222222-0000-0000-0000-00000000000a', 'Team A renamed', pg_temp.pid('arjun@acupro.in'), (select ids from team_a_members));
-select pg_temp.expect((select name = 'Team A renamed' and manager_id = pg_temp.pid('arjun@acupro.in') from public.teams where id = '22222222-0000-0000-0000-00000000000a'),
-  'a team can be saved while its manager''s access is off, and keeps that manager');
+select public.save_team('22222222-0000-0000-0000-00000000000a', 'Team A renamed', (select ids from team_a_members));
+select pg_temp.expect((select name = 'Team A renamed' from public.teams where id = '22222222-0000-0000-0000-00000000000a')
+  and exists (select 1 from public.team_members where team_id = '22222222-0000-0000-0000-00000000000a' and user_id = pg_temp.pid('arjun@acupro.in')),
+  'a team can be saved while a senior''s access is off, and keeps him');
 select pg_temp.expect((select count(*) from public.team_members where team_id = '22222222-0000-0000-0000-00000000000a') = (select coalesce(array_length(ids, 1), 0) from team_a_members),
-  'saving the team keeps its members');
-select pg_temp.blocked($$select public.save_team('22222222-0000-0000-0000-00000000000a', 'Team A', pg_temp.pid('riya@acupro.in'), '{}')$$,
-  'a team member cannot be made a team manager');
-select pg_temp.blocked($$select public.save_team('22222222-0000-0000-0000-00000000000a', '  ', pg_temp.pid('arjun@acupro.in'), '{}')$$,
-  'a team needs a name');
-select pg_temp.expect(public.save_team(null, 'Team Z', pg_temp.pid('arjun@acupro.in'), '{}') is not null,
-  'a manager whose access is off can be picked for a new team (the list shows "access off")');
+  'saving the team keeps its people');
+select pg_temp.blocked($$select public.save_team('22222222-0000-0000-0000-00000000000a', 'Team A', array[pg_temp.pid('neha@acupro.in')])$$,
+  'an admin cannot be put in a team');
+select pg_temp.blocked($$select public.save_team('22222222-0000-0000-0000-00000000000a', '  ', '{}')$$, 'a team needs a name');
+select pg_temp.expect(public.save_team(null, 'Team Z', array[pg_temp.pid('arjun@acupro.in'), pg_temp.pid('vikram@acupro.in')]) is not null,
+  'a new team takes a senior and a partner, with no manager to pick');
+select pg_temp.expect((select count(*) from public.team_members m join public.teams t on t.id = m.team_id where t.name = 'Team Z') = 2, 'and has both of them');
+select pg_temp.expect(not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'teams' and column_name = 'manager_id'),
+  'teams have no manager column any more');
+select pg_temp.expect(not exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid where t.typname = 'user_role' and e.enumlabel = 'manager'),
+  'the manager level is gone (renamed senior)');
+reset role;
+select pg_temp.blocked($$update public.subprojects set reviewer_id = doer_id where doer_id is not null$$,
+  'the database itself refuses one person as both doer and reviewer, even for the owner');
 
 -- Firm-scale access rules and database counts (2026-12-17). The counts must follow each person's access:
 -- a count over rows they can't see would leak how much work other teams have.
@@ -504,9 +570,13 @@ create temp table truth on commit drop as
   from public.subprojects s group by s.project_id;
 grant select on truth to authenticated;
 select pg_temp.as_user('vikram@acupro.in');
-select pg_temp.expect(not exists (select 1 from public.project_progress v full join truth t using (project_id)
+select pg_temp.expect(not exists (select 1 from public.project_progress v
+    full join (select * from truth where project_id in (select id from public.projects)) t using (project_id)
     where v.live is distinct from t.live or v.closed is distinct from t.closed),
-  'a partner''s project progress counts match every subproject');
+  'a partner''s project progress counts match every subproject of the projects he can see');
+select pg_temp.expect(not exists (select 1 from public.project_progress v join truth t using (project_id)
+    where t.project_id not in (select id from public.projects)),
+  'and he gets no counts for other teams'' projects');
 select pg_temp.as_user('riya@acupro.in');
 select pg_temp.expect(not exists (select 1 from public.project_progress v where v.project_id not in (select id from public.projects)),
   'a member gets progress only for projects she can see');
@@ -540,7 +610,6 @@ create temp table outside on commit drop as
   from public.projects p
   where p.status = 'active' and p.close_requested_at is null
     and p.team_id not in (select team_id from public.team_members where user_id = pg_temp.pid('riya@acupro.in'))
-    and p.team_id not in (select id from public.teams where manager_id = pg_temp.pid('riya@acupro.in'))
     and (select count(*) from public.subprojects s where s.project_id = p.id and s.status = 'not_started') >= 2
   order by p.code limit 1;
 grant select on outside to authenticated;
@@ -629,7 +698,7 @@ select pg_temp.as_user('vikram@acupro.in');
 select pg_temp.expect(
   (select array_agg(id order by id) from public.project_list) is not distinct from
   (select array_agg(id order by id) from public.projects where status in ('active', 'closed')),
-  'and a partner every active and closed project');
+  'and a partner exactly the projects of his own teams');
 reset role;
 select pg_temp.expect(not exists (
     select 1 from public.project_list l join public.projects p on p.id = l.id
@@ -663,7 +732,7 @@ reset role;
 -- ---------------------------------------------------------------- no limit on subprojects per project (2026-12-17)
 reset role;
 create temp table big on commit drop as
-  select id, code from public.projects where status = 'active' and close_requested_at is null order by code limit 1;
+  select id, code from public.projects where status = 'active' and close_requested_at is null and team_id in ('22222222-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-00000000000b') order by code limit 1;
 grant select on big to authenticated;
 insert into public.subprojects (project_id, seq, code, name, due, category, created_by)
   select id, 999, code || '-999', 'Number 999', date '2027-06-30', 'non_statutory', pg_temp.pid('vikram@acupro.in') from big;

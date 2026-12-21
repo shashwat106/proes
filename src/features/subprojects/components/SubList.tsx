@@ -5,6 +5,7 @@ import { ToolSlot } from "@/components/layout/tool-slot";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/types";
+import { doers, reviewers } from "@/lib/utils/positions";
 import { reassignMany, changeDueMany } from "@/features/subprojects/subproject.actions";
 import StatusTag from "@/components/ui/StatusTag";
 import SubDialog from "@/features/subprojects/components/SubDialog";
@@ -26,7 +27,7 @@ import AddRow from "@/features/subprojects/components/AddRow";
 export default function SubList({
   subs, me, people, peopleByTeam, bossOf, empty = "Nothing here.", tools, viewOnly = false, waiting = false, addTo, laterAfter, toolsIn, openFirst, openKey,
 }: {
-  subs: Sub[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; bossOf: string[] | "all";
+  subs: Sub[]; me: string; people?: Person[]; peopleByTeam?: Record<string, Person[]>; bossOf: string[] | "all";
   empty?: string; tools?: React.ReactNode; viewOnly?: boolean;
   // The project waits for the admin to close it: its closed work stays closed (comments only).
   waiting?: boolean;
@@ -35,7 +36,7 @@ export default function SubList({
   openFirst?: Sub; openKey?: string;
   // Not-started work due after this date (ISO) waits behind "Show N more", so the list stays short.
   laterAfter?: string;
-  addTo?: { projectId: string; manager: string; people: Person[] };
+  addTo?: { projectId: string; people: Person[] };
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Sub | null>(openFirst ?? null);
@@ -75,9 +76,9 @@ export default function SubList({
   const picks = shown.filter(canEdit);
   const subcode = (code: string) => code.split("-").pop() ?? code;
 
-  // With per-team lists (team members), offer only people who are in the team of every selected item.
+  // Offer only people who are in the team of every selected item (work is given inside the project's team).
   const peopleFor = (teams: string[]) =>
-    !peopleByTeam ? people
+    !peopleByTeam ? people ?? []
       : teams.reduce<Person[] | null>((acc, t) => {
           const list = peopleByTeam[t] ?? [];
           return acc === null ? list : acc.filter((p) => list.some((x) => x.id === p.id));
@@ -132,7 +133,7 @@ export default function SubList({
   return (
     <>
       {slot && createPortal(toolbar, slot)}
-      {addTo && adding && <AddRow me={me} projectId={addTo.projectId} people={addTo.people} manager={addTo.manager} onClose={() => setAdding(false)} />}
+      {addTo && adding && <AddRow me={me} projectId={addTo.projectId} people={addTo.people} onClose={() => setAdding(false)} />}
       {!shown.length ? <div className="empty">{term ? "No subproject matches that search." : empty}</div> : (
         <div role="table" aria-label="Subprojects">
           <div className="srow hd" role="row">
@@ -177,8 +178,8 @@ export default function SubList({
       {sel.length > 0 && (
         <div className="bulk">
           <strong>{sel.length} selected</strong>
-          <label>Doer <select className="in" value={doer} onChange={(e) => setDoer(e.target.value)}><option value="">Keep</option>{bulkPeople.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
-          <label>Reviewer <select className="in" value={rev} onChange={(e) => setRev(e.target.value)}><option value="">Keep</option>{bulkPeople.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+          <label>Doer <select className="in" value={doer} onChange={(e) => setDoer(e.target.value)}><option value="">Keep</option>{doers(bulkPeople).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+          <label>Reviewer <select className="in" value={rev} onChange={(e) => setRev(e.target.value)}><option value="">Keep</option>{reviewers(bulkPeople).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
           <label>Due <input type="date" className="datef" value={due} onChange={(e) => setDue(e.target.value)} aria-label="New due date" /></label>
           <button className="btn s" disabled={busy || (!doer && !rev && !due)} onClick={applyBulk}>Change</button>
           <button className="btn q s" onClick={() => setSel([])}>Clear</button>

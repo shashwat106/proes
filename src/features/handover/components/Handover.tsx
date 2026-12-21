@@ -4,11 +4,13 @@ import { handOverAndLeave, handoverItems } from "@/features/handover/handover.ac
 import { type HandoverItem } from "@/features/handover/handover.types";
 import { fd, fdy, todayIso } from "@/lib/utils/labels";
 import { type P, type T, type M, levelName } from "@/features/employees/employee.model";
+import { canDoLevel, canReviewLevel } from "@/lib/utils/positions";
 
 // Move someone to Left, with a handover (decision 0020, from the brief's Employee Exit Handover):
 // 1. the last working day (access ends when it is over);
-// 2. every open subproject they do or review, by project, and every team they manage;
+// 2. every open subproject they do or review, by project;
 // 3. one person takes everything (the default), or the work is spread over each project's team by how much open work each has;
+//    work stays in the project's team, a doer row goes to a team member or senior, a reviewer row to a senior or partner;
 // 4. any row can go to someone else;
 // 5. one confirm moves it all and logs it, or nothing moves. Completed work keeps their name.
 export default function Handover({ person, people, teams, members, openWork, onClose, onDone }: {
@@ -19,26 +21,23 @@ export default function Handover({ person, people, teams, members, openWork, onC
   const [items, setItems] = useState<HandoverItem[] | null>(null);
   const [lastDay, setLastDay] = useState(todayIso());
   const [mode, setMode] = useState<"one" | "spread">("one");
-  const myTeam = teams.find((t) => members.some((m) => m.team_id === t.id && m.user_id === person.id));
-  // The team's manager is the default only if they can take work (not leaving, access on).
-  const [successor, setSuccessor] = useState(() => myTeam && myTeam.manager_id !== person.id
-    && people.some((p) => p.id === myTeam.manager_id && p.active && !p.left_at) ? myTeam.manager_id : "");
+  const inTeam = (u: string, teamId: string) => members.some((m) => m.team_id === teamId && m.user_id === u);
+  const myTeams = teams.filter((t) => inTeam(person.id, t.id)).map((t) => t.id);
+  const staying = people.filter((p) => p.id !== person.id && p.active && !p.left_at && (p.role === "partner" || p.role === "senior" || p.role === "member"));
+  // A senior can take both doer and reviewer rows, so the default for "one person" is the least busy senior in their teams.
+  const [successor, setSuccessor] = useState(() => staying
+    .filter((p) => p.role === "senior" && myTeams.some((t) => inTeam(p.id, t)))
+    .sort((a, b) => (openWork[a.id] ?? 0) - (openWork[b.id] ?? 0) || a.full_name.localeCompare(b.full_name))[0]?.id ?? "");
   const [rowTo, setRowTo] = useState<Record<string, string>>({});
-  const led = teams.filter((t) => t.manager_id === person.id);
-  const [newMgr, setNewMgr] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
 
   useEffect(() => { handoverItems(person.id).then(setItems); }, [person.id]);
 
-  const staying = people.filter((p) => p.id !== person.id && p.active && !p.left_at && (p.role === "partner" || p.role === "manager" || p.role === "member"));
-  const leads = staying.filter((p) => p.role === "manager" || p.role === "partner");
   const name = (id: string) => people.find((p) => p.id === id)?.full_name ?? "";
-  // A project's team: its manager and members who are staying.
-  const teamPeople = (teamId: string) => {
-    const t = teams.find((x) => x.id === teamId);
-    const ids = new Set([t?.manager_id, ...members.filter((m) => m.team_id === teamId).map((m) => m.user_id)]);
-    return staying.filter((p) => ids.has(p.id) && p.role !== "partner");
-  };
+  // Who may take a row: someone staying, in the project's team, who may hold that position.
+  const fitsRole = (p: P, s: HandoverItem) => (s.role === "doer" ? canDoLevel(p.role) : canReviewLevel(p.role));
+  const fits = (p: P, s: HandoverItem) => inTeam(p.id, s.project.team_id) && fitsRole(p, s);
+  const teamPeople = (teamId: string) => staying.filter((p) => inTeam(p.id, teamId));
 
   // Spread: whole projects go to the person in that project's team with the least open work, unless that person
   // already holds the other role on a row; then that row goes to the next least busy.
@@ -50,10 +49,10 @@ export default function Handover({ person, people, teams, members, openWork, onC
       .sort((a, b) => b.length - a.length);
     for (const group of byProject) {
       const pool = teamPeople(group[0].project.team_id).sort((a, b) => (load[a.id] ?? 0) - (load[b.id] ?? 0) || a.full_name.localeCompare(b.full_name));
-      const whole = pool.find((p) => group.every((s) => s.other !== p.id));
+      const whole = pool.find((p) => group.every((s) => s.other !== p.id && fitsRole(p, s)));
       for (const s of group) {
-        // No one can take the whole project: each row goes to whoever is least busy at that point.
-        const to = whole ?? [...pool].sort((a, b) => (load[a.id] ?? 0) - (load[b.id] ?? 0) || a.full_name.localeCompare(b.full_name)).find((p) => p.id !== s.other);
+        // No one can take the whole project: each row goes to whoever is least busy at that point and may hold it.
+        const to = whole ?? [...pool].sort((a, b) => (load[a.id] ?? 0) - (load[b.id] ?? 0) || a.full_name.localeCompare(b.full_name)).find((p) => p.id !== s.other && fitsRole(p, s));
         if (to) { plan[s.id] = to.id; load[to.id] = (load[to.id] ?? 0) + 1; }
       }
     }
@@ -63,6 +62,17 @@ export default function Handover({ person, people, teams, members, openWork, onC
 
   const target = (s: HandoverItem) => rowTo[s.id] ?? (mode === "one" ? successor : spread[s.id] ?? "");
   const clash = (s: HandoverItem) => !!target(s) && target(s) === s.other;
+  // The person picked cannot hold this row: not in the project's team, or the wrong level for the position.
+  const misfit = (s: HandoverItem) => {
+    const p = staying.find((x) => x.id === target(s));
+    return !!p && !clash(s) && !fits(p, s);
+  };
+  const why = (s: HandoverItem) => {
+    const p = staying.find((x) => x.id === target(s));
+    if (!p) return "";
+    if (!inTeam(p.id, s.project.team_id)) return `${p.full_name} is not in this project's team.`;
+    return s.role === "doer" ? `${p.full_name} cannot be the doer (a team member or senior can).` : `${p.full_name} cannot be the reviewer (a senior or partner can).`;
+  };
   const groups = useMemo(() => {
     const g: { project: HandoverItem["project"]; rows: HandoverItem[] }[] = [];
     for (const s of items ?? []) {
@@ -77,28 +87,27 @@ export default function Handover({ person, people, teams, members, openWork, onC
     : !items ? "Loading their work…"
     : items.some((s) => !target(s)) ? (mode === "one" ? "Pick who takes their work." : "Some rows have no one in that project's team. Pick someone for them.")
     : items.some(clash) ? "Some rows would give one person both roles. Pick someone else for them."
-    : led.some((t) => !newMgr[t.id]) ? `Pick a new manager for ${led.filter((t) => !newMgr[t.id]).map((t) => t.name).join(", ")}.`
+    : items.some(misfit) ? "Some rows went to someone who cannot hold them. Pick someone else for them."
     : "";
   const past = lastDay && lastDay < todayIso();
   const submit = () =>
     start(async () => {
       setErr("");
-      const r = await handOverAndLeave(person.id, lastDay,
-        (items ?? []).map((s) => ({ sub: s.id, to: target(s) })),
-        led.map((t) => ({ team: t.id, manager: newMgr[t.id] })));
+      const r = await handOverAndLeave(person.id, lastDay, (items ?? []).map((s) => ({ sub: s.id, to: target(s) })));
       if (!r.ok) return setErr(r.error);
       const n = items?.length ?? 0;
       onDone(`${person.full_name} moved to Left${n ? `; ${n} subproject${n === 1 ? "" : "s"} handed over` : ""}.`);
     });
 
-  const picker = (value: string, onChange: (v: string) => void, label: string, projectTeam?: string, invalid?: boolean) => {
-    const near = projectTeam ? teamPeople(projectTeam) : [];
-    const rest = staying.filter((p) => !near.includes(p));
+  // A row's picker offers only who may take it; the "one person" picker offers everyone staying, their teams first.
+  const picker = (value: string, onChange: (v: string) => void, label: string, row?: HandoverItem, invalid?: boolean) => {
+    const near = row ? staying.filter((p) => fits(p, row) || p.id === value) : staying.filter((p) => myTeams.some((t) => inTeam(p.id, t)));
+    const rest = row ? [] : staying.filter((p) => !near.includes(p));
     const opt = (p: P) => <option key={p.id} value={p.id}>{p.full_name} · {levelName(p.role)}{openWork[p.id] ? `, ${openWork[p.id]} open` : ""}</option>;
     return (
       <select className={`fsel hsel ${invalid ? "bad" : ""}`} aria-label={label} aria-invalid={invalid || undefined} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Pick a person</option>
-        {near.length > 0 ? <><optgroup label="In this project's team">{near.map(opt)}</optgroup><optgroup label="Everyone else">{rest.map(opt)}</optgroup></> : rest.map(opt)}
+        {row ? near.map(opt) : near.length > 0 ? <><optgroup label="In their teams">{near.map(opt)}</optgroup>{rest.length > 0 && <optgroup label="Everyone else">{rest.map(opt)}</optgroup>}</> : rest.map(opt)}
       </select>
     );
   };
@@ -118,21 +127,6 @@ export default function Handover({ person, people, teams, members, openWork, onC
             </p>
           </div>
 
-          {led.length > 0 && (
-            <section className="stack" style={{ gap: 10 }}>
-              <h3 className="hh">Teams they manage</h3>
-              {led.map((t) => (
-                <div key={t.id} className="hrow">
-                  <span style={{ minWidth: 120, fontWeight: 600 }}>{t.name}</span>
-                  <select className="fsel hsel" aria-label={`New manager for ${t.name}`} value={newMgr[t.id] ?? ""} onChange={(e) => setNewMgr({ ...newMgr, [t.id]: e.target.value })}>
-                    <option value="">Pick the new manager</option>
-                    {leads.map((p) => <option key={p.id} value={p.id}>{p.full_name} · {levelName(p.role)}</option>)}
-                  </select>
-                </div>
-              ))}
-            </section>
-          )}
-
           <section className="stack" style={{ gap: 10 }}>
             <h3 className="hh">Open work {items && <span className="sm">{items.length} subproject{items.length === 1 ? "" : "s"}</span>}</h3>
             {!items ? <p className="note">Loading their work…</p> : items.length === 0 ? <p className="note">No open subprojects. Completed work keeps their name.</p> : (
@@ -142,7 +136,7 @@ export default function Handover({ person, people, teams, members, openWork, onC
                     <button type="button" role="radio" aria-checked={mode === "one"} className={mode === "one" ? "on" : ""} onClick={() => { setMode("one"); setRowTo({}); }}>One person takes everything</button>
                     <button type="button" role="radio" aria-checked={mode === "spread"} className={mode === "spread" ? "on" : ""} onClick={() => { setMode("spread"); setRowTo({}); }}>Spread over each project&apos;s team</button>
                   </div>
-                  {mode === "one" && picker(successor, (v) => { setSuccessor(v); setRowTo({}); }, "Who takes everything", myTeam?.id)}
+                  {mode === "one" && picker(successor, (v) => { setSuccessor(v); setRowTo({}); }, "Who takes everything")}
                 </div>
                 {mode === "spread" && <p className="note" style={{ margin: 0 }}>Each project stays with one person where it can: whoever in its team has the least open work. {receivers.size > 0 && `Goes to ${receivers.size} ${receivers.size === 1 ? "person" : "people"}.`}</p>}
                 <div className="hlist">
@@ -157,8 +151,15 @@ export default function Handover({ person, people, teams, members, openWork, onC
                             <td>{s.role === "doer" ? "Doer" : "Reviewer"}</td>
                             <td>{fd(s.due)}</td>
                             <td>
-                              {picker(target(s), (v) => setRowTo({ ...rowTo, [s.id]: v }), `Who takes ${s.code} ${s.name}`, g.project.team_id, clash(s))}
+                              {picker(target(s), (v) => setRowTo({ ...rowTo, [s.id]: v }), `Who takes ${s.code} ${s.name}`, s, clash(s) || misfit(s))}
                               {clash(s) && <span className="err" style={{ display: "block", marginTop: 4 }}>{name(s.other)} already {s.role === "doer" ? "reviews" : "does"} this.</span>}
+                              {misfit(s) && <span className="err" style={{ display: "block", marginTop: 4 }}>{why(s)}</span>}
+                              {!staying.some((p) => fits(p, s)) && (
+                                <span className="sm" style={{ display: "block", marginTop: 4 }}>
+                                  Nobody in {teams.find((t) => t.id === s.project.team_id)?.name ?? "this team"} can {s.role === "doer" ? "do" : "review"} this.
+                                  Put a {s.role === "doer" ? "team member or senior" : "senior or partner"} in the team first.
+                                </span>
+                              )}
                             </td>
                           </tr>
                         ))}

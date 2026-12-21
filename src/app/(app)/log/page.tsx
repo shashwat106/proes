@@ -7,11 +7,11 @@ import { visibleTeams } from "@/features/teams/team.repository";
 import { latestChanges, type LogEntry as Entry } from "@/features/activity-log/activity-log.repository";
 
 // The activity log is append-only in the database. Partners and admins see every team;
-// managers and team members see the teams they belong to. Entries are grouped by project,
+// seniors, partners and team members see the teams they belong to. Entries are grouped by project,
 // most recently changed project first.
 
 export default async function Log({ searchParams }: { searchParams: Promise<{ team?: string }> }) {
-  const me = await requireMe(["partner", "admin", "manager", "member"]);
+  const me = await requireMe(["partner", "admin", "senior", "member"]);
   const asked = (await searchParams).team ?? "";
   const team = isUuid(asked) ? asked : "";
   const [teams, entries] = await Promise.all([visibleTeams(me), latestChanges(team)]);

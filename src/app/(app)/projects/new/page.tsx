@@ -4,21 +4,21 @@ import { groupOptions } from "@/features/client-groups/group.repository";
 import { teamsForNewProject } from "@/features/teams/team.repository";
 import ProjectForm from "@/features/projects/components/ProjectForm";
 
-// Create project: admin and partners for any team, a manager for the teams they lead.
+// Create project: the admin for any team; a senior or partner for the teams they are in.
 export default async function NewProjectPage({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
-  const me = await requireMe(["admin", "partner", "manager"]);
+  const me = await requireMe(["admin", "partner", "senior"]);
   const [teams, groups] = await Promise.all([teamsForNewProject(me), groupOptions()]);
-  const back = me.role === "manager" ? "/teams" : "/projects";
+  const back = me.role === "senior" ? "/teams" : "/projects";
   return (
     <div className="narrow">
-      <Link href={back} className="back">← {me.role === "manager" ? "My teams" : "Projects"}</Link>
+      <Link href={back} className="back">← {me.role === "senior" ? "My teams" : "Projects"}</Link>
       <div className="head mb"><h1>Create project</h1></div>
       <ProjectForm
         initialGroup={(await searchParams).g}
         groups={groups}
         teams={teams}
-        canAddGroup={me.role !== "manager"}
-        canImport={me.role !== "manager"}
+        canAddGroup={me.role !== "senior"}
+        canImport={me.role !== "senior"}
       />
     </div>
   );

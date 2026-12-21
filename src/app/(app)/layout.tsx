@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const me = await requireMe();
   const [minutes, teamName] = await Promise.all([
     idleLogoutMinutes(),
-    me.role === "manager" || me.role === "member" ? myTeamNames(me.id) : Promise.resolve(""),
+    me.role !== "admin" ? myTeamNames(me.id) : Promise.resolve(""),
   ]);
 
   const items: [string, string, number?][] = [];
@@ -23,9 +23,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // Partners lead with the firm-wide overview; they do no day-to-day work list.
     items.push(["/overview", "Overview"], ["/teams", "Teams"]);
   } else {
-    items.push(["/work", "My work"], ["/teams", me.role === "manager" ? "My team" : "Team"]);
+    items.push(["/work", "My work"], ["/teams", me.role === "senior" ? "My team" : "Team"]);
   }
-  // Under the name: the level, and the team for managers and members ("Team member, Team A").
+  // Under the name: the level, and the teams for everyone but the admin ("Team member, Team A").
 
   // Activity log always comes last.
   if (me.role === "admin") items.push(["/admin", "People & teams"]);

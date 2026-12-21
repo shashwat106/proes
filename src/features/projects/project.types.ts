@@ -16,5 +16,5 @@ export type ProjectRow = {
 export type ProjectDetail = {
   id: string; code: number; name: string; status: string; team_id: string; close_date: string | null; renewal_date: string | null;
   fee: number | null; fee_basis: string | null; fee_status: string | null; close_requested_at: string | null; close_note: string | null;
-  client: { name: string }; team: { name: string; manager_id: string };
+  client: { name: string }; team: { name: string };
 };

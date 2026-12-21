@@ -22,17 +22,18 @@ A subproject has exactly these four statuses. No others.
 ## People and structure
 
 - Work is organised as team → project → subproject.
-- There are four levels:
-  - **Partner** sees all teams.
+- There are four levels (renamed and reworked 2026-12-21, review P1-01, P1-02, P1-04):
+  - **Partner** sees **only the teams they are in** (not every team), and reviews work there.
   - **Admin** handles people, teams, client groups and projects (create, import, close). On Subprojects the admin changes name, due date, doer and reviewer in place, adds subprojects and makes bulk changes, like the team (decision 0021); submitting, reviewing and reopening stay with the doer, reviewer and bosses.
-  - **Manager** runs their team.
+  - **Senior** (was Manager; "just the name is changed") can do everything a manager could, in the teams they are in: create projects, reopen work, mark Not applicable, change anyone's work.
   - **Member** sees **all of their team's work** (not only their own), and their own work in any other team.
-- **Who is in which team** (decision 0017): a team member is in **one team, or none** ("Unassigned"). A manager can lead and join any number of teams. Partners and admins are in **every team**: they are not added to teams, and a partner can be picked as doer or reviewer in any team. The database enforces this (`20261216000000_people_rules.sql`).
-- **People who leave the firm move to Left, with a handover** (decisions 0018, 0020). The admin picks the **last working day**; access ends when that day is over (India time), and until then the person shows on Active marked "Last day", with no team and no new work. In the same step **every open subproject** they do or review goes to a named person, and **every team they manage** gets a new manager. By default **one person takes everything** (their team's manager is suggested); **Spread over each project's team** instead gives each project, whole where it can, to whoever in that project's team has the least open work. Any row can be changed. Nobody can end up both doer and reviewer of one subproject. It is all or nothing, each move is logged, and completed work keeps the leaver's name. **Bring back** (or **Undo** before the last day is over) restores access with no team; work already handed over stays where it went.
-- **Anyone in the team can change any open subproject's name, due date, doer and reviewer**, on anyone's behalf, one at a time or in bulk. Partners and the team's manager can too. Every change goes to the activity log with who made it. Members still pick people only from the project's own team.
+- **Who is in which team** (2026-12-21, replaces decision 0017): **teams have no manager**. A team is a set of people, and **anyone except an admin can be in several teams** (team members, seniors and partners alike), or in none ("Unassigned"). **Admins are in every team** and are never added to one. The database enforces this (`20261221000100_seniors_and_team_roles.sql`).
+- **Doer and reviewer** (2026-12-21): the **doer is a Team member or a Senior**, the **reviewer a Senior or a Partner**, both from the **project's team**, and **never the same person**. The pickers offer only people who fit; the database refuses anything else (and refuses one person in both places even outside the app). Existing work that broke these rules keeps its people until someone changes it; only a change is checked. A level change is refused while the person holds open work the new level can't hold (for example a team member who does open work cannot become a Partner).
+- **People who leave the firm move to Left, with a handover** (decisions 0018, 0020). The admin picks the **last working day**; access ends when that day is over (India time), and until then the person shows on Active marked "Last day", with no team and no new work. In the same step **every open subproject** they do or review goes to a named person in that project's team who may hold it (a doer row to a team member or senior, a reviewer row to a senior or partner). By default **one person takes everything** (the least busy senior in their teams is suggested); a row whose team has nobody who fits says so ("Put a senior or partner in the team first"); **Spread over each project's team** instead gives each project, whole where it can, to whoever in that project's team has the least open work. Any row can be changed. Nobody can end up both doer and reviewer of one subproject. It is all or nothing, each move is logged, and completed work keeps the leaver's name. **Bring back** (or **Undo** before the last day is over) restores access with no team; work already handed over stays where it went.
+- **Anyone in the team can change any open subproject's name, due date, doer and reviewer**, on anyone's behalf, one at a time or in bulk. Every change goes to the activity log with who made it. Everyone picks people only from the project's own team.
 - Status actions stay with their owners: the doer submits, the reviewer closes or sends back; the doer or a boss marks Not applicable; the reviewer or a boss reopens.
 - There are **no approvals anywhere**, except closing a project (see below). Projects and subprojects are live as soon as they are added.
-- Manager and member screens look mostly the same.
+- Senior and member screens look mostly the same.
 
 ## Look and feel
 
@@ -110,13 +111,13 @@ A subproject has exactly these four statuses. No others.
 
 Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 2026): **Groups, Projects, Subprojects, People & teams, Activity log**. "Subprojects" is the teams' work page (`/teams`). There is no To close tab: projects waiting to close are under Projects → Waiting to close, and each opens the close page ("Waiting to close", `/close`) with "Review and close". **Activity log is always the last tab, at every level.** **The admin lands on Subprojects** after signing in (and from the logo).
 
-- **The admin creates projects** (partners can too; a manager for their own teams). The form asks for: project name, group name, team, close date, renewal date, fee basis, fee status and fee. The project code is given automatically.
+- **The admin creates projects** (a partner or senior can too, for the teams they are in). The form asks for: project name, group name, team, close date, renewal date, fee basis, fee status and fee. The project code is given automatically.
 - **No payment schedule** in the form.
 - **Close date** is the project's due date. **Renewal date** is when the engagement comes up for renewal. They replace start and end dates.
 - **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
 - **Where it shows:** clicking a project name on My teams opens the project page (details plus subprojects). When **all** subprojects are reviewed and closed, a line appears at the bottom of that project on My teams, and on the project page, with **Send to admin to close**. Before that, nothing extra shows.
 - **Billing and archive and imported subprojects start with no doer or reviewer** ("Not set"). Anyone in the team can pick them up and set doer and reviewer.
-- **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then the team's manager (or a partner) can **send the project to the admin to close**. Members see the team's work but cannot send a project to close, so the line is not shown to them. The admin reviews it from **To close** (the project page and the team page show **Review in To close** to the admin and partners while it waits), then either **closes the project** or **sends it back** with a note. The note box appears only after **Send back**, and the send button stays disabled until there is a note (the note shows only to the team, not to the admin or partners) (the project becomes active again and Billing and archive goes back to In progress).
+- **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then anyone in the project's team can **send the project to the admin to close** (see Sending a project to close, below). The admin reviews it from **To close** (the project page and the team page show **Review in To close** to the admin and partners while it waits), then either **closes the project** or **sends it back** with a note. The note box appears only after **Send back**, and the send button stays disabled until there is a note (the note shows only to the team, not to the admin or partners) (the project becomes active again and Billing and archive goes back to In progress).
 
 ## Importing subprojects from Excel
 
@@ -154,17 +155,17 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 
 - **Two tabs, People and Teams** (2026-12-16, Amogh's call, replacing cards-on-top), as underline tabs with counts. `/admin` is People, `/admin?tab=teams` is Teams.
 - **People tab, one tool line:** Active / Left as a segmented control with counts, then filters **Team** (All teams, Unassigned, each team; not shown on Left) and **Level**, and on the right a **search by name or email**. When nothing matches, the empty state offers "Clear search and filters".
-- **Active:** Name (email under it), Team, Level, Access, and a last column with a **Move to Left** icon (not on your own row). It opens the **handover** dialog: last working day, teams they manage (pick a new manager for each), then their open work grouped by project with who takes each row. Someone leaving shows a "Last day" tag, no team, a locked level and access, and **Undo** in the last column.
+- **Active:** Name (email under it), Team, Level, Access, and a last column with a **Move to Left** icon (not on your own row). It opens the **handover** dialog: last working day, then their open work grouped by project with who takes each row. Someone leaving shows a "Last day" tag, no team, a locked level and access, and **Undo** in the last column.
 - **Left:** Name, Level when they left, Last working day, and **Bring back**. Newest leavers first.
-- **Team is changed in the table itself**, by level: a team member picks **one team or Unassigned** (radio list, saves at once); a manager ticks any number of teams (a team they lead stays ticked); partners and admins read **All teams** and have no picker.
+- **Team is changed in the table itself**: everyone but an admin ticks any number of teams (saves at once, says "added to" / "removed from"); admins read **All teams** and have no picker.
 - **Level is changed in place:** click it to get the picker; a pick saves. There is no "No access" level: **switching access off is the Access switch's job** (a pause), and leaving is Left's. People with no level (only accounts from before 2026-12-16) read **Pick a level** in amber.
-- **Teams tab:** one card per team (manager and members; partners and admins are not listed, being in every team), "+ Create team" on the right. **Editing a team** (from its card): name, manager, and members picked from a list with its own search (name or email). Picking a team member who is in another team says **Moves from Team B**; saving moves them.
+- **Teams tab:** one card per team listing its people (partners first, then seniors, each tagged, then team members; admins are not listed, being in every team), "+ Create team" on the right. **Editing a team** (from its card): name, and people picked from a list with its own search (name or email). Someone already in other teams shows "in Team B" (or "also in Team B" once ticked); nobody is moved out of their other teams.
 - Saved messages appear at the bottom of the screen and leave on their own.
 - No extra labels or help text on this page.
 
 ## Matching the round 8 demo (Acupro demo artifact)
 - Partners land on **Overview**: a headline ("N statutory filings are late" and today's date), then five counts (Late filings, Filings due in 7 days, Submitted, Fees not final, Renewals in 60 days). Each count opens its own list. Partner nav: Overview, Teams, Activity log.
-- Members' nav says **Team**, a manager's says **My team**. Under the name the header shows the level and the team ("Team member, Team A").
+- Members' nav says **Team**, a senior's says **My team**. Under the name the header shows the level and the teams for everyone but the admin ("Senior, Team A, Team D").
 - My work cards: work the reviewer sent back shows their comment in red ("Arjun: …") until it is submitted again. On To review the card says "from <doer>". Dates within 12 days show the weekday ("Fri 18 Dec").
 - Not-started work due more than 30 days out stays hidden behind "Show N more due after <date>", on the My work board and in each project on the Team page. Search shows everything.
 - The Team page's project band shows the project number as a green pill, the name with the client under it, and "N open".
@@ -190,7 +191,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **New accounts come from Google only.** The database refuses any account the Auth service creates by password or email link (`20261215000700_google_only_signup.sql`). Seed and test accounts are made directly in the database and still sign in with demo123 locally.
 - Every write goes through a database function that checks the caller's level and team; tables are read-only to signed-in users and closed to everyone else. Keep it that way: never grant insert, update or delete on a table.
 - `npm run test:access` also tries to sign up over the real Auth API; it must stay refused.
-- **Fees are not secret from the team.** A member or manager can read the fee of their own team's projects through the database (screens show fees only to admin and partners). The owner chose to leave this as it is (15-12-2026).
+- **Fees are not secret from the team.** A member or senior can read the fee of their own team's projects through the database (screens show fees only to admin and partners). The owner chose to leave this as it is (15-12-2026).
 
 ## Opening the app from another device (same Wi-Fi)
 - The dev server listens on the network (`next dev --hostname 0.0.0.0`). Other devices use `http://<this laptop's Wi-Fi address>:3000`; `127.0.0.1` only works on the laptop itself.
@@ -214,20 +215,19 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 
 ## Closed projects and the Archive
 - **Archive = closed more than a year ago.** Nothing has to run: the database works it out from the closing time each time (`is_archived`), so a project moves to the Archive on its own, on the day it turns a year closed. A project closed before the closing time was recorded uses its close date.
-- **Only the admin and partners see archived projects** (Projects → **Archive** tab). For managers and team members the database hides the project and everything under it (subprojects, comments, files); opening its address shows "page not found". Nobody else can change anything in it, whichever action they use (a trigger refuses it).
+- **Only the admin and partners see archived projects** (Projects → **Archive** tab); a partner sees only the archive of the teams they are in. For seniors and team members the database hides the project and everything under it (subprojects, comments, files); opening its address shows "page not found". Nobody else can change anything in it, whichever action they use (a trigger refuses it).
 - **Team page: Open | Closed switch** (top right). Open is the usual work. Closed lists the team's projects closed in the last year, newest first, with all their subprojects, **view only**. After a year they leave this list and go to the Archive.
 - Projects tabs: Active, Waiting to close, Closed (last year), Archive. Export marks archived projects "Archived".
 
 
 ## Pickers, closed work and long lists (review of 2026-12-17)
 
-- **A picker always shows the real person.** If the current doer, reviewer or team manager can't be picked any more (access off, leaving, another team), they still appear, marked "(can't be given work)" or "(access off)", so the box never shows someone else by mistake.
-- **Team manager list:** anyone at manager or partner level who hasn't left. The current manager stays in the list whatever their access.
+- **A picker always shows the real person.** If the current doer or reviewer can't be picked any more (access off, leaving, another team), they still appear, marked "(can't be given work)" or "(access off)", so the box never shows someone else by mistake.
 - **People lists for new work** leave out anyone who is leaving or has left, matching what the database accepts.
 - **Switching off access or making someone Admin** is refused while they still have open work or manage a team. Hand the work over first, or use Move to Left.
 - **Closed projects can't be changed** in any way, including comments. A project waiting for the admin takes only comments. The admin can't close a project if any of its work was opened again.
 - **Work with no doer or reviewer yet** (Billing and archive, imported rows) can't be submitted or closed by just anyone in the team.
-- **A manager who has also joined other teams** sees those teams on My team and in the Activity log; they manage only the teams they lead.
+- **Someone in several teams** sees all of them on My team and in the Activity log; a senior can do a senior's work in each.
 - **No list stops at 1000 rows.** The database sends at most 1000 rows per request, so every list that can grow (projects, subprojects, open work, the export) is read page by page with `allRows()` in `src/lib/data.ts`. New lists must use it, with a stable order ending in `.order("id")`.
 - **Dates in firm time:** a timestamp shown as a date uses `firmDate()`, never `.slice(0, 10)` (that gives the UTC date).
 - **The fee** accepts ₹, commas, spaces and "Rs"; anything else is refused with a message, never guessed.
@@ -265,7 +265,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 
 - **Due dates** show the weekday then dd-mm-yy ("Wed 31-03-27"), on one line. Late open work is red, due today is highlighted; how late is in the hover text and the work window.
 - **Subproject lists are in due-date order**, earliest first, then by number on the same day.
-- **Sending a project to close:** anyone in the project's team (members too), its manager or a partner. The admin only receives. The button is on the project page for the team at all times, switched off with "N of M closed" until every subproject is reviewed and closed; the database refuses it too while anything is open.
+- **Sending a project to close:** anyone in the project's team (members, seniors and partners). The admin only receives. The button is on the project page for the team at all times, switched off with "N of M closed" until every subproject is reviewed and closed; the database refuses it too while anything is open.
 
 ## Developers in the People list (2026-12-19)
 

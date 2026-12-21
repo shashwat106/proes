@@ -9,7 +9,7 @@ import GroupDialog from "@/features/client-groups/components/GroupDialog";
 import GroupCombo from "@/features/client-groups/components/GroupCombo";
 
 type Group = { id: string; code: number; name: string };
-type Team = { id: string; name: string; manager: string };
+type Team = { id: string; name: string };
 type SubRow = { line: number; name: string; due: string; problem?: string };
 
 // Create project. The code is automatic, and every project gets "Billing and archive",
@@ -32,7 +32,6 @@ export default function ProjectForm({ groups, teams, canAddGroup, canImport = fa
   const [subs, setSubs] = useState<SubRow[] | null>(null);
   const [fileErr, setFileErr] = useState("");
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const team = teams.find((t) => t.id === f.team);
   const good = (subs ?? []).filter((r) => !r.problem);
   const bad = (subs ?? []).filter((r) => r.problem);
 
@@ -85,7 +84,6 @@ export default function ProjectForm({ groups, teams, canAddGroup, canImport = fa
             {teams.length > 1 && <option value="">Pick a team</option>}
             {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          {team && <div className="hint">Manager: {team.manager}</div>}
         </div>
         <div><label htmlFor="pc">Close date</label><input id="pc" type="date" className="in datef" value={f.close} onChange={set("close")} />
           <div className="hint">The project is due by this date</div></div>

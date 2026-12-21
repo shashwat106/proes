@@ -223,14 +223,14 @@ const WEIGHTS = {
   ],
   partner: [
     ["page /overview", 10], ["page /overview tab", 8], ["page /projects", 6], ["page /projects tab", 3], ["page /teams", 6],
-    ["page /log", 5], ["open subproject", 4], ["comment", 1],
+    ["page /log", 5], ["open subproject", 4], ["comment", 1], ["approve", 3], ["send back", 1],
   ],
   admin: [
     ["page /admin", 6], ["page /admin teams", 3], ["page /projects", 6], ["page /projects tab", 2], ["page /projects search", 2], ["page /close", 4],
     ["export", 2], ["page /groups", 4], ["page /groups/[id]", 3], ["page /teams", 3],
   ],
 };
-WEIGHTS.manager = WEIGHTS.member;
+WEIGHTS.senior = WEIGHTS.member;
 
 class Employee {
   constructor(acc, session) {
@@ -266,11 +266,9 @@ class Employee {
 
   async myTeams() {
     if (this.teams) return this.teams;
-    if (this.acc.role === "member") {
-      this.teams = (await db(this.sb.from("team_members").select("team_id").eq("user_id", this.acc.id))).map((r) => r.team_id);
-    } else if (this.acc.role === "manager") {
-      this.teams = (await db(this.sb.from("teams").select("id").eq("manager_id", this.acc.id))).map((r) => r.id);
-    } else this.teams = [];
+    // Everyone but the admin is in the teams they were put in (2026-12-21: no team managers).
+    this.teams = this.acc.role === "admin" ? []
+      : (await db(this.sb.from("team_members").select("team_id").eq("user_id", this.acc.id))).map((r) => r.team_id);
     if (this.teams.length) {
       this.people = await db(this.sb.rpc("team_people", { _teams: this.teams }));
     }
@@ -392,7 +390,9 @@ class Employee {
         const subs = await this.teamWork();
         if (!subs.length) throw new Skip("no team work to reassign");
         const s = pick(subs);
-        const choices = this.people.filter((p) => p.team_id === s.project.team_id && p.id !== s.doer_id && p.id !== s.reviewer_id);
+        // A new doer: a team member or senior in the project's team, not the current doer or reviewer.
+        const choices = this.people.filter((p) => p.team_id === s.project.team_id && ["member", "senior"].includes(p.role)
+          && p.id !== s.doer_id && p.id !== s.reviewer_id);
         if (!choices.length) throw new Skip("nobody else in the team");
         const to = pick(choices).id;
         await db(this.sb.rpc("reassign_subproject", { _sub: s.id, _doer: to, _reviewer: null }));
@@ -413,7 +413,7 @@ class Employee {
     throw new Error(`unknown action ${action}`);
   }
 
-  // For partners: some open work anywhere in the firm.
+  // For partners: some open work in their teams (the database shows a partner only their own teams).
   async anyOpen() {
     if (Date.now() - this.mineAt < 120_000 && this.mine.length) return this.mine;
     this.mine = await db(this.sb.from("subprojects").select("id, code, status, due, doer_id, reviewer_id, project:projects!inner(team_id, status, close_requested_at)")

@@ -19,7 +19,7 @@ export async function handoverItems(user: string): Promise<HandoverItem[]> {
   }));
 }
 
-// Hand over every open subproject and managed team, then move the person to Left. All or nothing.
-export async function handOverAndLeave(user: string, lastDay: string, items: { sub: string; to: string }[], teams: { team: string; manager: string }[]) {
-  return rpc("hand_over_and_leave", { _user: user, _last_day: lastDay, _items: items, _teams: teams });
+// Hand over every open subproject, then move the person to Left. All or nothing.
+export async function handOverAndLeave(user: string, lastDay: string, items: { sub: string; to: string }[]) {
+  return rpc("hand_over_and_leave", { _user: user, _last_day: lastDay, _items: items });
 }

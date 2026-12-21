@@ -7,8 +7,9 @@
 -- auth.uid() is null and the guard triggers (guard_closed, guard_archived) let the setup rows through.
 --
 -- Every account is load.NNN@acupro.in with the password demo123 (inserted the same way supabase/seed.sql does).
---   load.001-006 partners, load.007-008 admins, load.009-038 managers (one team each), load.039-300 members
---   (load.039-296 in teams, eight or nine per team; load.297-300 in no team).
+--   load.001-006 partners (each in five teams), load.007-008 admins, load.009-038 seniors (one team each),
+--   load.039-300 members (load.039-296 in teams, eight or nine per team; load.297-300 in no team).
+-- The doer is always a member, the reviewer the team's senior (70%) or its partner (2026-12-21 rules).
 -- People and teams have fixed ids (a0ad0000-... / a0ad0001-...), so the simulator can find them.
 
 \set ON_ERROR_STOP on
@@ -41,7 +42,7 @@ select n,
        (array['Sharma','Verma','Iyer','Nair','Reddy','Patel','Shah','Mehta','Gupta','Joshi','Kulkarni','Desai',
               'Menon','Rao','Pillai','Agarwal','Bansal','Chopra','Malhotra','Saxena','Bhat','Kapoor','Sinha','Das',
               'Ghosh','Mishra','Pandey','Trivedi','Jain','Chauhan','Naidu'])[1 + (n * 11) % 31] as name,
-       (case when n <= 6 then 'partner' when n <= 8 then 'admin' when n <= 38 then 'manager' else 'member' end)::public.user_role as role
+       (case when n <= 6 then 'partner' when n <= 8 then 'admin' when n <= 38 then 'senior' else 'member' end)::public.user_role as role
 from generate_series(1, 300) n;
 
 -- handle_new_user only lets firm domains in; open acupro.in while the accounts are made (as seed.sql does).
@@ -70,22 +71,26 @@ create temp table lt on commit drop as
 select t,
        ('a0ad0001-0000-4000-8000-' || lpad(t::text, 12, '0'))::uuid as id,
        'Load team ' || lpad(t::text, 2, '0') as name,
-       (select id from lp where n = 8 + t) as manager_id
+       (select id from lp where n = 8 + t) as senior_id,
+       (select id from lp where n = 1 + (t - 1) % 6) as partner_id
 from generate_series(1, 30) t;
 
-insert into public.teams (id, name, manager_id, created_at)
-select id, name, manager_id, now() - interval '3 years' from lt;
+insert into public.teams (id, name, created_at)
+select id, name, now() - interval '3 years' from lt;
 
+-- Each team: its senior, its partner (each partner is in five teams), and eight or nine members.
 insert into public.team_members (team_id, user_id)
 select lt.id, lp.id from lp join lt on lt.t = ((lp.n - 39) % 30) + 1
-where lp.role = 'member' and lp.n <= 296;
+where lp.role = 'member' and lp.n <= 296
+union all select id, senior_id from lt
+union all select id, partner_id from lt;
 
--- The people of each team, numbered: 1 is the manager, 2..k the members.
+-- The people who do the work in each team, numbered: 1 is the senior, 2..k the members.
 create temp table ltp on commit drop as
-select lt.t, 1 as idx, lt.manager_id as user_id from lt
+select lt.t, 1 as idx, lt.senior_id as user_id from lt
 union all
 select lt.t, 1 + row_number() over (partition by lt.t order by lp.n)::int, lp.id
-from lt join public.team_members m on m.team_id = lt.id join lp on lp.id = m.user_id;
+from lt join public.team_members m on m.team_id = lt.id join lp on lp.id = m.user_id and lp.role = 'member';
 create index on ltp (t, idx);
 create temp table lts on commit drop as select t, count(*)::int as k from ltp group by t;
 
@@ -137,13 +142,13 @@ select p.id, p.code,
                           'ROC compliance','Internal audit','Advance tax support','Payroll','Transfer pricing','Bookkeeping'])
          || ' FY ' || extract(year from p.created_at)::int || '-' || lpad(((extract(year from p.created_at)::int + 1) % 100)::text, 2, '0'),
        lg.id, lt.id, (case when p.kind in ('closed', 'archived') then 'closed' else 'active' end)::public.project_status,
-       lt.manager_id, (select id from lp where n = 7 + (p.j % 2)), p.created_at,
+       lt.senior_id, (select id from lp where n = 7 + (p.j % 2)), p.created_at,
        p.close_date, case when random() < 0.6 then p.close_date + 365 end,
        pg_temp.pick(array['Fixed', 'Monthly retainer', 'Per filing', null]),
        pg_temp.pick(array['Final', 'Final', 'Not yet decided', 'Likely to change']),
        round((20000 + random() * 480000)::numeric, -3),
        case when p.kind = 'waiting' then now() - random() * 10 * interval '1 day' end,
-       case when p.kind = 'waiting' then lt.manager_id end,
+       case when p.kind = 'waiting' then lt.senior_id end,
        p.closed_at
 from lpj p join lt on lt.t = p.t join lg on lg.g = p.g;
 
@@ -166,16 +171,15 @@ select x.*, gen_random_uuid() as id,
        k.k
 from ls0 x join lts k on k.t = x.t;
 alter table ls add column r_idx int, add column status public.sub_status, add column doer_id uuid, add column reviewer_id uuid, add column name text;
--- Reviewer: the manager half the time, otherwise another member of the team (never the doer).
-update ls set r_idx = case when rrm < 0.5 then 1 else 2 + ((d_idx - 2) + 1 + floor(rr * (k - 2))::int) % (k - 1) end;
+-- The doer is a member (d_idx 2..k); the reviewer the team's senior 70% of the time, otherwise its partner.
 update ls set status = (case
     when kind in ('closed', 'archived', 'waiting') then 'closed'
     when due < current_date then case when rst < 0.72 then 'closed' when rst < 0.82 then 'submitted' when rst < 0.95 then 'in_progress' else 'not_started' end
     when due < current_date + 30 then case when rst < 0.15 then 'closed' when rst < 0.30 then 'submitted' when rst < 0.65 then 'in_progress' else 'not_started' end
     else case when rst < 0.05 then 'closed' when rst < 0.10 then 'submitted' when rst < 0.30 then 'in_progress' else 'not_started' end
   end)::public.sub_status;
-update ls set doer_id = d.user_id, reviewer_id = r.user_id
-  from ltp d, ltp r where d.t = ls.t and d.idx = ls.d_idx and r.t = ls.t and r.idx = ls.r_idx;
+update ls set doer_id = d.user_id, reviewer_id = case when ls.rrm < 0.7 then lt.senior_id else lt.partner_id end
+  from ltp d, lt where d.t = ls.t and d.idx = ls.d_idx and lt.t = ls.t;
 -- Billing and archive on open projects has nobody yet, as in the app until the team picks someone.
 update ls set doer_id = null, reviewer_id = null where i = 1 and kind = 'active';
 update ls set name = case
@@ -195,7 +199,7 @@ insert into public.subprojects (id, project_id, seq, code, name, category, due, 
 select s.id, s.project_id, s.seq, s.code, s.name, s.category, s.due, s.doer_id, s.reviewer_id, s.status, 'approved',
        case when s.category = 'statutory' and s.status in ('submitted', 'closed') then 'AA' || upper(substr(md5(random()::text), 1, 13)) end,
        case when s.status in ('submitted', 'closed') and s.i > 1 then to_char(s.due - floor(random() * 5)::int, 'DD-MM-YYYY') end,
-       lt.manager_id, s.p_created, least(now(), greatest(s.p_created, s.due::timestamptz)), s.i = 1
+       lt.senior_id, s.p_created, least(now(), greatest(s.p_created, s.due::timestamptz)), s.i = 1
 from ls s join lt on lt.t = s.t;
 
 -- ------------------------------------------------------------------ comments
@@ -206,7 +210,7 @@ create index on lsn (rn);
 
 insert into public.comments (subproject_id, author_id, body, created_at)
 select s.id,
-       coalesce(case when random() < 0.5 then s.reviewer_id else s.doer_id end, lt.manager_id),
+       coalesce(case when random() < 0.5 then s.reviewer_id else s.doer_id end, lt.senior_id),
        pg_temp.pick(array['Reverse ITC on hotel bills before filing.','Client has not shared the sales register yet.',
                           'Reconciled with 2B, differences are timing only.','Please check the TDS on rent entries.',
                           'Ack. attached.','Waiting for bank statements for the last month.','Done, please review.',
@@ -220,7 +224,7 @@ join lt on lt.t = s.t;
 -- ------------------------------------------------------------------ activity log
 -- One project.create per project, project.close for closed ones, and subproject events for the rest.
 insert into public.activity_log (at, actor_id, action, summary, team_id, project_id, subproject_id)
-select p.created_at, lt.manager_id, 'project.create', 'Created project ' || pr.code || ' ' || pr.name, lt.id, p.id, null
+select p.created_at, lt.senior_id, 'project.create', 'Created project ' || pr.code || ' ' || pr.name, lt.id, p.id, null
 from lpj p join lt on lt.t = p.t join public.projects pr on pr.id = p.id;
 
 insert into public.activity_log (at, actor_id, action, summary, team_id, project_id, subproject_id)
@@ -231,7 +235,7 @@ where p.kind in ('closed', 'archived');
 insert into public.activity_log (at, actor_id, action, summary, team_id, project_id, subproject_id, old_value, new_value)
 select least(now(), s.p_created + random() * greatest(extract(epoch from (coalesce(s.closed_at, now()) - s.p_created)), 3600) * interval '1 second'),
        coalesce(case when e.a in ('subproject.approve', 'subproject.send_back') then s.reviewer_id
-                     when e.a in ('subproject.start', 'subproject.submit') then s.doer_id end, lt.manager_id),
+                     when e.a in ('subproject.start', 'subproject.submit') then s.doer_id end, lt.senior_id),
        e.a,
        case e.a when 'subproject.start' then 'Started '
                 when 'subproject.submit' then 'Sent for review '
@@ -262,10 +266,15 @@ join lt on lt.t = s.t;
 do $$
 declare bad int;
 begin
-  -- Only the load data: in existing data, managers and partners may pick people outside the team.
+  -- Only the load data: older data may break the 2026-12-21 rules (the app keeps those people until changed).
   select count(*) into bad from public.subprojects s join public.projects p on p.id = s.project_id
   where p.team_id in (select id from lt)
     and ((s.doer_id is not null and not public.in_project_team(p.team_id, s.doer_id))
       or (s.reviewer_id is not null and not public.in_project_team(p.team_id, s.reviewer_id)));
   if bad > 0 then raise exception '% subprojects have a doer or reviewer outside the project''s team.', bad; end if;
+  select count(*) into bad from public.subprojects s join public.projects p on p.id = s.project_id
+    left join public.profiles d on d.id = s.doer_id left join public.profiles r on r.id = s.reviewer_id
+  where p.team_id in (select id from lt)
+    and ((d.id is not null and d.role not in ('member', 'senior')) or (r.id is not null and r.role not in ('senior', 'partner')));
+  if bad > 0 then raise exception '% subprojects have a doer or reviewer of the wrong level.', bad; end if;
 end $$;

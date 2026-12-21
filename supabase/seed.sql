@@ -44,26 +44,33 @@ update public.app_settings set allowed_domains = array_remove(allowed_domains, '
 
 update public.profiles set role = 'partner' where email = 'vikram@acupro.in';
 update public.profiles set role = 'admin'   where email = 'neha@acupro.in';
-update public.profiles set role = 'manager' where email in ('arjun@acupro.in', 'meera@acupro.in', 'dev@acupro.in');
+update public.profiles set role = 'senior'  where email in ('arjun@acupro.in', 'meera@acupro.in', 'dev@acupro.in');
 update public.profiles set role = 'member'  where email in ('riya@acupro.in', 'kabir@acupro.in', 'sana@acupro.in', 'tara@acupro.in', 'ishaan@acupro.in', 'pooja@acupro.in');
 -- Aman keeps the default level a new sign-in gets (member). Rohan has left.
 update public.profiles set left_at = now() - interval '40 days', last_day = current_date - 41, active = false where email = 'rohan@acupro.in';
 
-insert into public.teams (id, name, manager_id) values
-  ('22222222-0000-0000-0000-00000000000a', 'Team A', '11111111-0000-0000-0000-000000000003'),
-  ('22222222-0000-0000-0000-00000000000b', 'Team B', '11111111-0000-0000-0000-000000000004'),
-  ('22222222-0000-0000-0000-00000000000c', 'Team C', '11111111-0000-0000-0000-000000000005'),
-  -- Arjun leads two teams, to try the team picker as a manager.
-  ('22222222-0000-0000-0000-00000000000d', 'Team D', '11111111-0000-0000-0000-000000000003');
+-- Teams have no manager (2026-12-21): a team is its people, of any level but admin.
+insert into public.teams (id, name) values
+  ('22222222-0000-0000-0000-00000000000a', 'Team A'),
+  ('22222222-0000-0000-0000-00000000000b', 'Team B'),
+  ('22222222-0000-0000-0000-00000000000c', 'Team C'),
+  ('22222222-0000-0000-0000-00000000000d', 'Team D');
 
 insert into public.team_members (team_id, user_id) values
   ('22222222-0000-0000-0000-00000000000a', '11111111-0000-0000-0000-000000000006'),
   ('22222222-0000-0000-0000-00000000000a', '11111111-0000-0000-0000-000000000007'),
   ('22222222-0000-0000-0000-00000000000b', '11111111-0000-0000-0000-000000000008'),
   ('22222222-0000-0000-0000-00000000000c', '11111111-0000-0000-0000-000000000009'),
-  -- a team member is in one team only (decision 0017)
   ('22222222-0000-0000-0000-00000000000d', '11111111-0000-0000-0000-00000000000a'),
-  ('22222222-0000-0000-0000-00000000000d', '11111111-0000-0000-0000-00000000000b');
+  ('22222222-0000-0000-0000-00000000000d', '11111111-0000-0000-0000-00000000000b'),
+  -- Seniors: Arjun is in two teams, to try the team picker as a senior.
+  ('22222222-0000-0000-0000-00000000000a', '11111111-0000-0000-0000-000000000003'),
+  ('22222222-0000-0000-0000-00000000000d', '11111111-0000-0000-0000-000000000003'),
+  ('22222222-0000-0000-0000-00000000000b', '11111111-0000-0000-0000-000000000004'),
+  ('22222222-0000-0000-0000-00000000000c', '11111111-0000-0000-0000-000000000005'),
+  -- Vikram, the partner, is in Teams A and B only: he does not see Teams C and D.
+  ('22222222-0000-0000-0000-00000000000a', '11111111-0000-0000-0000-000000000001'),
+  ('22222222-0000-0000-0000-00000000000b', '11111111-0000-0000-0000-000000000001');
 
 insert into public.client_groups (id, code, name) values
   ('33333333-0000-0000-0000-000000000001', 5001, 'ABC Group'),
@@ -82,6 +89,7 @@ insert into public.projects (id, code, name, client_group_id, team_id, status, c
 select setval('public.project_code', 20030);
 
 -- (project, seq, name, category, days from today until due, doer, reviewer, status, ack, filed)
+-- Doers are team members or seniors, reviewers seniors or partners (2026-12-21).
 insert into public.subprojects (project_id, seq, code, name, category, due, doer_id, reviewer_id, status, ack_no, date_filed, created_by)
 select ('44444444-0000-0000-0000-0000000' || p)::uuid, seq + 100, p || '-' || (seq + 100), name, cat::public.sub_category, current_date + due::int,
        ('11111111-0000-0000-0000-00000000000' || d)::uuid, ('11111111-0000-0000-0000-00000000000' || r)::uuid,
@@ -91,11 +99,11 @@ from (values
   ('20015', 2, 'Reconcile vendor ledger differences', 'meeting', '4', 6, 3, 'not_started', null, null),
   ('20015', 3, 'GSTR-1, May', 'statutory', '-3', 6, 3, 'submitted', 'AA270627031455P', '10-06-2027'),
   ('20015', 4, 'GSTR-3B, May', 'statutory', '6', 6, 3, 'in_progress', null, null),
-  ('20015', 5, 'GSTR-1, June', 'statutory', '27', 7, 6, 'not_started', null, null),
+  ('20015', 5, 'GSTR-1, June', 'statutory', '27', 7, 1, 'not_started', null, null),
   ('20015', 6, 'ITC reconciliation, Q1', 'non_statutory', '31', 7, 3, 'not_started', null, null),
-  ('20015', 7, 'TDS return 26Q, Q4', 'statutory', '-5', 6, 7, 'in_progress', null, null),
-  ('20021', 1, 'GSTR-1, May', 'statutory', '-5', 7, 6, 'closed', 'AA330627011200R', '09-06-2027'),
-  ('20021', 2, 'GSTR-3B, May', 'statutory', '6', 7, 6, 'submitted', 'AA330627099871R', '14-06-2027'),
+  ('20015', 7, 'TDS return 26Q, Q4', 'statutory', '-5', 6, 1, 'in_progress', null, null),
+  ('20021', 1, 'GSTR-1, May', 'statutory', '-5', 7, 1, 'closed', 'AA330627011200R', '09-06-2027'),
+  ('20021', 2, 'GSTR-3B, May', 'statutory', '6', 7, 1, 'submitted', 'AA330627099871R', '14-06-2027'),
   ('20019', 1, 'Audit report sign-off', 'non_statutory', '16', 8, 4, 'in_progress', null, null),
   ('20019', 2, 'Management letter', 'non_statutory', '26', 8, 4, 'not_started', null, null),
   ('20024', 1, 'April close', 'non_statutory', '-35', 9, 5, 'closed', null, null),

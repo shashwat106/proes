@@ -2,7 +2,7 @@ import Link from "next/link";
 import { fdy, firmDate, isArchived, isoInDays } from "@/lib/utils/labels";
 import { cookies } from "next/headers";
 import { requireMe } from "@/lib/authentication/session";
-import { assignablePeople, teamPeople, teamWork } from "@/features/subprojects/subproject.repository";
+import { teamPeople, teamWork } from "@/features/subprojects/subproject.repository";
 import { visibleTeams } from "@/features/teams/team.repository";
 import { type Sub } from "@/types";
 import TeamPicker from "@/features/teams/components/TeamPicker";
@@ -14,8 +14,8 @@ import { TEAMS_COOKIE } from "@/config/application";
 import { LATER_AFTER_DAYS, MAX_TEAMS_SHOWN } from "@/config/business-rules";
 
 
-// Team projects. Partners and admins can pick any teams (up to 3 side by side);
-// a manager sees the teams they lead. The database only returns what each level may see.
+// Team projects. The admin can pick any teams (up to 3 side by side); everyone else, partners too, the teams
+// they are in. The database only returns what each level may see.
 // Default view: work still to be done. Submitted and closed only when filtered.
 // Everyone in a team sees all of its work (decision 0011); "Only work I do or review" narrows it.
 // The admin edits here like everyone else (decision 0021): name, due date, doer and reviewer in place, add, bulk changes.
@@ -29,8 +29,10 @@ const FILTERS: Record<string, { label: string; statuses: string[] | null; empty:
 };
 
 export default async function Teams({ searchParams }: { searchParams: Promise<{ t?: string; show?: string; q?: string; mine?: string; open?: string; sub?: string; k?: string; view?: string }> }) {
-  const me = await requireMe(["partner", "admin", "manager", "member"]);
+  const me = await requireMe(["partner", "admin", "senior", "member"]);
+  // firmwide: the admin and partners (import, the closing page); everyTeam: only the admin is in every team.
   const firmwide = me.role === "partner" || me.role === "admin";
+  const everyTeam = me.role === "admin";
   const member = me.role === "member";
 
   const teams = await visibleTeams(me);
@@ -42,14 +44,13 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const show = sp.show === "done" ? "closed" : sp.show && sp.show in FILTERS ? sp.show : "open";
   const wanted = sp.t ?? (await cookies()).get(TEAMS_COOKIE.name)?.value ?? "";
   const asked = wanted.split(",").filter((id) => teams.some((t) => t.id === id)).slice(0, MAX_TEAMS_SHOWN);
-  const shown = asked.length ? asked : firmwide ? [teams[0].id] : teams.slice(0, MAX_TEAMS_SHOWN).map((t) => t.id);
+  const shown = asked.length ? asked : everyTeam ? [teams[0].id] : teams.slice(0, MAX_TEAMS_SHOWN).map((t) => t.id);
   // Open | Closed: closed projects stay here, view only, for a year after they close; then they move to
   // the Archive, which only the admin and partners see (the database hides them from everyone else).
   const closedView = sp.view === "closed";
 
-  const [{ projects: projRows, subs }, people, teamPpl] = await Promise.all([
+  const [{ projects: projRows, subs }, teamPpl] = await Promise.all([
     teamWork(shown, closedView ? "closed" : "active"),
-    assignablePeople(),
     teamPeople(shown),
   ]);
   // Search: by project name, code or client.
@@ -69,10 +70,11 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
     const list = subsOf.get(s.project.id);
     if (list) list.push(s); else subsOf.set(s.project.id, [s]);
   }
-  const bossOf: string[] | "all" = me.role === "partner" ? "all" : me.role === "manager" ? shown.filter((t) => teams.find((x) => x.id === t)?.manager_id === me.id) : [];
-  // Team members and the admin pick doer and reviewer from the project's own team (0021); partners and managers from everyone.
-  const byTeam = member || me.role === "admin" ? teamPpl : undefined;
-  const canCreate = me.role === "partner" || me.role === "manager";
+  // Seniors and partners can do what a team's manager could, in their own teams (every shown team is theirs).
+  const bossOf: string[] = me.role === "senior" || me.role === "partner" ? shown : [];
+  // Everyone picks doer and reviewer from the project's own team (2026-12-21).
+  const byTeam = teamPpl;
+  const canCreate = me.role === "partner" || me.role === "senior";
   const canImport = firmwide;
   const n = shown.length;
   const mine = sp.mine === "1";
@@ -112,7 +114,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   );
   const visible = (s: Sub) => closedView || ((!statuses || statuses.includes(s.status)) && (!mine || s.doer?.id === me.id || s.reviewer?.id === me.id));
 
-  // With no actions (members, managers who cannot import), the picker and search join the tabs line,
+  // With no actions (members, seniors who cannot import), the picker and search join the tabs line,
   // like My work, instead of sitting alone on a row of their own (0023).
   const hasActions = canCreate || canImport;
   const pickers = (
@@ -147,7 +149,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
           const tp = projects.filter((p) => p.team_id === tid);
           return (
             <section key={tid} className={n > 1 ? "compact" : ""}>
-              {n > 1 && <div className="colhd"><h2>{team.name}</h2><span className="sm">{team.manager?.full_name}</span></div>}
+              {n > 1 && <div className="colhd"><h2>{team.name}</h2></div>}
               <div className="pcards">
                 {tp.length === 0 && <div className="empty">{term ? `No projects match "${sp.q}".` : closedView ? "No projects closed in the last year." : "No open projects."}</div>}
                 {tp.map((p, i) => {
@@ -155,19 +157,19 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                   const done = ps.filter((s) => s.status === "closed").length;
                   const open = ps.filter((s) => s.status === "not_started" || s.status === "in_progress").length;
                   const allClosed = ps.length > 0 && done === ps.length;
-                  const boss = bossOf === "all" || bossOf.includes(p.team_id);
+                  const boss = bossOf.includes(p.team_id);
                   return (
                     <ProjectBlock key={p.id} id={p.id} code={p.code} name={p.name} client={p.client.name} first={i === 0}
                       count={closedView ? `Closed ${fdy(p.closed_at ? firmDate(p.closed_at) : p.close_date)}` : p.close_requested_at ? "Waiting to close" : !ps.length ? "No subprojects" : allClosed ? "All closed" : `${open} open`} countOk={!closedView && allClosed && !member}
                       defaultOpen={!!term || sp.open === p.id} focus={sp.open === p.id ? sp.k ?? "1" : undefined}>
                       {closedView ? (
-                        <SubList subs={ps} me={me.id} people={people} peopleByTeam={byTeam} bossOf={[]} viewOnly />
+                        <SubList subs={ps} me={me.id} peopleByTeam={byTeam} bossOf={[]} viewOnly />
                       ) : <>
-                        <SubList subs={ps.filter(visible)} me={me.id} people={people} peopleByTeam={byTeam} bossOf={bossOf}
+                        <SubList subs={ps.filter(visible)} me={me.id} peopleByTeam={byTeam} bossOf={bossOf}
                           laterAfter={show === "open" && !term && sp.open !== p.id ? isoInDays(LATER_AFTER_DAYS) : undefined} tools={filterMenu}
                           empty={!ps.length ? "No subprojects yet." : mine ? "Nothing of yours here." : FILTERS[show].empty}
                           openFirst={sp.sub ? ps.find((s) => s.id === sp.sub) : undefined} openKey={sp.k}
-                          addTo={!p.close_requested_at ? { projectId: p.id, manager: team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
+                          addTo={!p.close_requested_at ? { projectId: p.id, people: teamPpl[p.team_id] ?? [] } : undefined} />
                         {!firmwide && p.close_note && !p.close_requested_at && <div className="closeln back2">Sent back by the admin: {p.close_note}</div>}
                         {allClosed && (boss || inTeam(p.team_id) || me.role === "admin") && <ProjectClose id={p.id} name={p.name} total={ps.length} waiting={!!p.close_requested_at} note={null} canSend={me.role !== "admin" && (boss || inTeam(p.team_id))} reviewHref={firmwide ? "/close" : undefined} />}
                       </>}

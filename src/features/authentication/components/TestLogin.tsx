@@ -3,9 +3,9 @@ import { useActionState, useState } from "react";
 import { signInWithPassword } from "@/features/authentication/auth.actions";
 
 const ACCOUNTS = [
-  ["vikram@acupro.in", "Partner"],
+  ["vikram@acupro.in", "Partner, Teams A and B"],
   ["neha@acupro.in", "Admin"],
-  ["arjun@acupro.in", "Manager, Team A"],
+  ["arjun@acupro.in", "Senior, Teams A and D"],
   ["riya@acupro.in", "Member, Team A"],
 ];
 

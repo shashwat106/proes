@@ -24,6 +24,6 @@ export async function requireMe(allowed?: Role[]): Promise<Me & { role: Role }> 
 export const ROLE_LABEL: Record<Role, string> = {
   partner: "Partner",
   admin: "Admin",
-  manager: "Manager",
+  senior: "Senior",
   member: "Team member",
 };

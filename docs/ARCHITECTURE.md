@@ -15,7 +15,7 @@ src/
     imports/           Excel imports (projects, subprojects)
     exports/           Excel export
     employees/         People: levels, access, team membership
-    teams/             Teams and their managers
+    teams/             Teams and the people in them
     handover/          Moving someone to Left and handing over their work
     attachments/       Proof files
     activity-log/      The log

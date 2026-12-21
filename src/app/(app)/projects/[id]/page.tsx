@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/authentication/session";
-import { assignablePeople, projectSubprojects, teamPeople } from "@/features/subprojects/subproject.repository";
+import { projectSubprojects, teamPeople } from "@/features/subprojects/subproject.repository";
 import { projectById } from "@/features/projects/project.repository";
 import { countProgress, fdy, inr, projectState } from "@/lib/utils/labels";
 import SubList from "@/features/subprojects/components/SubList";
@@ -15,14 +15,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   // Set by Create project when the project was made but its subprojects file was refused.
   const p = await projectById(id);
   if (!p) notFound();
-  const [subs, people, teamPpl] = await Promise.all([projectSubprojects(p.id), assignablePeople(), teamPeople([p.team_id])]);
-  const boss = me.role === "partner" || p.team.manager_id === me.id;
+  const [subs, teamPpl] = await Promise.all([projectSubprojects(p.id), teamPeople([p.team_id])]);
+  // A senior or partner in the project's team can do what a team's manager could (reopen, mark not applicable).
+  const inTeam = (teamPpl[p.team_id] ?? []).some((x) => x.id === me.id);
+  const boss = (me.role === "senior" || me.role === "partner") && inTeam;
   const firm = me.role === "partner" || me.role === "admin";
   const done = subs.filter((s) => s.status === "closed").length;
   const allClosed = subs.length > 0 && done === subs.length;
-  // Anyone in the project's team, its manager or a partner can send it to the admin to close (not the admin).
-  const inTeam = (teamPpl[p.team_id] ?? []).some((x) => x.id === me.id);
-  const canSend = me.role !== "admin" && (boss || inTeam);
+  // Anyone in the project's team can send it to the admin to close (not the admin).
+  const canSend = me.role !== "admin" && inTeam;
   const closed = p.status === "closed";
 
   const st = projectState(p, countProgress(subs));
@@ -44,7 +45,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <span id="sub-tools" className="btools" />
         </span>
       </div>
-      {/* Admins and partners see the team here; a member or manager already sees it in the top bar (0023). */}
+      {/* Admins and partners see the team here; a member or senior already sees it in the top bar (0023). */}
       <div className="pmeta">
         {firm && <span>Team <b>{p.team.name}</b></span>}
         {p.close_date && <span>Close date <b>{fdy(p.close_date)}</b></span>}
@@ -54,10 +55,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       {/* The note is for the team that has to fix it, not for the admin or partner who wrote it. */}
       {!firm && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
       <div className="card">
-        <SubList subs={subs} me={me.id} people={people} peopleByTeam={me.role === "member" || me.role === "admin" ? teamPpl : undefined}
+        <SubList subs={subs} me={me.id} peopleByTeam={teamPpl}
           viewOnly={closed} waiting={!!p.close_requested_at}
-          bossOf={me.role === "partner" ? "all" : boss ? [p.team_id] : []} toolsIn="sub-tools" empty="No subprojects yet."
-          addTo={!closed && !p.close_requested_at && (firm || boss || (teamPpl[p.team_id] ?? []).some((x) => x.id === me.id)) ? { projectId: p.id, manager: p.team.manager_id, people: teamPpl[p.team_id] ?? [] } : undefined} />
+          bossOf={boss ? [p.team_id] : []} toolsIn="sub-tools" empty="No subprojects yet."
+          addTo={!closed && !p.close_requested_at && (me.role === "admin" || inTeam) ? { projectId: p.id, people: teamPpl[p.team_id] ?? [] } : undefined} />
         {!closed && (canSend || (allClosed && firm)) && (
           <ProjectClose id={p.id} name={p.name} total={subs.length} done={done} waiting={!!p.close_requested_at} note={null} canSend={canSend}
             reviewHref={firm ? "/close" : undefined} />

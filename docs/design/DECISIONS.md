@@ -179,3 +179,14 @@ The colours come from a palette the user supplied (soft beige, linen, sage green
   - Waiting to close has "← Projects";
   - Import's Projects | Subprojects are underline tabs;
   - the Activity log team filter sits on the right.
+
+## 0025: Seniors, partners only in their teams, doer and reviewer rules (21-12-2026)
+
+From the firm's review (P1-01, P1-02, P1-04). Replaces the team rules of 0017 and the manager parts of 0018 and 0020.
+- **Manager is renamed Senior.** A Senior can do what a manager could, in the teams they are in.
+- **Teams have no manager.** A team is a set of people; anyone but an admin can be in several. Admins are in every team.
+- **Partners see only the teams they are in**, their archive and log included.
+- **Doer:** a Team member or a Senior. **Reviewer:** a Senior or a Partner. Both from the project's team, never the same person (a database constraint as well as the pickers).
+- Existing work that broke the new rules keeps its people; only changes are checked.
+- Moving live data across: each team's manager became a Senior in that team, and every partner was put in every existing team (so nobody lost sight of anything). The admin takes partners out of teams that are not theirs.
+- Handover on leaving: no "new manager" step; each row goes to someone in that project's team who may hold it.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/authentication/session";
-import { assignablePeople, myWork, sendBackNotes, teamPeople } from "@/features/subprojects/subproject.repository";
+import { myWork, sendBackNotes, teamPeople } from "@/features/subprojects/subproject.repository";
+import { visibleTeams } from "@/features/teams/team.repository";
 import { type Sub } from "@/types";
 import { byCode, daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/utils/labels";
 import WorkBoard, { type Card, type Column } from "@/features/subprojects/components/WorkBoard";
@@ -20,13 +21,13 @@ const FILTERS: Record<string, { label: string; statuses: string[] | null }> = {
 };
 
 export default async function Work({ searchParams }: { searchParams: Promise<{ tab?: string; by?: string; show?: string; q?: string }> }) {
-  const me = await requireMe(["partner", "manager", "member"]);
+  const me = await requireMe(["partner", "senior", "member"]);
   const sp = await searchParams;
   const tab = sp.tab === "review" ? "review" : "do";
   const byProject = sp.by === "project";
   // Closed work is read only when the By project filter asks for it (Reviewed and closed, or All).
   const withClosed = sp.by === "project" && (sp.show === "closed" || sp.show === "all");
-  const [all, people] = await Promise.all([myWork(me.id, withClosed), assignablePeople()]);
+  const [all, mine] = await Promise.all([myWork(me.id, withClosed), visibleTeams(me)]);
   const todo = all.filter((s) => s.doer?.id === me.id && ["not_started", "in_progress"].includes(s.status));
   const review = all.filter((s) => s.reviewer?.id === me.id && s.status === "submitted");
 
@@ -93,10 +94,10 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     </details>
   );
 
-  // Team members may only pick people from the project's own team.
-  const byTeam = me.role === "member"
-    ? await teamPeople([...new Set(all.map((s) => s.project.team_id))])
-    : undefined;
+  // Work is given inside the project's own team: each project offers its team's people.
+  const byTeam = await teamPeople([...new Set(all.map((s) => s.project.team_id))]);
+  // Seniors and partners can do what a team's manager could, in the teams they are in.
+  const bossOf = me.role === "senior" || me.role === "partner" ? mine.map((t) => t.id) : [];
 
   return (
     <>
@@ -120,7 +121,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
           </div>
         </div>
       </div>
-      {board && <WorkBoard laterAfter={fd(later)} columns={columns} me={me.id} people={people} peopleByTeam={byTeam} />}
+      {board && <WorkBoard laterAfter={fd(later)} columns={columns} me={me.id} peopleByTeam={byTeam} />}
       {!board && (
         <div className="pcards">
           {groups.length === 0 && <div className="empty">{term ? `Nothing matches "${sp.q}".` : "Nothing here."}</div>}
@@ -128,7 +129,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
             const p = list[0].project;
             return (
               <ProjectBlock key={pid} id={p.id} code={p.code} name={p.name} client={p.client.name} first={i === 0} count={String(list.length)} defaultOpen>
-                <SubList subs={list} me={me.id} people={people} peopleByTeam={byTeam} bossOf={me.role === "partner" ? "all" : []} tools={filterMenu} />
+                <SubList subs={list} me={me.id} peopleByTeam={byTeam} bossOf={bossOf} tools={filterMenu} />
               </ProjectBlock>
             );
           })}

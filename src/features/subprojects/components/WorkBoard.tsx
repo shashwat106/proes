@@ -12,12 +12,12 @@ export type Column = { title: string; cards: Card[]; lead?: boolean };
 // Each card opens the usual filing pop-up.
 export default function WorkBoard({
   columns, me, people, peopleByTeam, laterAfter,
-}: { columns: Column[]; me: string; people: Person[]; peopleByTeam?: Record<string, Person[]>; laterAfter?: string }) {
+}: { columns: Column[]; me: string; people?: Person[]; peopleByTeam?: Record<string, Person[]>; laterAfter?: string }) {
   const [open, setOpen] = useState<Sub | null>(null);
   const [allLater, setAllLater] = useState(false);
   // The open work window always shows the latest copy of its card (after a change, the board is read again).
   const cur = open ? columns.flatMap((c) => c.cards.map((k) => k.sub)).find((s) => s.id === open.id) ?? open : null;
-  const peopleFor = (team: string) => (peopleByTeam ? peopleByTeam[team] ?? [] : people);
+  const peopleFor = (team: string) => (peopleByTeam ? peopleByTeam[team] ?? [] : people ?? []);
 
   return (
     <>

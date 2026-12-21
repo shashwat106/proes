@@ -7,9 +7,9 @@ export async function setUserLevel(id: string, role: Role | null, active: boolea
   return rpc("set_user_level", { _user: id, _role: role, _active: active });
 }
 
-// A team member is in one team or none (null = Unassigned).
-export async function setMemberTeam(id: string, team: string | null) {
-  return rpc("set_member_team", { _user: id, _team: team });
+// Put someone in a team or take them out. Anyone but an admin can be in several teams.
+export async function setInTeam(id: string, team: string, on: boolean) {
+  return rpc("set_in_team", { _user: id, _team: team, _in: on });
 }
 
 // Bring someone back from Left. Leaving goes through the handover.

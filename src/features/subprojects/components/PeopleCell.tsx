@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/types";
 import { firstName, NONE } from "@/lib/utils/labels";
 import { reassignSubproject } from "@/features/subprojects/subproject.actions";
+import { doers, reviewers } from "@/lib/utils/positions";
 
 // "Riya → Arjun", changed in place: click to get two pickers; each pick saves at once.
 // Enter, Esc or clicking away closes them. Anyone in the team can do this for open work.
+// The doer list is the team's members and seniors, the reviewer list its seniors and partners.
 export default function PeopleCell({ sub, people, canChange }: { sub: Sub; people: Person[]; canChange: boolean }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -33,7 +35,8 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
     });
   const close = () => setEditing(false);
   // The current doer or reviewer stays visible even when they cannot be picked (access off, leaving, another team).
-  const opts = (cur: Person | null) => cur && !people.some((p) => p.id === cur.id)
+  const doerList = doers(people), revList = reviewers(people);
+  const opts = (cur: Person | null, list: Person[]) => cur && !list.some((p) => p.id === cur.id)
     ? [<option key={cur.id} value={cur.id} disabled>{firstName(cur.full_name)} (can&apos;t be given work)</option>] : [];
 
   return (
@@ -43,14 +46,14 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
       <span className="pe">
         <select aria-label="Doer" autoFocus disabled={busy} defaultValue={sub.doer?.id ?? ""} onChange={(e) => e.target.value && pick(e.target.value, null)}>
           {!sub.doer && <option value="">{NONE}</option>}
-          {opts(sub.doer)}
-          {people.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
+          {opts(sub.doer, doerList)}
+          {doerList.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
         </select>
         <span aria-hidden="true">→</span>
         <select aria-label="Reviewer" disabled={busy} defaultValue={sub.reviewer?.id ?? ""} onChange={(e) => e.target.value && pick(null, e.target.value)}>
           {!sub.reviewer && <option value="">{NONE}</option>}
-          {opts(sub.reviewer)}
-          {people.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
+          {opts(sub.reviewer, revList)}
+          {revList.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
         </select>
       </span>
       {err && <span className="err" role="alert" style={{ display: "block", fontSize: 12 }}>{err}</span>}

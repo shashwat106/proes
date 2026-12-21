@@ -7,7 +7,7 @@ import { IMPORT_LIMITS } from "@/config/business-rules";
 import { checkNewProject, parseFee } from "./project.validation";
 import type { NewProjectInput } from "./project.types";
 
-// Admin, partner or the team's manager. The project starts with "Billing and archive" (added by the database).
+// The admin, or a senior or partner in the team. The project starts with "Billing and archive" (added by the database).
 // With a subprojects file (admin and partners), the project and its subprojects go in as one transaction:
 // if any subproject is refused, nothing is created and the error says why.
 export async function createProject(f: NewProjectInput, subs: { name: string; due: string }[] = []): Promise<Result & { id?: string }> {
@@ -28,7 +28,7 @@ export async function createProject(f: NewProjectInput, subs: { name: string; du
   return { ok: true, id: (data as { id: string }).id };
 }
 
-// The team's manager or a partner sends a finished project to the admin.
+// Anyone in the project's team sends a finished project to the admin.
 export async function requestClose(project: string) {
   return rpc("request_close", { _project: project });
 }

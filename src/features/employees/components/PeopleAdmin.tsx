@@ -52,7 +52,7 @@ export default function PeopleAdmin({ me, people, teams, members, openWork }: {
   const term = q.trim().toLowerCase();
   const inTeam = (p: P) =>
     !team ? true
-    : team === "none" ? p.role === "member" && teamsOf(p, teams, members).length === 0
+    : team === "none" ? p.role !== "admin" && teamsOf(p, teams, members).length === 0
     : teamsOf(p, teams, members).some((t) => t.id === team);
   const list = (show === "active" ? active : left)
     .filter((p) => !term || `${p.full_name} ${p.email}`.toLowerCase().includes(term))
