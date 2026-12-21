@@ -12,7 +12,8 @@ import { canReview, doers, reviewers } from "@/lib/utils/positions";
 // Esc clears a half-typed row; on an empty row it closes.
 // The doer list is the team's members and seniors, the reviewer list its seniors and partners. It starts with me
 // as the reviewer when I can review (a senior or partner), else me as the doer (a team member); the other side
-// starts on the first person who fits, never the same person.
+// starts on the first person who fits, never the same person. "Random" (blank) lets the database pick someone
+// from the project's team who fits (2026-12-21: every job has a doer and a reviewer).
 export default function AddRow({ me, projectId, people, onClose }: {
   me: string; projectId: string; people: Person[]; onClose: () => void;
 }) {
@@ -31,10 +32,9 @@ export default function AddRow({ me, projectId, people, onClose }: {
     if (busy) return;
     if (!f.name.trim()) { setMsg({ ok: false, text: "Type a name first." }); nameRef.current?.focus(); return; }
     if (!f.due) { setMsg({ ok: false, text: "Pick a due date." }); return; }
-    if (!f.doer || !f.reviewer) { setMsg({ ok: false, text: "Pick a doer and a reviewer." }); return; }
-    if (f.doer === f.reviewer) { setMsg({ ok: false, text: "The doer and reviewer must be different people." }); return; }
+    if (f.doer && f.doer === f.reviewer) { setMsg({ ok: false, text: "The doer and reviewer must be different people." }); return; }
     start(async () => {
-      const r = await createSubproject(projectId, f.name, "statutory", f.due, f.doer, f.reviewer);
+      const r = await createSubproject(projectId, f.name, "statutory", f.due, f.doer || null, f.reviewer || null);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
       setMsg({ ok: true, text: `Added ${f.name.trim()}.` });
       setF({ ...f, name: "" });
@@ -52,8 +52,8 @@ export default function AddRow({ me, projectId, people, onClose }: {
       <div className="cells">
         <input ref={nameRef} autoFocus className="cell" aria-label="New subproject name" placeholder="New subproject" autoComplete="off" value={f.name} onChange={set("name")} />
         <input type="date" className="cell datef" aria-label="Due date" value={f.due} onChange={set("due")} />
-        <select className="cell" aria-label="Doer" value={f.doer} onChange={set("doer")}>{!f.doer && <option value="">Pick a doer</option>}{doerList.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
-        <select className="cell" aria-label="Reviewer" value={f.reviewer} onChange={set("reviewer")}>{!f.reviewer && <option value="">Pick a reviewer</option>}{revList.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+        <select className="cell" aria-label="Doer" value={f.doer} onChange={set("doer")}><option value="">Random</option>{doerList.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
+        <select className="cell" aria-label="Reviewer" value={f.reviewer} onChange={set("reviewer")}><option value="">Random</option>{revList.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select>
         <button className="cell add" onClick={add} disabled={busy}>Add</button>
         <button className="cell x2" onClick={onClose} aria-label="Close the new row" title="Close">&times;</button>
       </div>

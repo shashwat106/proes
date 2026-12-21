@@ -41,6 +41,8 @@ apart from real failures.
 | After the second review, 300 people at a real pace | 1,544 | 0 | 0.14 s | 0.42 s |
 | Seniors and team roles (2026-12-21), 300 people at a real pace | 1,858 | 0 | 0.14 s | 0.42 s |
 | Seniors and team roles (2026-12-21), 300 people at stress pace | 4,032 | 0 | 2.9 s (pages queue, saving stays 0.02 s) | 14 s |
+| Random doer and reviewer (2026-12-21), 300 people at a real pace | 1,849 | 0 | 0.11 s | 0.33 s |
+| Random doer and reviewer (2026-12-21), 300 people at stress pace | 4,323 | 0 | 1.5 s (pages queue; adding with a random pick 0.02 s) | 12.9 s |
 
 What was fixed:
 - Row-level security ran its permission functions once per row (a manager's Log took 72 s). The rules now work

@@ -180,8 +180,7 @@ update ls set status = (case
   end)::public.sub_status;
 update ls set doer_id = d.user_id, reviewer_id = case when ls.rrm < 0.7 then lt.senior_id else lt.partner_id end
   from ltp d, lt where d.t = ls.t and d.idx = ls.d_idx and lt.t = ls.t;
--- Billing and archive on open projects has nobody yet, as in the app until the team picks someone.
-update ls set doer_id = null, reviewer_id = null where i = 1 and kind = 'active';
+-- Every job has a doer and a reviewer (2026-12-21), Billing and archive included.
 update ls set name = case
     when i = 1 then 'Billing and archive'
     when category = 'statutory' then pg_temp.pick(array['GSTR-1','GSTR-3B','TDS return 26Q','TDS return 24Q','PF and ESI return',

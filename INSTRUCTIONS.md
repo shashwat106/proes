@@ -68,7 +68,7 @@ A subproject has exactly these four statuses. No others.
 
 - Add them like rows in a sheet: **+ Add subproject** on the project's band opens the row **at the top** of the list. Type the name, Tab across, and press Enter to add. Esc clears the row, or closes it when it's empty.
 - The due date is a date field that **starts at today**; one click opens the calendar.
-- The row has name, due date, doer, reviewer, Add and ×. There is **no type picker**; new subprojects are saved as Statutory.
+- The row has name, due date, doer, reviewer, Add and ×. Doer and reviewer can be left on **Random**. There is **no type picker**; new subprojects are saved as Statutory.
 
 ## Due dates
 
@@ -116,7 +116,7 @@ Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 202
 - **Close date** is the project's due date. **Renewal date** is when the engagement comes up for renewal. They replace start and end dates.
 - **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
 - **Where it shows:** clicking a project name on My teams opens the project page (details plus subprojects). When **all** subprojects are reviewed and closed, a line appears at the bottom of that project on My teams, and on the project page, with **Send to admin to close**. Before that, nothing extra shows.
-- **Billing and archive and imported subprojects start with no doer or reviewer** ("Not set"). Anyone in the team can pick them up and set doer and reviewer.
+- **Every job has a doer and a reviewer** (2026-12-21; review P1-05). Where none is given (Billing and archive, Excel imports, the Add row left on **Random**), the database **picks at random** from the project's team, by the doer and reviewer rules, never the same person, never anyone leaving or with access off. A doer or reviewer already given is kept; only the blank side is picked. Each pick is logged ("Picked at random for …"). The firm does not record who has served longest, so the review's "longest-serving" idea was dropped. Anyone in the team can change a random pick afterwards. A project whose team has nobody who can review is refused, with the reason.
 - **Closing:** a project can go for closure **only when every subproject is reviewed and closed** (Billing and archive included; one closed as Not applicable counts as closed). Then anyone in the project's team can **send the project to the admin to close** (see Sending a project to close, below). The admin reviews it from **To close** (the project page and the team page show **Review in To close** to the admin and partners while it waits), then either **closes the project** or **sends it back** with a note. The note box appears only after **Send back**, and the send button stays disabled until there is a note (the note shows only to the team, not to the admin or partners) (the project becomes active again and Billing and archive goes back to In progress).
 
 ## Importing subprojects from Excel
@@ -226,7 +226,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **People lists for new work** leave out anyone who is leaving or has left, matching what the database accepts.
 - **Switching off access or making someone Admin** is refused while they still have open work or manage a team. Hand the work over first, or use Move to Left.
 - **Closed projects can't be changed** in any way, including comments. A project waiting for the admin takes only comments. The admin can't close a project if any of its work was opened again.
-- **Work with no doer or reviewer yet** (Billing and archive, imported rows) can't be submitted or closed by just anyone in the team.
+- **Open work can never be without a doer and a reviewer**: a database rule (`open_work_has_people`), and a cleared doer or reviewer is picked again at random. Closed work keeps what it had.
 - **Someone in several teams** sees all of them on My team and in the Activity log; a senior can do a senior's work in each.
 - **No list stops at 1000 rows.** The database sends at most 1000 rows per request, so every list that can grow (projects, subprojects, open work, the export) is read page by page with `allRows()` in `src/lib/data.ts`. New lists must use it, with a stable order ending in `.order("id")`.
 - **Dates in firm time:** a timestamp shown as a date uses `firmDate()`, never `.slice(0, 10)` (that gives the UTC date).

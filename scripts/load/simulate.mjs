@@ -219,7 +219,7 @@ const WEIGHTS = {
   member: [
     ["page /work", 16], ["page /work by project", 7], ["page /work to review", 4], ["page /teams", 10], ["page /log", 2],
     ["open subproject", 12], ["search", 3], ["start", 6], ["submit", 6], ["approve", 5], ["send back", 2],
-    ["comment", 6], ["reassign", 3], ["change due", 4],
+    ["comment", 6], ["reassign", 3], ["change due", 4], ["add, random people", 2],
   ],
   partner: [
     ["page /overview", 10], ["page /overview tab", 8], ["page /projects", 6], ["page /projects tab", 3], ["page /teams", 6],
@@ -292,7 +292,7 @@ class Employee {
     if (!teams.length) return [];
     if (Date.now() - this.teamAt < 90_000 && this.teamSubs.length) return this.teamSubs;
     this.teamSubs = await db(this.sb.from("subprojects")
-      .select("id, code, status, due, doer_id, reviewer_id, project:projects!inner(team_id, status, close_requested_at)")
+      .select("id, code, status, due, doer_id, reviewer_id, project_id, project:projects!inner(team_id, status, close_requested_at)")
       .in("project.team_id", teams).eq("project.status", "active").is("project.close_requested_at", null)
       .in("status", ["not_started", "in_progress"]).not("doer_id", "is", null).order("due").order("id").limit(500));
     this.teamAt = Date.now();
@@ -397,6 +397,16 @@ class Employee {
         const to = pick(choices).id;
         await db(this.sb.rpc("reassign_subproject", { _sub: s.id, _doer: to, _reviewer: null }));
         s.doer_id = to;
+        return;
+      }
+      case "add, random people": {
+        // The Add row left on Random: the database picks the doer and reviewer from the project's team.
+        const subs = await this.teamWork();
+        if (!subs.length) throw new Skip("no team project to add to");
+        const d = new Date(); d.setUTCDate(d.getUTCDate() + pick([3, 7, 14, 30]));
+        const s = await db(this.sb.rpc("create_subproject", { _project: pick(subs).project_id, _name: "Load check " + Math.random().toString(36).slice(2, 7),
+          _category: "statutory", _due: iso(d), _doer: null, _reviewer: null }));
+        if (!s?.doer_id || !s?.reviewer_id || s.doer_id === s.reviewer_id) throw new Error("random pick left a gap");
         return;
       }
       case "change due": {

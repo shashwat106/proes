@@ -36,9 +36,9 @@ export async function reassignMany(ids: string[], doer: string | null, reviewer:
   return rpc("reassign_many", { _subs: ids, _doer: doer, _reviewer: reviewer });
 }
 
-export async function createSubproject(project: string, name: string, category: string, due: string, doer: string, reviewer: string): Promise<Result> {
+// A blank doer or reviewer is picked at random by the database, from the project's team.
+export async function createSubproject(project: string, name: string, category: string, due: string, doer: string | null, reviewer: string | null): Promise<Result> {
   if (!name.trim() || !due) return fail("Add a name and a due date.");
-  if (!doer || !reviewer) return fail("Pick a doer and a reviewer.");
   return rpc("create_subproject", { _project: project, _name: name, _category: category, _due: due, _doer: doer, _reviewer: reviewer });
 }
 

@@ -235,14 +235,25 @@ select pg_temp.blocked($$select public.create_group('test group one', 'LLP')$$, 
 select public.create_project('Close test', (select id from public.client_groups where name = 'Test Group One'),
   '22222222-0000-0000-0000-00000000000a', '2027-03-31', '2027-04-01', 'Fixed', 'Final', 100000);
 select pg_temp.expect(exists (select 1 from public.subprojects s join public.projects p on p.id = s.project_id
-  where p.name = 'Close test' and s.is_billing and s.name = 'Billing and archive' and s.due = '2027-03-31' and s.doer_id is null),
+  where p.name = 'Close test' and s.is_billing and s.name = 'Billing and archive' and s.due = '2027-03-31'),
   'a new project starts with Billing and archive, due on the close date');
+-- Every job has a doer and a reviewer (2026-12-21): none given means a random pick from the project's team.
+select pg_temp.expect((select d.role in ('member', 'senior') and r.role in ('senior', 'partner') and d.id <> r.id
+    and exists (select 1 from public.team_members where team_id = '22222222-0000-0000-0000-00000000000a' and user_id = d.id)
+    and exists (select 1 from public.team_members where team_id = '22222222-0000-0000-0000-00000000000a' and user_id = r.id)
+  from public.subprojects s join public.projects p on p.id = s.project_id
+  join public.profiles d on d.id = s.doer_id join public.profiles r on r.id = s.reviewer_id
+  where p.name = 'Close test' and s.is_billing), 'Billing and archive gets a doer and a reviewer at random, from the team, by the rules');
+select pg_temp.expect(exists (select 1 from public.activity_log l join public.projects p on p.id = l.project_id
+  where p.name = 'Close test' and l.action = 'subproject.random_pick' and l.summary like 'Picked at random for %-101 Billing and archive: doer %, reviewer %'
+    and l.actor_id = auth.uid()), 'the random pick is logged, under the person whose action caused it');
 select pg_temp.blocked($$select public.create_project('Bad dates', (select id from public.client_groups limit 1),
   '22222222-0000-0000-0000-00000000000a', '2027-03-31', '2027-01-01', null, null, null)$$, 'renewal date cannot be before the close date');
 select public.import_subprojects(jsonb_build_array(jsonb_build_object(
   'code', (select code from public.projects where name = 'Close test'), 'name', 'Imported one', 'due', '2027-01-10')));
-select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Imported one' and doer_id is null and reviewer_id is null),
-  'admin imports subprojects; they start with no doer or reviewer');
+select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Imported one' and doer_id is not null and reviewer_id is not null
+    and doer_id <> reviewer_id),
+  'admin imports subprojects; each gets a doer and a reviewer at random');
 select pg_temp.expect((select string_agg(s.code, ',' order by s.seq) from public.subprojects s join public.projects p on p.id = s.project_id where p.name = 'Close test')
   = (select code from public.projects where name = 'Close test') || '-101,' || (select code from public.projects where name = 'Close test') || '-102',
   'subprojects are numbered from 101 (0021)');
@@ -275,11 +286,13 @@ select pg_temp.blocked($$select public.import_subprojects('[{"code": 99999, "nam
   'import with an unknown project code is refused');
 
 select pg_temp.as_user('riya@acupro.in');
-select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Imported one'), 'team member sees her team''s unassigned work');
+select pg_temp.expect(exists (select 1 from public.subprojects where name = 'Imported one'), 'team member sees her team''s imported work');
+select public.reassign_subproject((select id from public.subprojects where name = 'Imported one'),
+  pg_temp.pid('kabir@acupro.in'), pg_temp.pid('vikram@acupro.in'));
 select public.reassign_subproject((select id from public.subprojects where name = 'Imported one'),
   auth.uid(), (select id from public.profiles where email = 'arjun@acupro.in'));
 select pg_temp.expect((select doer_id from public.subprojects where name = 'Imported one') = auth.uid(),
-  'team member sets doer and reviewer on unassigned work');
+  'team member changes the randomly picked doer and reviewer');
 select pg_temp.blocked($$select public.import_subprojects('[]')$$, 'member cannot import');
 select pg_temp.blocked($$select public.create_group('Member group', 'LLP')$$, 'member cannot create a group');
 select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
@@ -326,15 +339,54 @@ select pg_temp.blocked($$select public.act_on_subproject((select s.id from publi
   where p.name = 'Close test' and s.is_billing), 'reopen')$$, 'nothing can be reopened in a closed project');
 select pg_temp.blocked($$select public.act_on_subproject((select s.id from public.subprojects s join public.projects p on p.id = s.project_id
   where p.name = 'Close test' and s.is_billing), 'comment', null, null, 'late note')$$, 'a closed project takes no comments');
--- Work with no doer or reviewer yet: nobody in the team can act on it as if it were theirs.
-select pg_temp.as_user('neha@acupro.in');
-select public.create_project('Unassigned test', (select id from public.client_groups where name = 'Test Group One'),
-  '22222222-0000-0000-0000-00000000000a', '2027-03-31', '2027-04-01', 'Fixed', 'Final', 100);
+-- ------------------------------------------------------------ every job has a doer and a reviewer (2026-12-21)
 select pg_temp.as_user('riya@acupro.in');
-select pg_temp.blocked($$select public.act_on_subproject((select s.id from public.subprojects s join public.projects p on p.id = s.project_id
-  where p.name = 'Unassigned test' and s.is_billing), 'submit')$$, 'unassigned work cannot be sent for review by a team member');
-select pg_temp.blocked($$select public.act_on_subproject((select s.id from public.subprojects s join public.projects p on p.id = s.project_id
-  where p.name = 'Unassigned test' and s.is_billing), 'not_applicable', null, null, 'why')$$, 'unassigned work cannot be marked not applicable by a team member');
+select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Random both', 'statutory', current_date + 9, null, null);
+select pg_temp.expect((select doer_id is not null and reviewer_id is not null and doer_id <> reviewer_id from public.subprojects where name = 'Random both'),
+  'the Add row left blank gets a doer and a reviewer at random');
+select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Random reviewer', 'statutory', current_date + 9, auth.uid(), null);
+select pg_temp.expect((select doer_id = auth.uid() and reviewer_id in (pg_temp.pid('arjun@acupro.in'), pg_temp.pid('vikram@acupro.in'))
+    from public.subprojects where name = 'Random reviewer'), 'a doer given is kept; only the blank reviewer is picked (a senior or partner)');
+select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Random doer', 'statutory', current_date + 9, null, pg_temp.pid('arjun@acupro.in'));
+select pg_temp.expect((select reviewer_id = pg_temp.pid('arjun@acupro.in') and doer_id in (pg_temp.pid('riya@acupro.in'), pg_temp.pid('kabir@acupro.in'))
+    from public.subprojects where name = 'Random doer'), 'a reviewer given is kept; the doer is never that same person');
+select pg_temp.as_user('neha@acupro.in');
+select count(*) from (select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Spread ' || g, 'statutory', current_date + 9, null, null)
+  from generate_series(1, 40) g) x;
+select pg_temp.expect((select count(distinct doer_id) >= 2 and count(distinct reviewer_id) = 2 from public.subprojects where name like 'Spread %'),
+  'the pick is random: 40 jobs go to different people, not always the same one');
+select pg_temp.expect(not exists (select 1 from public.subprojects s join public.profiles d on d.id = s.doer_id join public.profiles r on r.id = s.reviewer_id
+    where s.name like 'Spread %' and (d.role not in ('member', 'senior') or r.role not in ('senior', 'partner') or d.id = r.id
+      or d.id = pg_temp.pid('neha@acupro.in'))), 'random picks follow the doer and reviewer rules, and never pick the admin');
+-- Someone with access off or leaving is never picked.
+reset role;
+update public.profiles set active = false where email = 'kabir@acupro.in';
+select pg_temp.as_user('neha@acupro.in');
+select count(*) from (select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Off ' || g, 'statutory', current_date + 9, null, null)
+  from generate_series(1, 15) g) x;
+select pg_temp.expect(not exists (select 1 from public.subprojects where name like 'Off %' and pg_temp.pid('kabir@acupro.in') in (doer_id, reviewer_id)),
+  'someone whose access is off is never picked');
+reset role;
+update public.profiles set active = true where email = 'kabir@acupro.in';
+-- A team with nobody who can review: the work is refused with a clear reason, and nothing is half made.
+select pg_temp.as_user('neha@acupro.in');
+select set_config('test.lone', public.save_team(null, 'Lone team', array[pg_temp.pid('kabir@acupro.in')])::text, true);
+select pg_temp.blocked($$select public.create_project('Nobody reviews', '33333333-0000-0000-0000-000000000001', current_setting('test.lone')::uuid,
+  '2027-03-31', null, null, null, null)$$, 'a project whose team has no senior or partner is refused (nobody can review its Billing and archive)');
+select pg_temp.expect(not exists (select 1 from public.projects where name = 'Nobody reviews'), 'and no project is left behind');
+select public.set_in_team(pg_temp.pid('kabir@acupro.in'), current_setting('test.lone')::uuid, false);
+-- Clearing a doer is not possible: the database picks again; with the pick switched off, the rule itself refuses.
+reset role;
+update public.subprojects set doer_id = null where name = 'Random both';
+select pg_temp.expect((select doer_id is not null from public.subprojects where name = 'Random both'), 'clearing a doer gets a new one picked at random');
+alter table public.subprojects disable trigger a_fill_blank_people;
+select pg_temp.blocked($$update public.subprojects set reviewer_id = null where name = 'Random both'$$,
+  'open work can never be left without a reviewer, even by the owner');
+alter table public.subprojects enable trigger a_fill_blank_people;
+select pg_temp.expect(not exists (select 1 from public.subprojects where status <> 'closed' and (doer_id is null or reviewer_id is null)),
+  'no open job anywhere is without a doer and a reviewer');
+select pg_temp.expect(not has_function_privilege('authenticated', 'public.fill_blank_people()', 'execute')
+  and not has_function_privilege('anon', 'public.log_random_pick()', 'execute'), 'nobody can run the pick or its log by hand');
 
 -- ------------------------------------------------------------ switched-off account
 select pg_temp.as_user('tara@acupro.in');
@@ -600,8 +652,9 @@ select pg_temp.expect(not has_table_privilege('anon', 'public.project_progress',
 select pg_temp.expect(not has_function_privilege('anon', 'public.my_team_project_ids()', 'execute'),
   'signed-out visitors cannot call the access helpers');
 
--- Unassigned work (no doer) must never let someone outside the team in. "Nobody is the doer" once made the
--- edit check come out as unknown instead of no, and an unknown check let the change through (review 2026-12-17).
+-- Someone else's work must never let someone outside the team in. Work once could have no doer, and "nobody is
+-- the doer" made the edit check unknown instead of no (review 2026-12-17). Open work always has a doer now
+-- (2026-12-21); clearing it below makes the database pick another from that team.
 reset role;
 create temp table outside on commit drop as
   select p.id as project_id,
@@ -615,7 +668,7 @@ create temp table outside on commit drop as
 grant select on outside to authenticated;
 select pg_temp.expect((select open_sub is not null and mine_sub is not null and open_sub <> mine_sub from outside),
   'test setup: a project outside Riya''s team with two open subprojects');
--- One subproject there is Riya's own (so she can see that one); the other has no doer and someone else reviews it.
+-- One subproject there is Riya's own (so she can see that one); the other's doer is cleared and picked again.
 update public.subprojects set doer_id = pg_temp.pid('riya@acupro.in'),
   reviewer_id = case when reviewer_id = pg_temp.pid('riya@acupro.in') then pg_temp.pid('vikram@acupro.in') else reviewer_id end
   where id = (select mine_sub from outside);
@@ -635,8 +688,8 @@ select pg_temp.blocked($$select public.reassign_subproject((select open_sub from
 select pg_temp.blocked($$select public.act_on_subproject((select open_sub from outside), 'comment', null, null, 'outsider comment')$$,
   'a member cannot comment on unassigned work she cannot see, even with her own work in that project');
 reset role;
-select pg_temp.expect((select due <> date '2031-01-01' and name <> 'Renamed by an outsider' and doer_id is null
-    from public.subprojects where id = (select open_sub from outside)),
+select pg_temp.expect((select due <> date '2031-01-01' and name <> 'Renamed by an outsider' and doer_id is not null
+    and doer_id <> pg_temp.pid('riya@acupro.in') from public.subprojects where id = (select open_sub from outside)),
   'the unassigned work is unchanged');
 select pg_temp.expect(not exists (select 1 from public.comments where subproject_id = (select open_sub from outside) and body = 'outsider comment'),
   'no outsider comment was saved');

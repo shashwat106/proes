@@ -190,3 +190,13 @@ From the firm's review (P1-01, P1-02, P1-04). Replaces the team rules of 0017 an
 - Existing work that broke the new rules keeps its people; only changes are checked.
 - Moving live data across: each team's manager became a Senior in that team, and every partner was put in every existing team (so nobody lost sight of anything). The admin takes partners out of teams that are not theirs.
 - Handover on leaving: no "new manager" step; each row goes to someone in that project's team who may hold it.
+
+## 0026: Every job has a doer and a reviewer, picked at random when blank (21-12-2026)
+
+From the firm's review (P1-05). The review suggested the team's longest-serving people; the firm keeps no record of
+that, so a blank doer or reviewer is **picked at random** from the project's team instead.
+- One database trigger (`fill_blank_people`) does it for every way work is made or changed: Billing and archive, imports, the Add row on Random, a cleared picker. It follows the same rules as a hand pick (0025).
+- A side already given is kept, even a person from before the rules; only the blank side is picked.
+- Each pick is logged under whoever caused it ("System" for the move-across of live data).
+- A check constraint (`open_work_has_people`) makes it a rule for all open work. Closed work is left as it was.
+- If a team has nobody who can take the blank side, the action is refused with the reason ("Put a senior or partner in the team first").
