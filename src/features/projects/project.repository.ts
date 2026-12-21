@@ -54,7 +54,7 @@ export async function projectById(id: string): Promise<ProjectDetail | null> {
   if (!isUuid(id)) return null;
   const db = await supabaseServer();
   return must<ProjectDetail | null>(db.from("projects")
-    .select("id, code, name, status, team_id, close_date, renewal_date, fee, fee_basis, fee_status, close_requested_at, close_note, client:client_groups(name), team:teams(name)")
+    .select("id, code, name, status, team_id, client_group_id, close_date, renewal_date, fee, fee_basis, fee_status, close_requested_at, close_note, client:client_groups(name), team:teams(name)")
     .eq("id", id).maybeSingle());
 }
 

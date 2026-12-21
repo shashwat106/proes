@@ -4,8 +4,8 @@ import { supabaseServer } from "@/lib/database/server";
 import { rpc } from "@/lib/database/rpc";
 import { fail, type Result } from "@/lib/errors/result";
 import { IMPORT_LIMITS } from "@/config/business-rules";
-import { checkNewProject, parseFee } from "./project.validation";
-import type { NewProjectInput } from "./project.types";
+import { checkEditProject, checkNewProject, parseFee } from "./project.validation";
+import type { EditProjectInput, NewProjectInput } from "./project.types";
 
 // The admin, or a senior or partner in the team. The project starts with "Billing and archive" (added by the database).
 // With a subprojects file (admin and partners), the project and its subprojects go in as one transaction:
@@ -26,6 +26,17 @@ export async function createProject(f: NewProjectInput, subs: { name: string; du
   if (error) return fail(error);
   revalidatePath("/", "layout");
   return { ok: true, id: (data as { id: string }).id };
+}
+
+// The admin, or a senior or partner in the project's team, while it is active and not waiting to close.
+export async function editProject(id: string, f: EditProjectInput): Promise<Result> {
+  const problem = checkEditProject(f);
+  if (problem) return fail(problem);
+  const fee = parseFee(f.fee);
+  return rpc("edit_project", {
+    _project: id, _name: f.name, _client_group: f.group, _close: f.close, _renewal: f.renewal || null,
+    _fee_status: f.feeStatus || null, _fee: "fee" in fee ? fee.fee : null,
+  });
 }
 
 // Anyone in the project's team sends a finished project to the admin.

@@ -200,3 +200,10 @@ that, so a blank doer or reviewer is **picked at random** from the project's tea
 - Each pick is logged under whoever caused it ("System" for the move-across of live data).
 - A check constraint (`open_work_has_people`) makes it a rule for all open work. Closed work is left as it was.
 - If a team has nobody who can take the blank side, the action is refused with the reason ("Put a senior or partner in the team first").
+
+## 0027: Edit project, and a fee on every project (21-12-2026)
+
+- **Edit project** is a dialog on the project's page, for whoever may create the project (the admin, or a senior or partner in its team), while it is active and not waiting to close. It changes name, group, close and renewal dates, fee and fee status, through `edit_project`.
+- **The team is not editable.** Moving a project to another team would leave its doers and reviewers outside it; that needs its own flow if the firm asks.
+- An open Billing and archive due on the old close date follows a new close date; one moved by hand stays where it is.
+- **The fee is required** everywhere a project is made or edited, and `projects.fee` is NOT NULL. Every live project had a fee when this was made. Zero is allowed (a free engagement is still a decision someone made).

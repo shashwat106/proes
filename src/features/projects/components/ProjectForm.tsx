@@ -90,7 +90,7 @@ export default function ProjectForm({ groups, teams, canAddGroup, canImport = fa
         <div><label htmlFor="pr">Renewal date</label><input id="pr" type="date" className="in datef" value={f.renewal} min={f.close || undefined} onChange={set("renewal")} />
           <div className="hint">When the engagement comes up for renewal</div></div>
         <div className="sec">Fee</div>
-        <div><label htmlFor="fe">Fee (INR)</label><input id="fe" className="in r" inputMode="decimal" value={f.fee} onChange={set("fee")} placeholder="0" /></div>
+        <div><label htmlFor="fe">Fee (INR)</label><input id="fe" className="in r" inputMode="decimal" required value={f.fee} onChange={set("fee")} placeholder="For example 50,000" /></div>
         <div><label htmlFor="fs">Fee status</label>
           <select id="fs" className="in" value={f.feeStatus} onChange={set("feeStatus")}>{FEE_STATUS.map((v) => <option key={v}>{v}</option>)}</select></div>
 

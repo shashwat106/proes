@@ -84,7 +84,7 @@ select pg_temp.blocked($$insert into public.activity_log (action, summary) value
 select pg_temp.blocked($$select public.act_on_subproject((select id from public.subprojects where code = '20015-103'), 'approve')$$,
   'member cannot approve her own submission');
 select pg_temp.blocked($$select public.set_user_level(auth.uid(), 'partner', true)$$, 'member cannot promote herself');
-select pg_temp.blocked($$select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, null)$$,
+select pg_temp.blocked($$select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, 50000)$$,
   'member cannot create projects');
 -- allowed
 select public.act_on_subproject((select id from public.subprojects where code = '20015-107'), 'submit', 'AA1', '14-06-2027', 'Filed late, interest paid');
@@ -162,9 +162,9 @@ select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-10
   'senior cannot reassign another team''s work');
 select pg_temp.blocked($$select public.act_on_subproject(pg_temp.sid('20019-101'), 'not_applicable', null, null, 'x')$$,
   'senior cannot close another team''s work');
-select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, null);
+select public.create_project('Test project', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, 50000);
 select pg_temp.expect((select status from public.projects where name = 'Test project') = 'active', 'senior''s new project is active at once (no approvals)');
-select pg_temp.blocked($$select public.create_project('Not my team', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000b', '2027-03-31', null, null, null, null)$$,
+select pg_temp.blocked($$select public.create_project('Not my team', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000b', '2027-03-31', null, null, null, 50000)$$,
   'senior cannot create a project for a team he is not in');
 select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-105'), null, pg_temp.pid('meera@acupro.in'))$$,
   'nobody borrows a reviewer from another team any more: work stays in the project''s team');
@@ -195,7 +195,7 @@ select pg_temp.expect((select array_agg(id order by id) from public.teams) = arr
 select pg_temp.expect(not exists (select 1 from public.projects where code in (20024, 20027)), 'partner sees no project of Teams C and D');
 select pg_temp.expect(not exists (select 1 from public.activity_log where team_id in ('22222222-0000-0000-0000-00000000000c', '22222222-0000-0000-0000-00000000000d')), 'nor their log');
 select pg_temp.expect((select count(*) from public.team_people(array['22222222-0000-0000-0000-00000000000c'::uuid])) = 0, 'nor their people');
-select pg_temp.blocked($$select public.create_project('Partner, wrong team', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000c', '2027-03-31', null, null, null, null)$$,
+select pg_temp.blocked($$select public.create_project('Partner, wrong team', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000c', '2027-03-31', null, null, null, 50000)$$,
   'partner cannot create a project for a team he is not in');
 select pg_temp.blocked($$select public.import_subprojects('[{"code": 20024, "name": "x", "due": "2027-01-01"}]')$$,
   'partner cannot import subprojects into another team''s project');
@@ -372,7 +372,7 @@ update public.profiles set active = true where email = 'kabir@acupro.in';
 select pg_temp.as_user('neha@acupro.in');
 select set_config('test.lone', public.save_team(null, 'Lone team', array[pg_temp.pid('kabir@acupro.in')])::text, true);
 select pg_temp.blocked($$select public.create_project('Nobody reviews', '33333333-0000-0000-0000-000000000001', current_setting('test.lone')::uuid,
-  '2027-03-31', null, null, null, null)$$, 'a project whose team has no senior or partner is refused (nobody can review its Billing and archive)');
+  '2027-03-31', null, null, null, 50000)$$, 'a project whose team has no senior or partner is refused (nobody can review its Billing and archive)');
 select pg_temp.expect(not exists (select 1 from public.projects where name = 'Nobody reviews'), 'and no project is left behind');
 select public.set_in_team(pg_temp.pid('kabir@acupro.in'), current_setting('test.lone')::uuid, false);
 -- Clearing a doer is not possible: the database picks again; with the pick switched off, the rule itself refuses.
@@ -387,6 +387,64 @@ select pg_temp.expect(not exists (select 1 from public.subprojects where status 
   'no open job anywhere is without a doer and a reviewer');
 select pg_temp.expect(not has_function_privilege('authenticated', 'public.fill_blank_people()', 'execute')
   and not has_function_privilege('anon', 'public.log_random_pick()', 'execute'), 'nobody can run the pick or its log by hand');
+
+-- ------------------------------------------------------------ fee required, Edit project (2026-12-21)
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.blocked($$select public.create_project('No fee', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, null)$$,
+  'a project cannot be created without a fee');
+select pg_temp.blocked($$select public.create_project('Minus fee', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, null, -5)$$, 'a fee cannot be negative');
+select set_config('test.ep', (public.create_project('Edit test', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2027-03-31', null, null, 'Likely to change', 50000)).id::text, true);
+select public.edit_project(current_setting('test.ep')::uuid, 'Edit test, renamed', '33333333-0000-0000-0000-000000000002', '2027-04-30', '2028-04-30', 'Final', 75000);
+select pg_temp.expect((select name = 'Edit test, renamed' and client_group_id = '33333333-0000-0000-0000-000000000002' and close_date = '2027-04-30' and renewal_date = '2028-04-30'
+    and fee_status = 'Final' and fee = 75000 from public.projects where id = current_setting('test.ep')::uuid),
+  'a senior in the team edits the project: name, group, dates, fee and fee status');
+select pg_temp.expect((select due = '2027-04-30' from public.subprojects where project_id = current_setting('test.ep')::uuid and is_billing),
+  'Billing and archive moves with the close date');
+select pg_temp.expect((select count(*) = 1 and bool_and(summary like 'Edited project % Edit test, renamed: name "Edit test" → "Edit test, renamed", group %, close date 31-03-2027 → 30-04-2027 (Billing and archive moved too), renewal none → 30-04-2028, fee 50000 → 75000, fee status Likely to change → Final'
+    and actor_id = auth.uid() and old_value->>'fee' = '50000.00') from public.activity_log where action = 'project.edit' and project_id = current_setting('test.ep')::uuid),
+  'the edit is logged with what changed, old and new, under the person who made it');
+select public.edit_project(current_setting('test.ep')::uuid, 'Edit test, renamed', '33333333-0000-0000-0000-000000000002', '2027-04-30', '2028-04-30', 'Final', 75000);
+select pg_temp.expect((select count(*) = 1 from public.activity_log where action = 'project.edit' and project_id = current_setting('test.ep')::uuid),
+  'saving with no change adds nothing to the log');
+select public.change_due((select id from public.subprojects where project_id = current_setting('test.ep')::uuid and is_billing), '2027-05-05');
+select public.edit_project(current_setting('test.ep')::uuid, 'Edit test, renamed', '33333333-0000-0000-0000-000000000002', '2027-05-31', null, 'Final', 75000);
+select pg_temp.expect((select due = '2027-05-05' from public.subprojects where project_id = current_setting('test.ep')::uuid and is_billing),
+  'a Billing and archive date set by hand is left alone when the close date changes');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'x', '33333333-0000-0000-0000-000000000002', '2027-05-31', null, 'Final', null)$$, 'an edit cannot remove the fee');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'x', '33333333-0000-0000-0000-000000000002', '2027-05-31', null, 'Final', -1)$$, 'an edit cannot make the fee negative');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, ' ', '33333333-0000-0000-0000-000000000002', '2027-05-31', null, 'Final', 1)$$, 'an edit cannot blank the name');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'x', '33333333-0000-0000-0000-000000000002', null, null, 'Final', 1)$$, 'an edit cannot remove the close date');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'x', '33333333-0000-0000-0000-000000000002', '2027-05-31', '2027-01-01', 'Final', 1)$$, 'an edit cannot put renewal before close');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'x', '33333333-0000-0000-0000-000000000002', '2027-05-31', null, 'Maybe', 1)$$, 'an edit refuses an unknown fee status');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'x', gen_random_uuid(), '2027-05-31', null, 'Final', 1)$$, 'an edit refuses an unknown group');
+select pg_temp.blocked($$select public.edit_project('44444444-0000-0000-0000-000000020024', 'x', '33333333-0000-0000-0000-000000000001', '2027-05-31', null, 'Final', 1)$$,
+  'a senior cannot edit another team''s project');
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'Member edit', '33333333-0000-0000-0000-000000000002', '2027-05-31', null, 'Final', 1)$$,
+  'a team member cannot edit a project');
+select pg_temp.as_user('vikram@acupro.in');
+select public.edit_project(current_setting('test.ep')::uuid, 'Edit test, partner', '33333333-0000-0000-0000-000000000002', '2027-05-31', null, 'Final', 80000);
+select pg_temp.expect((select name = 'Edit test, partner' and fee = 80000 from public.projects where id = current_setting('test.ep')::uuid),
+  'a partner in the team edits the project');
+select pg_temp.blocked($$select public.edit_project('44444444-0000-0000-0000-000000020024', 'x', '33333333-0000-0000-0000-000000000001', '2027-05-31', null, 'Final', 1)$$,
+  'a partner cannot edit a project of a team he is not in');
+select pg_temp.as_user('neha@acupro.in');
+select public.edit_project('44444444-0000-0000-0000-000000020024', 'Controllership FY 2027-28', '33333333-0000-0000-0000-000000000004', '2028-03-31', null, 'Final', 310000);
+select pg_temp.expect((select fee = 310000 from public.projects where code = 20024), 'the admin edits any team''s project');
+select pg_temp.blocked($$select public.edit_project((select id from public.projects where name = 'Close test'), 'x', '33333333-0000-0000-0000-000000000001', '2027-05-31', null, 'Final', 1)$$,
+  'a closed project cannot be edited');
+reset role;
+update public.projects set close_requested_at = now() where id = current_setting('test.ep')::uuid;
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.blocked($$select public.edit_project(current_setting('test.ep')::uuid, 'x', '33333333-0000-0000-0000-000000000002', '2027-05-31', null, 'Final', 1)$$,
+  'a project waiting to close cannot be edited');
+reset role;
+update public.projects set close_requested_at = null where id = current_setting('test.ep')::uuid;
+select pg_temp.blocked($$insert into public.projects (name, client_group_id, team_id, status, created_by) values ('Raw insert', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', 'active', pg_temp.pid('neha@acupro.in'))$$,
+  'the database itself refuses a project with no fee');
+select pg_temp.expect(not exists (select 1 from public.projects where fee is null), 'every project has a fee');
+select pg_temp.expect(not has_function_privilege('anon', 'public.edit_project(uuid, text, uuid, date, date, text, numeric)', 'execute'),
+  'signed-out visitors cannot edit projects');
 
 -- ------------------------------------------------------------ switched-off account
 select pg_temp.as_user('tara@acupro.in');
@@ -527,7 +585,7 @@ update public.profiles set developer = false where email = 'riya@acupro.in';
 -- ---------------------------------------------------------------- project import (Excel)
 select pg_temp.as_user('riya@acupro.in');
 select pg_temp.blocked($$select public.import_projects(jsonb_build_array(jsonb_build_object('group', '33333333-0000-0000-0000-000000000001',
-  'name', 'Sneaky project', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2027-03-31')))$$,
+  'name', 'Sneaky project', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2027-03-31', 'fee', '1000')))$$,
   'member cannot import projects');
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.expect(public.import_projects(jsonb_build_array(
@@ -535,20 +593,22 @@ select pg_temp.expect(public.import_projects(jsonb_build_array(
     'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31', 'renewal', '2028-04-30',
     'fee_basis', 'Fixed', 'fee_status', 'Final', 'fee', '150000'),
   jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Imported GST FY 2027-28',
-    'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31'))) = 2, 'admin imports two projects for a group');
+    'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31', 'fee', '60000'))) = 2, 'admin imports two projects for a group');
+select pg_temp.blocked($$select public.import_projects(jsonb_build_array(jsonb_build_object('group', '33333333-0000-0000-0000-000000000001',
+  'name', 'Imported, no fee', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31')))$$, 'an imported project without a fee is refused');
 select pg_temp.expect((select count(*) from public.projects p join public.subprojects s on s.project_id = p.id and s.is_billing
   where p.name in ('Imported audit FY 2027-28', 'Imported GST FY 2027-28')) = 2, 'each imported project gets Billing and archive');
 select pg_temp.expect((select fee from public.projects where name = 'Imported audit FY 2027-28') = 150000, 'imported fee is kept');
 select pg_temp.blocked($$select public.import_projects(jsonb_build_array(
-  jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Good row', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31'),
-  jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Bad row', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31', 'fee_basis', 'Weekly')))$$,
+  jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Good row', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31', 'fee', '1000'),
+  jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', 'Bad row', 'team', '22222222-0000-0000-0000-00000000000a', 'close', '2028-03-31', 'fee', '1000', 'fee_basis', 'Weekly')))$$,
   'import refuses an unknown fee basis');
 select pg_temp.expect(not exists (select 1 from public.projects where name = 'Good row'), 'a refused import adds nothing, not even the good rows');
 
 -- Create project with its subprojects file, the way the form does it: create_project, then import_subprojects by code.
 create temp table np on commit drop as
   select * from public.create_project('Form project FY 2027-28', '33333333-0000-0000-0000-000000000001',
-    '22222222-0000-0000-0000-00000000000a', '2028-03-31', null, null, 'Likely to change', null);
+    '22222222-0000-0000-0000-00000000000a', '2028-03-31', null, null, 'Likely to change', 50000);
 select pg_temp.expect((select fee_basis is null and fee_status = 'Likely to change' from np), 'a project can be created with no fee basis');
 select pg_temp.expect(public.import_subprojects(jsonb_build_array(
   jsonb_build_object('code', (select code from np), 'name', 'GSTR-1 April', 'due', '2027-05-11'),
@@ -766,19 +826,19 @@ reset role;
 -- ---------------------------------------------------------------- create project with subprojects: all or nothing
 select pg_temp.as_user('vikram@acupro.in');
 select pg_temp.blocked($$select public.create_project_with_subprojects('All or nothing test', (select id from public.client_groups order by code limit 1),
-    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, null,
+    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, 50000,
     '[{"name": "GSTR-1 April", "due": "2027-05-11"}, {"name": "No due date", "due": null}]'::jsonb)$$,
   'a project whose subprojects file has a bad row is refused');
 select pg_temp.expect(not exists (select 1 from public.projects where name = 'All or nothing test'),
   'and no project is left behind without its subprojects');
 select set_config('test.made', (public.create_project_with_subprojects('All or nothing test', (select id from public.client_groups order by code limit 1),
-    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, null,
+    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, 50000,
     '[{"name": "GSTR-1 April", "due": "2027-05-11"}, {"name": "GSTR-3B April", "due": "2027-05-20"}]'::jsonb)).id::text, true);
 select pg_temp.expect((select array_agg(seq order by seq) from public.subprojects where project_id = current_setting('test.made')::uuid) = array[101, 102, 103],
   'a good file creates the project with Billing and archive (101) plus its subprojects (102, 103)');
 select pg_temp.as_user('riya@acupro.in');
 select pg_temp.blocked($$select public.create_project_with_subprojects('Member made', (select id from public.client_groups order by code limit 1),
-    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, null, '[]'::jsonb)$$,
+    (select id from public.teams order by name limit 1), date '2027-03-31', null, null, null, 50000, '[]'::jsonb)$$,
   'a member cannot create a project this way either');
 reset role;
 

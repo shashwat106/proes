@@ -129,7 +129,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
             </button>
             <div className="icols"><span className="sm">Columns, in this order</span>
               {cols.map((c, i) => <span key={c} className="chip"><span className="cn">{i + 1}</span>{c}</span>)}</div>
-            <p className="sm" style={{ margin: "10px 0 0" }}>Project name, team and close date are needed. Renewal date and fee can be left empty; an empty fee status means Likely to change.</p>
+            <p className="sm" style={{ margin: "10px 0 0" }}>Project name, team and close date are needed. Every project needs a fee. Renewal date can be left empty; an empty fee status means Likely to change.</p>
           </>
         )}
         {err && <p className="err" role="alert" style={{ marginTop: 12 }}>{err}</p>}
@@ -229,7 +229,8 @@ function toRows(data: unknown[][], target: string, groups: Group[], teams: Team[
       rn && String(rn).trim() && !renewal ? "Renewal date must be DD-MM-YYYY" :
       renewal && renewal < close ? "Renewal is before the close date" :
       feeStatusText && !feeStatus ? `Fee status must be one of: ${FEE_STATUS.join(", ")}` :
-      !feeOk ? fee.error : undefined;
+      !feeOk ? fee.error :
+      fee.fee == null ? "No fee" : undefined;
     // A name is taken only by a row that is going in: a bad row must not block a good row with the same name.
     const dup = !rowProblem && group && name && (seen.has(key) || existing.some((e) => e.group === group!.id && norm(e.name) === norm(name)));
     if (!rowProblem && !dup) seen.add(key);

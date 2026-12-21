@@ -6,6 +6,8 @@ import { projectById } from "@/features/projects/project.repository";
 import { countProgress, fdy, inr, projectState } from "@/lib/utils/labels";
 import SubList from "@/features/subprojects/components/SubList";
 import ProjectClose from "@/features/projects/components/ProjectClose";
+import EditProject from "@/features/projects/components/EditProject";
+import { groupOptions } from "@/features/client-groups/group.repository";
 
 
 // One project: its details, every subproject the viewer may see, and the line to send it to the admin.
@@ -25,6 +27,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   // Anyone in the project's team can send it to the admin to close (not the admin).
   const canSend = me.role !== "admin" && inTeam;
   const closed = p.status === "closed";
+  // Edit project: whoever may create it (the admin, or a senior or partner in its team), while it is active.
+  const canEdit = (me.role === "admin" || boss) && !closed && !p.close_requested_at;
+  const groups = canEdit ? await groupOptions() : [];
 
   const st = projectState(p, countProgress(subs));
   const back = me.role === "admin" ? ["/projects", "Projects"] : me.role === "partner" ? ["/teams", "Teams"] : ["/teams", "My teams"];
@@ -40,6 +45,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <div className="pstat"><span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : st.text}</span></div>
         </div>
         <span className="bar">
+          {canEdit && <EditProject project={p} groups={groups} />}
           {firm && !closed && !p.close_requested_at && <Link className="btn o" href={`/projects/import?p=${p.code}`}>Import subprojects</Link>}
           {/* The subproject list puts its search and "+ Add subproject" here, on the project's title line (0021). */}
           <span id="sub-tools" className="btools" />

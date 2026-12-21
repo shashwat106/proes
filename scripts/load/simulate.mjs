@@ -223,14 +223,14 @@ const WEIGHTS = {
   ],
   partner: [
     ["page /overview", 10], ["page /overview tab", 8], ["page /projects", 6], ["page /projects tab", 3], ["page /teams", 6],
-    ["page /log", 5], ["open subproject", 4], ["comment", 1], ["approve", 3], ["send back", 1],
+    ["page /log", 5], ["open subproject", 4], ["comment", 1], ["approve", 3], ["send back", 1], ["edit project", 1],
   ],
   admin: [
     ["page /admin", 6], ["page /admin teams", 3], ["page /projects", 6], ["page /projects tab", 2], ["page /projects search", 2], ["page /close", 4],
     ["export", 2], ["page /groups", 4], ["page /groups/[id]", 3], ["page /teams", 3],
   ],
 };
-WEIGHTS.senior = WEIGHTS.member;
+WEIGHTS.senior = [...WEIGHTS.member, ["edit project", 2]];
 
 class Employee {
   constructor(acc, session) {
@@ -279,7 +279,7 @@ class Employee {
   async myWork(force) {
     if (!force && Date.now() - this.mineAt < 60_000 && this.mine.length) return this.mine;
     this.mine = await db(this.sb.from("subprojects")
-      .select("id, code, category, status, due, doer_id, reviewer_id, project:projects!inner(team_id, status, close_requested_at)")
+      .select("id, code, category, status, due, doer_id, reviewer_id, project_id, project:projects!inner(team_id, status, close_requested_at)")
       .or(`doer_id.eq.${this.acc.id},reviewer_id.eq.${this.acc.id}`).eq("approval", "approved")
       .in("status", ["not_started", "in_progress", "submitted"]).order("due").order("id").limit(1000));
     this.mineAt = Date.now();
@@ -399,6 +399,18 @@ class Employee {
         s.doer_id = to;
         return;
       }
+      case "edit project": {
+        // Edit project, as the dialog sends it: the project's own values with a new fee.
+        const subs = this.acc.role === "partner" ? await this.anyOpen() : await this.teamWork();
+        if (!subs.length) throw new Skip("no project to edit");
+        const id = pick(subs).project_id;
+        const [p] = await db(this.sb.from("projects").select("id, name, client_group_id, close_date, renewal_date, fee_status, fee").eq("id", id));
+        if (!p?.close_date) throw new Skip("project has no close date");
+        const fee = Math.round(20 + Math.random() * 480) * 1000;
+        await db(this.sb.rpc("edit_project", { _project: p.id, _name: p.name, _client_group: p.client_group_id, _close: p.close_date,
+          _renewal: p.renewal_date, _fee_status: p.fee_status, _fee: fee }));
+        return;
+      }
       case "add, random people": {
         // The Add row left on Random: the database picks the doer and reviewer from the project's team.
         const subs = await this.teamWork();
@@ -426,7 +438,7 @@ class Employee {
   // For partners: some open work in their teams (the database shows a partner only their own teams).
   async anyOpen() {
     if (Date.now() - this.mineAt < 120_000 && this.mine.length) return this.mine;
-    this.mine = await db(this.sb.from("subprojects").select("id, code, status, due, doer_id, reviewer_id, project:projects!inner(team_id, status, close_requested_at)")
+    this.mine = await db(this.sb.from("subprojects").select("id, code, status, due, doer_id, reviewer_id, project_id, project:projects!inner(team_id, status, close_requested_at)")
       .eq("project.status", "active").is("project.close_requested_at", null).in("status", ["not_started", "in_progress"])
       .order("due", { ascending: false }).order("id").limit(300));
     this.mineAt = Date.now();

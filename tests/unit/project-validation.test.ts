@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkNewProject, parseFee } from "@/features/projects/project.validation";
+import { checkEditProject, checkNewProject, parseFee } from "@/features/projects/project.validation";
 
 test("parseFee accepts rupee amounts as people type them", () => {
   assert.deepEqual(parseFee("50000"), { fee: 50000 });
@@ -18,13 +18,27 @@ test("parseFee refuses anything it would have to guess", () => {
 });
 
 test("checkNewProject asks for what is missing", () => {
-  const ok = { name: "Tax audit", group: "g", team: "t", close: "2027-03-31", renewal: "", feeStatus: "Final", fee: "" };
+  const ok = { name: "Tax audit", group: "g", team: "t", close: "2027-03-31", renewal: "", feeStatus: "Final", fee: "50000" };
   assert.equal(checkNewProject(ok), null);
   assert.equal(checkNewProject({ ...ok, name: "  " }), "Add a project name.");
   assert.equal(checkNewProject({ ...ok, group: "" }), "Pick a client group.");
   assert.equal(checkNewProject({ ...ok, team: "" }), "Pick a team.");
   assert.equal(checkNewProject({ ...ok, close: "" }), "Add a close date.");
   assert.match(checkNewProject({ ...ok, fee: "50k" }) ?? "", /Fee must be an amount/);
+  assert.equal(checkNewProject({ ...ok, fee: "" }), "Add the fee.");
+  assert.equal(checkNewProject({ ...ok, fee: "   " }), "Add the fee.");
+});
+
+test("checkEditProject needs a name, group, close date and fee, and renewal on or after close", () => {
+  const ok = { name: "Tax audit", group: "g", close: "2027-03-31", renewal: "", feeStatus: "Final", fee: "1,25,000" };
+  assert.equal(checkEditProject(ok), null);
+  assert.equal(checkEditProject({ ...ok, name: " " }), "Add a project name.");
+  assert.equal(checkEditProject({ ...ok, group: "" }), "Pick a client group.");
+  assert.equal(checkEditProject({ ...ok, close: "" }), "Add a close date.");
+  assert.equal(checkEditProject({ ...ok, renewal: "2027-01-01" }), "The renewal date cannot be before the close date.");
+  assert.equal(checkEditProject({ ...ok, renewal: "2027-03-31" }), null);
+  assert.equal(checkEditProject({ ...ok, fee: "" }), "Add the fee.");
+  assert.match(checkEditProject({ ...ok, fee: "-5" }) ?? "", /Fee must be an amount/);
 });
 
 test("parseFee refuses commas in the wrong places and too many decimals", () => {
@@ -51,4 +65,10 @@ test("parseFee refuses stray symbols, spaces and amounts too big to store (revie
   assert.deepEqual(parseFee("999999999999.99"), { fee: 999999999999.99 });
   assert.deepEqual(parseFee("9,99,99,99,99,999.99"), { fee: 999999999999.99 });
   assert.deepEqual(parseFee(""), { fee: null });
+});
+
+test("a saved fee shown with Indian commas in Edit project reads back as the same amount", () => {
+  for (const n of [0, 500, 120000, 125000.5, 999999999999.99]) {
+    assert.deepEqual(parseFee(n.toLocaleString("en-IN", { maximumFractionDigits: 2 })), { fee: n });
+  }
 });

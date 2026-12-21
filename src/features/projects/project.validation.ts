@@ -1,4 +1,4 @@
-import type { NewProjectInput } from "./project.types";
+import type { EditProjectInput, NewProjectInput } from "./project.types";
 
 // The one fee rule for the Create project form, both imports and the server. The whole entry must be an amount:
 //   an optional ₹ or Rs / Rs. at the start, then digits with commas only where people write them (1,25,000 Indian
@@ -26,5 +26,17 @@ export function checkNewProject(f: NewProjectInput): string | null {
   if (!f.team) return "Pick a team.";
   if (!f.close) return "Add a close date.";
   const fee = parseFee(f.fee);
-  return "error" in fee ? fee.error : null;
+  if ("error" in fee) return fee.error;
+  return fee.fee == null ? "Add the fee." : null;
+}
+
+// Checks an edited project before it goes to the database (which checks again).
+export function checkEditProject(f: EditProjectInput): string | null {
+  if (!f.name.trim()) return "Add a project name.";
+  if (!f.group) return "Pick a client group.";
+  if (!f.close) return "Add a close date.";
+  if (f.renewal && f.renewal < f.close) return "The renewal date cannot be before the close date.";
+  const fee = parseFee(f.fee);
+  if ("error" in fee) return fee.error;
+  return fee.fee == null ? "Add the fee." : null;
 }
