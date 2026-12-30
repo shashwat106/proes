@@ -260,3 +260,12 @@ The user asked for the waiting open projects to go in with a partner as the doer
 - **A currency beside the fee, not a converted amount.** The app has no exchange rate, so it never adds dollars to rupees.
 - **`code` stays a whole number, with the letters in `code_suffix`** (unique together). Sorting, the next number and imports keep working, and no screen offers the letters.
 - **IP addresses left the Activity log screen but are still recorded.** They were asked for as a security record; hiding is not deleting.
+
+## 0034: Screens hold up with too much data, or too little (30-12-2026)
+
+The user asked for every cut-off list and similar bug to be found and fixed. Checked with 34 teams, over 300 people, very long names and empty projects, at laptop, tablet and phone widths.
+- **Every menu has a height limit and scrolls**, and stays inside the screen on a phone.
+- **`overflow: clip`, not `hidden`, on project boxes.** `hidden` stops the bulk-edit bar from sticking to the bottom of the screen.
+- **Long names wrap anywhere.** Names from the old sheets are joined by underscores, so the browser sees one word and prints it over the next column.
+- **One filter menu** (`components/shared/FilterMenu.tsx`) for Subprojects and My work. It closes on a click elsewhere or Escape.
+- **An empty My work list offers "Show all".** The filter sits on the projects' bands, so with no project shown there was no way to change it.

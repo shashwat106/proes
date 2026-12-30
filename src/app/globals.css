@@ -426,7 +426,7 @@ input.datef{background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://
 .bcard .bk{display:block;margin-top:6px;font-size:13px;color:var(--red);font-weight:400}
 .bfrom{font-size:13px;color:var(--mut)}
 /* Project lists like the demo: each project its own card, the subproject list full width under its band. */
-.pcards>.proj,.pcards>.empty{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.pcards>.proj,.pcards>.empty{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:clip}
 .pcards>.proj>summary.row{border-top:0;padding:13px 18px;min-height:62px}
 .pcards>.proj>summary.row:hover{background:var(--band-hover)}
 .pcards .inset,.compact .pcards .inset{margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
@@ -514,7 +514,7 @@ html{scroll-padding-top:84px}
 .logc{max-height:40vh}.logc>div{padding:9px 12px;border-bottom:1px solid var(--soft);font-size:14px}.logc>div:last-child{border-bottom:0}
 .lnk.logb{font-size:13px;font-weight:500;white-space:nowrap}
 @media(max-width:600px){.logt td.w,.logt td.p{width:auto;white-space:normal}}
-@media(max-width:600px){.logbox .logt,.logbox .logt tbody{display:block}.logbox .logt thead{display:none}.logbox .logt tr{display:block;padding:9px 12px;border-bottom:1px solid var(--soft)}.logbox .logt tr:last-child{border-bottom:0}.logbox .logt td{display:inline;padding:0;border:0;width:auto;white-space:normal}.logbox .logt td.w{padding-left:0;font-size:13px}.logbox .logt td.p{font-size:13px;margin-left:6px}.logbox .logt td:last-child{display:block;margin-top:2px}}
+@media(max-width:600px){.logt:not(.signs),.logt:not(.signs) tbody{display:block}.logt:not(.signs) thead{display:none}.logt:not(.signs) tr{display:block;padding:9px 12px;border-bottom:1px solid var(--soft)}.logt:not(.signs) tr:last-child{border-bottom:0}.logt:not(.signs) td{display:inline;padding:0;border:0;width:auto;white-space:normal}.logt:not(.signs) td.w{padding-left:0;font-size:13px}.logt:not(.signs) td.p{font-size:13px;margin-left:6px}.logt:not(.signs) td:last-child{display:block;margin-top:2px}}
 /* On a phone the band's log link and count drop under the name, so the name keeps the width. */
 
 .srow:not(.hd){padding-top:6px;padding-bottom:6px}
@@ -781,3 +781,32 @@ html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar nev
 .pager [aria-disabled="true"]{opacity:.45;cursor:default}
 /* On a phone the band's log link and count drop under the name, so the name keeps the width (after the 860px rule). */
 @media(max-width:640px){.pblock>.pband.phd{flex-wrap:wrap;row-gap:2px}.pblock>.pband.phd .pname{flex:1 1 calc(100% - 110px)}.pblock>.pband.phd .lnk.logb{margin-left:auto}}
+
+/* ---- Too much or too little data (decision 0034): nothing runs off the screen, over its neighbour or out of reach. ----
+   Boxes that round their corners use overflow:clip, not hidden: hidden also stops a sticky bar inside from sticking. */
+/* A long word (file-style names with underscores, email addresses) breaks instead of printing over the next column. */
+body{overflow-wrap:break-word}
+/* Long lists of teams scroll inside the picker; up to three long team names never push the search off its line. */
+.picker2 .menu{max-height:min(62vh,520px);overflow-y:auto;overscroll-behavior:contain}
+.picker2 .pktxt{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmenu .menu{scroll-margin:8px}
+.wtabs a{flex:none}
+.tname,.tp,.tbl .pn,.tbl .reg{overflow-wrap:anywhere}
+.tbl td:has(>.pn){min-width:164px}
+.tname .sm,.tp .tmgr{flex:none;white-space:nowrap}
+.tcell.lv{max-width:none}.tcell.lv span{max-width:none}
+.mlist label>.sm{flex:0 1 auto;max-width:60%;text-align:right}
+/* All comments cover the latest one (which heads the list), so they fit in a short window too. */
+.lc .pop{top:0;max-height:220px}
+.ecell{max-width:100%}
+.bulk select.in{max-width:200px}
+.dlg .hd .sm>span+span,.wcode{flex:none;white-space:nowrap}
+/* Narrow columns: due date and people share the second line without sizing the columns, so a long person's name
+   wraps there instead of squeezing the subproject's name. While the people are being changed they get their own line. */
+.compact .srow>:nth-child(4){grid-column:3/5;justify-self:start}
+.compact .srow>:nth-child(5){grid-column:3/5;max-width:calc(100% - 104px);text-align:right}
+.compact .srow>:nth-child(5) .ecell{text-align:right}
+.compact .srow>:nth-child(5):has(.pe){grid-row:3;max-width:none}
+/* Three teams side by side: the log link and count drop under the project's name, as on a phone. */
+@media(min-width:1001px){.cols.n3 .pblock>.pband.phd{flex-wrap:wrap;row-gap:2px}.cols.n3 .pblock>.pband.phd .pname{flex:1 1 calc(100% - 120px)}.cols.n3 .pblock>.pband.phd .lnk.logb{margin-left:auto}}
+@media(max-width:640px){.picker2 .menu{left:0;right:auto;max-width:calc(100vw - 48px)}.wsearch{flex:1 1 100%}.wlist{left:0;right:0;width:auto}.witem{grid-template-columns:80px minmax(0,1fr)}.witem .wside{grid-column:2}}

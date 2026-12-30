@@ -24,14 +24,16 @@ export default function TeamCell({ person, teams, members, disabled, onMsg }: {
     window.addEventListener("resize", close);
     return () => { window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
   }, [at]);
-  // Below the button, or above it when there is more room there.
+  // Below the button, or above it (clear of the top bar) when there is more room there. Near the right edge of a
+  // small screen it lines up with that edge instead of the button.
   const place = (button: HTMLElement): React.CSSProperties => {
     const r = button.getBoundingClientRect();
     const below = window.innerHeight - r.bottom - 16;
-    const above = r.top - 16;
+    const above = r.top - 64;
+    const side = window.innerWidth - r.left < 420 ? { left: "auto", right: 8 } : { left: r.left };
     return below < 280 && above > below
-      ? { top: "auto", bottom: window.innerHeight - r.top + 4, left: r.left, maxHeight: above }
-      : { top: r.bottom + 4, left: r.left, maxHeight: below };
+      ? { top: "auto", bottom: window.innerHeight - r.top + 4, ...side, maxHeight: above }
+      : { top: r.bottom + 4, ...side, maxHeight: below };
   };
 
   if (person.role === "admin") return <span className="sm">All teams</span>;
@@ -50,14 +52,14 @@ export default function TeamCell({ person, teams, members, disabled, onMsg }: {
     <>
       <button className={`tcell ${label ? "" : "need"}`} aria-haspopup="true" aria-expanded={!!at}
         aria-label={`Team for ${person.full_name}: ${label || "unassigned"}, change`}
-        onClick={(e) => setAt(at ? null : place(e.currentTarget))}>
+        title={label || undefined} onClick={(e) => setAt(at ? null : place(e.currentTarget))}>
         <span>{label || "Unassigned"}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {at && (
         <>
           <div style={{ position: "fixed", inset: 0, zIndex: 25 }} onMouseDown={() => setAt(null)} />
-          <div ref={menu} className="menu" role="group" aria-label={`Team for ${person.full_name}`} style={{ position: "fixed", right: "auto", zIndex: 26, overflowY: "auto", overscrollBehavior: "contain", ...at }}
+          <div ref={menu} className="menu" role="group" aria-label={`Team for ${person.full_name}`} style={{ position: "fixed", right: "auto", maxWidth: "calc(100vw - 16px)", zIndex: 26, overflowY: "auto", overscrollBehavior: "contain", ...at }}
             onKeyDown={(e) => { if (e.key === "Escape") setAt(null); }}>
             <p className="mwho">{person.full_name}</p>
             {teams.map((t, i) => (

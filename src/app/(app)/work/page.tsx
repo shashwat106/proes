@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FilterMenu from "@/components/shared/FilterMenu";
 import { requireMe } from "@/lib/authentication/session";
 import { myWork, sendBackNotes, teamPeople } from "@/features/subprojects/subproject.repository";
 import { visibleTeams } from "@/features/teams/team.repository";
@@ -81,17 +82,11 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     return str ? `/work?${str}` : "/work";
   };
   const filterMenu = (
-    <details className="fmenu" key={show}>
-      <summary className={`fbtn ${show !== dflt ? "on" : ""}`} aria-label="Filter subprojects">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-        {show === dflt ? "Filter" : FILTERS[show].label}
-      </summary>
-      <nav className="menu" aria-label="Show subprojects">
+    <FilterMenu key={show} on={show !== dflt} text={show === dflt ? "Filter" : FILTERS[show].label}>
         {Object.entries(FILTERS).map(([v, { label: l }]) => (
           <Link key={v} href={href({ show: v })} className={`mitem ${show === v ? "on" : ""}`} aria-current={show === v ? "true" : undefined}>{l}</Link>
         ))}
-      </nav>
-    </details>
+    </FilterMenu>
   );
 
   // Work is given inside the project's own team: each project offers its team's people.
@@ -124,7 +119,9 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
       {board && <WorkBoard laterAfter={fd(later)} columns={columns} me={me.id} peopleByTeam={byTeam} />}
       {!board && (
         <div className="pcards">
-          {groups.length === 0 && <div className="empty">{term ? `Nothing matches "${sp.q}".` : "Nothing here."}</div>}
+          {groups.length === 0 && <div className="empty">{term ? `Nothing matches "${sp.q}".` : "Nothing here."}
+            {/* The filter sits on the projects' bands, so with none shown this is the way back. */}
+            {show !== "all" && <> <Link className="lnk" href={href({ show: "all" })}>Show all</Link></>}</div>}
           {groups.map(([pid, list], i) => {
             const p = list[0].project;
             return (

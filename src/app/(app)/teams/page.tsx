@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FilterMenu from "@/components/shared/FilterMenu";
 import { fdy, firmDate, isArchived, isoInDays, projectNo } from "@/lib/utils/labels";
 import { cookies } from "next/headers";
 import { requireMe } from "@/lib/authentication/session";
@@ -97,19 +98,14 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const statuses = FILTERS[show].statuses;
   // The filter sits in each project's header line, next to Select all. It applies to the whole page.
   const filterMenu = (
-    <details className="fmenu" key={`${show}${mine}`}>
-      <summary className={`fbtn ${show !== "open" || mine ? "on" : ""}`} aria-label="Filter subprojects">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-        {show === "open" && !mine ? "Filter" : [show !== "open" ? FILTERS[show].label : "", mine ? "Mine" : ""].filter(Boolean).join(", ")}
-      </summary>
-      <nav className="menu" aria-label="Show subprojects">
+    <FilterMenu key={`${show}${mine}`} on={show !== "open" || mine}
+      text={show === "open" && !mine ? "Filter" : [show !== "open" ? FILTERS[show].label : "", mine ? "Mine" : ""].filter(Boolean).join(", ")}>
         {Object.entries(FILTERS).map(([v, { label: l }]) => (
           <Link key={v} href={showHref(v)} className={`mitem ${show === v ? "on" : ""}`} aria-current={show === v ? "true" : undefined}>{l}</Link>
         ))}
         <Link href={showHref(show, !mine)} className={`mitem ${mine ? "on" : ""}`} style={{ borderTop: "1px solid var(--soft)", marginTop: 4, paddingTop: 11 }}
           aria-current={mine ? "true" : undefined}>Only work I do or review</Link>
-      </nav>
-    </details>
+    </FilterMenu>
   );
   const visible = (s: Sub) => closedView || ((!statuses || statuses.includes(s.status)) && (!mine || s.doer?.id === me.id || s.reviewer?.id === me.id));
 
