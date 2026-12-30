@@ -1274,5 +1274,113 @@ select pg_temp.expect((select count(*) from public.client_groups where active) =
   and pg_temp.only_mine(),
   'the same for a partner');
 reset role;
+-- ---------------------------------------------------------------- people's names in the usual formats (2026-12-30)
+create temp table name_cases (typed text, shown text);
+insert into name_cases values
+  ('SHASHWAT BANSAL', 'Shashwat Bansal'),
+  ('shashwat bansal', 'Shashwat Bansal'),
+  ('sHASHWAT bansal', 'Shashwat Bansal'),
+  ('  ASHA   VERMA ', 'Asha Verma'),
+  ('S.K.SHARMA', 'S.K. Sharma'),
+  ('s. k. sharma', 'S. K. Sharma'),
+  ('AK SHARMA', 'AK Sharma'),
+  ('AK Sharma', 'AK Sharma'),
+  ('SK VERMA', 'SK Verma'),
+  ('kvs rao', 'KVS Rao'),
+  ('APJ Abdul Kalam', 'APJ Abdul Kalam'),
+  ('SA Khan', 'SA Khan'),
+  ('asha r', 'Asha R'),
+  ('OM PRAKASH', 'Om Prakash'),
+  ('OM Prakash', 'Om Prakash'),
+  ('RAM Kumar', 'Ram Kumar'),
+  ('D''SOUZA MARIA', 'D''Souza Maria'),
+  ('maria d’souza', 'Maria D''Souza'),
+  ('MARIA DSOUZA', 'Maria DSouza'),
+  ('DMITRI', 'Dmitri'),
+  ('o''brien', 'O''Brien'),
+  ('RONALD MCDONALD', 'Ronald McDonald'),
+  ('Ronald McDonald', 'Ronald McDonald'),
+  ('ANNE-MARIE ROY', 'Anne-Marie Roy'),
+  ('Ludwig van Beethoven', 'Ludwig van Beethoven'),
+  ('SUSHIL DE', 'Sushil De'),
+  ('dr.asha verma', 'Dr. Asha Verma'),
+  ('ca rohit shah', 'CA Rohit Shah'),
+  ('ROHIT SHAH, CA', 'Rohit Shah, CA'),
+  ('MD IRFAN', 'Md Irfan'),
+  ('MD. IRFAN', 'Md. Irfan'),
+  ('JOHN SMITH JR.', 'John Smith Jr.'),
+  ('john smith iii', 'John Smith III'),
+  ('BANSAL, SHASHWAT', 'Shashwat Bansal'),
+  ('rohit.kumar', 'Rohit Kumar'),
+  ('rohit_kumar', 'Rohit Kumar'),
+  ('asha verma (hr)', 'Asha Verma (HR)'),
+  ('आशा वर्मा', 'आशा वर्मा'),
+  ('ÉLODIE DUPONT', 'Élodie Dupont'),
+  ('-', '-');
+select pg_temp.expect(public.person_name(typed) = shown, 'the name "' || typed || '" shows as "' || shown || '"' || case when public.person_name(typed) = shown then '' else ', not "' || public.person_name(typed) || '"' end) from name_cases;
+select pg_temp.expect((select bool_and(public.person_name(shown) = shown) from name_cases), 'tidying a tidy name changes nothing');
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('11111111-0000-0000-0000-0000000000f1', 'caps.name@acuproconsulting.com', '{"full_name": "ASHA VERMA"}'),
+  ('11111111-0000-0000-0000-0000000000f2', 'no.name@acuproconsulting.com', '{}');
+select pg_temp.expect((select full_name = 'Asha Verma' from public.profiles where id = '11111111-0000-0000-0000-0000000000f1'), 'a name is tidied at first sign-in');
+select pg_temp.expect((select full_name = 'No Name' from public.profiles where id = '11111111-0000-0000-0000-0000000000f2'), 'with no name in the account, the email gives a tidy one');
+update public.profiles set full_name = 'asha VERMA' where id = '11111111-0000-0000-0000-0000000000f1';
+select pg_temp.expect((select full_name = 'Asha Verma' from public.profiles where id = '11111111-0000-0000-0000-0000000000f1'), 'a name changed later is tidied too');
+
+-- ---------------------------------------------------------------- bug reports and suggestions (2026-12-30)
+create temp table fb (riya text, dev text);
+insert into fb select pg_temp.pid('riya@acupro.in')::text, pg_temp.pid('dev@acupro.in')::text;
+grant select on fb to authenticated;
+select pg_temp.as_user('riya@acupro.in');
+insert into storage.objects (bucket_id, name, owner_id) select 'feedback', riya || '/one.png', riya from fb;
+insert into storage.objects (bucket_id, name, owner_id) select 'feedback', riya || '/unsent.png', riya from fb;
+select pg_temp.blocked($$insert into storage.objects (bucket_id, name, owner_id) select 'feedback', dev || '/x.png', riya from fb$$, 'a screenshot goes only in your own folder');
+select set_config('test.fb', public.send_feedback('problem', '  Due date does not save ', 'stuck', '/teams', '20015', 'Chrome', '1366 x 680', null, array[(select riya from fb) || '/one.png'])::text, true);
+select pg_temp.expect((select body = 'Due date does not save' and status = 'new' and not ready and created_by = pg_temp.pid('riya@acupro.in') from public.feedback where id = current_setting('test.fb')::bigint), 'a team member sends a report and sees it');
+select pg_temp.expect((select count(*) = 1 from public.feedback_files where feedback_id = current_setting('test.fb')::bigint and not cleared), 'its screenshot goes with it, not cleared for developers');
+select pg_temp.blocked($$select public.send_feedback('problem', '   ', 'small', null, null, null, null, null, null)$$, 'an empty report is refused');
+select pg_temp.blocked($$select public.send_feedback('problem', 'x', 'huge', null, null, null, null, null, null)$$, 'an unknown impact is refused');
+select pg_temp.blocked($$select public.send_feedback('problem', 'x', 'small', null, null, null, null, null, array[(select dev from fb) || '/one.png'])$$, 'another person''s file cannot be attached');
+select pg_temp.blocked($$select public.send_feedback('problem', 'x', 'small', null, null, null, null, null, array[(select riya from fb) || '/missing.png'])$$, 'a file never uploaded cannot be attached');
+select pg_temp.blocked($$select public.send_feedback('problem', 'x', 'small', null, null, null, null, null, array['a','b','c','d','e','f'])$$, 'at most five screenshots');
+select pg_temp.expect((select impact is null from public.feedback where id = public.send_feedback('suggestion', 'Dark mode', 'stuck', null, null, null, null, null, null)) is not false, 'a suggestion can be sent');
+select pg_temp.expect((select impact is null from public.feedback where kind = 'suggestion' and body = 'Dark mode'), 'a suggestion has no impact');
+select pg_temp.blocked($$insert into public.feedback (created_by, kind, body, impact) values (auth.uid(), 'problem', 'direct', 'small')$$, 'nobody writes a report around the function');
+select pg_temp.blocked($$update public.feedback set status = 'fixed'$$, 'nobody edits a report directly');
+select pg_temp.blocked($$select public.handle_feedback(current_setting('test.fb')::bigint, 'fixed', null, false, null, null)$$, 'a team member cannot change a report''s status');
+select set_config('storage.allow_delete_query', 'true', true);
+with gone as (delete from storage.objects where bucket_id = 'feedback' returning name)
+  select pg_temp.expect((select count(*) = 1 and bool_and(name like '%/unsent.png') from gone), 'only an unsent upload can be removed');
+select public.send_feedback('suggestion', 'Many ' || g, null, null, null, null, null, null, null) from generate_series(1, 18) g;
+select pg_temp.blocked($$select public.send_feedback('suggestion', 'One too many', null, null, null, null, null, null, null)$$, 'at most 20 reports an hour');
+select pg_temp.as_user('dev@acupro.in');
+select pg_temp.expect((select count(*) = 0 from public.feedback) and (select count(*) = 0 from public.feedback_files)
+  and (select count(*) = 0 from storage.objects where bucket_id = 'feedback'), 'a senior does not see other people''s reports or screenshots');
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect((select count(*) = 0 from public.feedback), 'nor does a partner');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.expect((select count(*) = 20 from public.feedback) and (select count(*) = 1 from storage.objects where bucket_id = 'feedback'), 'the admin sees every report and screenshot');
+select pg_temp.blocked($$select public.handle_feedback(current_setting('test.fb')::bigint, 'fixed', 'x', false, null, null)$$, 'but the admin cannot change or answer one');
+select pg_temp.blocked($$update public.profiles set developer = true where id = auth.uid()$$, 'and cannot make themselves a developer');
+reset role;
+update public.profiles set developer = true where email in ('arjun@acupro.in', 'kabir@acupro.in');
+update public.profiles set active = false where email = 'kabir@acupro.in';
+select pg_temp.as_user('kabir@acupro.in');
+select pg_temp.expect((select count(*) = 0 from public.feedback), 'a developer whose access is off sees nothing');
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.expect((select count(*) = 20 from public.feedback) and (select count(*) = 1 from storage.objects where bucket_id = 'feedback'), 'a developer sees every report and screenshot, whatever their level');
+select pg_temp.blocked($$select public.handle_feedback(current_setting('test.fb')::bigint, 'new', null, true, ' ', null)$$, 'a report is not ready without its checked text');
+select pg_temp.blocked($$select public.handle_feedback(current_setting('test.fb')::bigint, 'lost', null, false, null, null)$$, 'an unknown status is refused');
+select public.handle_feedback(current_setting('test.fb')::bigint, 'in_progress', 'Looking at it', true, 'The date does not save', (select array_agg(id) from public.feedback_files));
+select pg_temp.expect((select status = 'in_progress' and ready and reply = 'Looking at it' from public.feedback where id = current_setting('test.fb')::bigint)
+  and (select bool_and(cleared) from public.feedback_files), 'a developer sets the status, reply and what goes in the fix file');
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.expect((select count(*) = 2 and bool_and(summary not like '%save%') from public.activity_log where action like 'feedback.%'), 'the log records the change, not the report''s words');
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect((select reply = 'Looking at it' from public.feedback where id = current_setting('test.fb')::bigint), 'the reporter sees the reply');
+select pg_temp.expect((select count(*) = 0 from public.activity_log where action like 'feedback.%'), 'only the admin sees report changes in the log');
+reset role;
+select pg_temp.expect(not has_table_privilege('anon', 'public.feedback', 'select') and not has_function_privilege('anon', 'public.send_feedback(text, text, text, text, text, text, text, text, text[])', 'execute')
+  and not (select public from storage.buckets where id = 'feedback'), 'signed-out visitors can use none of it');
 
 rollback;

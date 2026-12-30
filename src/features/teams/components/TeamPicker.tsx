@@ -41,8 +41,8 @@ export default function TeamPicker({ teams, selected }: { teams: { id: string; n
   const label = teams.filter((t) => sel.includes(t.id)).map((t) => t.name).join(", ") || "Choose teams";
   return (
     <div className="picker2" ref={ref}>
-      <button className="btn o" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
-        {label} <span aria-hidden="true">▾</span>
+      <button className="btn o" aria-expanded={open} aria-haspopup="true" title={label} onClick={() => setOpen(!open)}>
+        <span className="pktxt">{label}</span> <span aria-hidden="true">▾</span>
       </button>
       {open && (
         <div className="menu" role="group" aria-label="Teams">

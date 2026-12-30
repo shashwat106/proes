@@ -2,7 +2,8 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveTeam } from "@/features/teams/team.actions";
-import { type P, type T, type M, levelName, initials, hasLeft } from "@/features/employees/employee.model";
+import { type P, type T, type M, levelName, hasLeft } from "@/features/employees/employee.model";
+import { initials } from "@/lib/utils/labels";
 
 // The Teams tab of People & teams: one card per team (its people; click to edit), and + Create team.
 // Teams have no manager (2026-12-21). Anyone but an admin can be in several teams; admins are in every team,

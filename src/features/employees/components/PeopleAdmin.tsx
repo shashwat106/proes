@@ -175,7 +175,7 @@ function LevelCell({ person, disabled, onPick }: { person: P; disabled: boolean;
   if (disabled) return <span className={label ? "" : "sm"}>{label || NONE}</span>;
   if (!editing) {
     return (
-      <button className={`tcell ${label ? "" : "need"}`} aria-label={`Level for ${person.full_name}: ${label || "not set"}, change`} onClick={() => setEditing(true)}>
+      <button className={`tcell lv ${label ? "" : "need"}`} aria-label={`Level for ${person.full_name}: ${label || "not set"}, change`} onClick={() => setEditing(true)}>
         <span>{label || "Pick a level"}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>

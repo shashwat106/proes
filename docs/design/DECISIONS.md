@@ -261,6 +261,34 @@ The user asked for the waiting open projects to go in with a partner as the doer
 - **`code` stays a whole number, with the letters in `code_suffix`** (unique together). Sorting, the next number and imports keep working, and no screen offers the letters.
 - **IP addresses left the Activity log screen but are still recorded.** They were asked for as a security record; hiding is not deleting.
 
+## 0034: Screens hold up with too much data, or too little (30-12-2026)
+
+The user asked for every cut-off list and similar bug to be found and fixed. Checked with 34 teams, over 300 people, very long names and empty projects, at laptop, tablet and phone widths.
+- **Every menu has a height limit and scrolls**, and stays inside the screen on a phone.
+- **`overflow: clip`, not `hidden`, on project boxes.** `hidden` stops the bulk-edit bar from sticking to the bottom of the screen.
+- **Long names wrap anywhere.** Names from the old sheets are joined by underscores, so the browser sees one word and prints it over the next column.
+- **One filter menu** (`components/shared/FilterMenu.tsx`) for Subprojects and My work. It closes on a click elsewhere or Escape.
+- **An empty My work list offers "Show all".** The filter sits on the projects' bands, so with no project shown there was no way to change it.
+
+## 0035: People's names in the usual formats (30-12-2026)
+
+The user asked for names to show as "Shashwat Bansal" whatever the person typed in their Google account, then for all the general name formats to be covered.
+- **Tidied by a trigger on `profiles`** (`person_name()`), not on each screen, so lists, sorting, search and the activity log all agree.
+- **A name in both capitals and small letters keeps its properly written words**: its owner has shown what they mean. A name all in one case is worked out by rules.
+- **The rules are a best guess.** APJ ABDUL KALAM all in capitals gives "Apj", since three letters with a vowel are usually a name (RAM, DEV). Every rule has an example in `access_test.sql`; add one there before changing a rule.
+- **Short names on screens** (`firstName`) leave out titles and keep initials with the next word: "S.K. Sharma", not "S.K.".
+- **Past activity log lines are not rewritten.** The log is a record of what was written then.
+
+## 0036: Bug reports inside the app (30-12-2026)
+
+The user asked for a way for staff to report bugs in the app, instead of by screenshots and messages.
+- **A form over the page, not a page of its own**, so nobody loses their place and the page is known. What was typed stays if the form is closed by accident.
+- **One required box.** Staff often cannot say what a developer needs, so the app collects what it can.
+- **Our own table and bucket, not an outside service**: the screenshots show client data.
+- **Developers handle reports; the admin only reads them** (the user, same day, replacing a version where the admin did it). Feedback is last in the admin's top bar, without a count. A developer removes client details before a report goes into the fix file.
+- **The report button is only a small flag filled red**, without text or a box (the user: simple, minimal, in nobody's way). Its name shows on hover and is read by screen readers.
+- **Statuses are words, not coloured boxes**; the boxes stay for the four subproject statuses.
+
 ## 0037: The subproject file names the doer and reviewer (30-12-2026)
 
 The user: "The template to upload sub project codes does not have column for doer and reviewer."
