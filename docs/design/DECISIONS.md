@@ -310,3 +310,10 @@ The user: "Project closure request must have acknowledgement number. Project can
 - **The sender types the number**, like the Ack. no. on a subproject. After a send-back the last one is filled in again.
 - **The button says what is missing** (open work first, then the fee) instead of hiding.
 - **Projects already waiting stay waiting**, without a number, so nothing in progress is undone.
+
+## 0040: Only the admin creates client groups (30-12-2026)
+
+The user: "admin only has right to make new group no one else".
+- **Import goes with creating.** A file of groups makes new groups, so partners lose both the button and the Import page's Groups tab.
+- **Partners keep Edit, Deactivate and Reactivate.** The user spoke only of new groups.
+- **The database refuses** (`create_group`, `import_groups`), as well as the screens.

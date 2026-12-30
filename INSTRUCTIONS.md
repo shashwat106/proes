@@ -310,11 +310,11 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - The sign-in page tells people that this is recorded. Keep that line while the log exists.
 - A failure to record never blocks a sign-in; it is written to the server's log. **Refused sign-ins** (a personal Gmail) are not in this log, only in Supabase's own auth logs.
 
-- **Groups is in the menu of partners and seniors** (2026-12-30, the user: "Active groups should be visible at partner/senior level"). A senior sees the active groups only and changes nothing (no New group, Import, Edit, Deactivate or Inactive tab). Partners keep what they could do. The projects and counts are only those the person can already see (their teams', or with their own work), and the page says so. Team members have no Groups page.
+- **Groups is in the menu of partners and seniors** (2026-12-30, the user: "Active groups should be visible at partner/senior level"). A senior sees the active groups only and changes nothing (no New group, Import, Edit, Deactivate or Inactive tab). Partners edit, deactivate and reactivate groups, but do not create or import them. The projects and counts are only those the person can already see (their teams', or with their own work), and the page says so. Team members have no Groups page.
 
 ## Importing groups, and the firm's own project numbers (2026-12-29)
 
-- **Groups page, Import** (admin and partners): an Excel or CSV file with **Group name, Client category, Group code, Active or inactive**, in that order. Name and category are needed.
+- **Groups page, Import** (admin only since 2026-12-30): an Excel or CSV file with **Group name, Client category, Group code, Active or inactive**, in that order. Name and category are needed.
 - **Group code** is the firm's own (9000 to 99999). Left empty, the app gives its next G- number. An empty last column means active.
 - It only adds groups. A name or code already in the app is shown in red and skipped; nothing existing is changed.
 - **Project import asks "Do the projects already have a number?"** "No, give new numbers" is the template as it always was. "Yes, use our numbers" adds one column, **Project number**, just before the project name; the project keeps that number, and an empty cell gets the app's next one.
@@ -323,7 +323,8 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 
 ## Creating projects, project names, editing groups (2026-12-30)
 
-- **Only the admin creates or imports projects.** Partners and seniors see no Create project or Import projects button, and the database refuses them too. They still edit projects in their own teams; partners still import groups and subprojects.
+- **Only the admin creates or imports client groups** (2026-12-30, the user: "admin only has right to make new group no one else"). Partners see no New group or Import button on Groups and no Groups tab on the Import page, and the database refuses them too. They still edit, deactivate and reactivate groups.
+- **Only the admin creates or imports projects.** Partners and seniors see no Create project or Import projects button, and the database refuses them too. They still edit projects in their own teams; partners still import subprojects.
 - **A person's name shows in the usual format**, however it was typed: SHASHWAT BANSAL becomes Shashwat Bansal, while initials (AK, S.K.), titles (CA, Dr.) and names like D'Souza and McDonald keep their own form. It comes from their Google account at first sign-in and is tidied as it is saved.
 - **A project's name starts with a capital letter and has no stray spaces**, however it is typed or imported. Only the first letter changes; the rest (GST, FY, a client's own spelling) stays as written.
 - **Every row of the Groups list has an Edit link**: the same pop-up as Edit group on the group's own page (name and client category).

@@ -8,14 +8,14 @@ import SubprojectImportForm from "@/features/imports/components/SubprojectImport
 import GroupImportForm from "@/features/imports/components/GroupImportForm";
 import ProjectImportForm from "@/features/imports/components/ProjectImportForm";
 
-// One Import page: client groups and subprojects for the admin and partners, projects for the admin only.
+// One Import page: subprojects for the admin and partners; client groups and projects for the admin only.
 // ?what=groups|projects|subprojects; ?g=<group> starts on that group; ?p=<project code> starts on subprojects for it;
 // ?from=subprojects (the Subprojects page's Import button) starts on subprojects and goes back there.
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ what?: string; g?: string; p?: string; from?: string }> }) {
   const me = await requireMe(["admin", "partner"]);
-  const canProjects = me.role === "admin";
+  const isAdmin = me.role === "admin";
   const sp = await searchParams;
-  const what = sp.what === "groups" ? "groups" : sp.what === "subprojects" || (!sp.what && sp.p) || !canProjects ? "subprojects" : "projects";
+  const what = !isAdmin || sp.what === "subprojects" || (!sp.what && sp.p) ? "subprojects" : sp.what === "groups" ? "groups" : "projects";
   const q = (w: string) => {
     const u = new URLSearchParams({ what: w });
     if (sp.g) u.set("g", sp.g);
@@ -52,8 +52,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       <div className="head mb"><h1>Import</h1></div>
       <div className="wbar">
         <nav className="wtabs" aria-label="What to import">
-          <Link href={q("groups")} className={what === "groups" ? "on" : ""} aria-current={what === "groups" ? "page" : undefined}>Groups</Link>
-          {canProjects && <Link href={q("projects")} className={what === "projects" ? "on" : ""} aria-current={what === "projects" ? "page" : undefined}>Projects</Link>}
+          {isAdmin && <Link href={q("groups")} className={what === "groups" ? "on" : ""} aria-current={what === "groups" ? "page" : undefined}>Groups</Link>}
+          {isAdmin && <Link href={q("projects")} className={what === "projects" ? "on" : ""} aria-current={what === "projects" ? "page" : undefined}>Projects</Link>}
           <Link href={q("subprojects")} className={what === "subprojects" ? "on" : ""} aria-current={what === "subprojects" ? "page" : undefined}>Subprojects</Link>
         </nav>
       </div>
