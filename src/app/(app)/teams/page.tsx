@@ -163,8 +163,8 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                           empty={!ps.length ? "No subprojects yet." : mine ? "Nothing of yours here." : FILTERS[show].empty}
                           openFirst={sp.sub ? ps.find((s) => s.id === sp.sub) : undefined} openKey={sp.k}
                           addTo={!p.close_requested_at ? { projectId: p.id, people: teamPpl[p.team_id] ?? [] } : undefined} />
-                        {!firmwide && p.close_note && !p.close_requested_at && <div className="closeln back2">Sent back by the admin: {p.close_note}</div>}
-                        {allClosed && (boss || inTeam(p.team_id) || me.role === "admin") && <ProjectClose id={p.id} name={p.name} total={ps.length} waiting={!!p.close_requested_at} note={null} canSend={me.role !== "admin" && (boss || inTeam(p.team_id))} reviewHref={firmwide ? "/close" : undefined} />}
+                        {me.role !== "admin" && p.close_note && !p.close_requested_at && <div className="closeln back2">Sent back by the admin: {p.close_note}</div>}
+                        {allClosed && (boss || inTeam(p.team_id) || me.role === "admin") && <ProjectClose id={p.id} name={p.name} total={ps.length} waiting={!!p.close_requested_at} note={null} feeStatus={p.fee_status} ackNo={p.close_ack_no} canSend={me.role !== "admin" && (boss || inTeam(p.team_id))} reviewHref={me.role === "admin" ? "/close" : undefined} />}
                       </>}
                     </ProjectBlock>
                   );

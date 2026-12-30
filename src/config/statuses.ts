@@ -24,4 +24,6 @@ export const CLIENT_CATEGORIES = ["Multinational Corporation", "Start-up", "Dome
 export const isCurrentCategory = (c: string) => CLIENT_CATEGORIES.includes(c);
 export const FEE_BASIS = ["Per month", "Per quarter", "Fixed", "Per deliverable", "Time-based"];
 export const FEE_STATUS = ["Final", "Not yet decided", "Likely to change"];
+// (db) A project can be sent to close only at this fee status.
+export const FINAL_FEE_STATUS = "Final";
 export const DEFAULT_FEE_STATUS = "Likely to change";

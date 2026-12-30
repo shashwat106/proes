@@ -40,12 +40,13 @@ export async function editProject(id: string, f: EditProjectInput): Promise<Resu
   });
 }
 
-// Anyone in the project's team sends a finished project to the admin.
-export async function requestClose(project: string) {
-  return rpc("request_close", { _project: project });
+// Anyone in the project's team sends a finished project to the admin, with its acknowledgement number.
+export async function requestClose(project: string, ackNo: string): Promise<Result> {
+  if (!ackNo.trim()) return fail("Enter the acknowledgement number.");
+  return rpc("request_close", { _project: project, _ack: ackNo });
 }
 
-// The admin or a partner closes it, or sends it back with a note.
+// Only the admin closes it, or sends it back with a note.
 export async function decideClose(project: string, close: boolean, note: string): Promise<Result> {
   if (!close && !note.trim()) return fail("Add a note to say what needs fixing.");
   return rpc("decide_close", { _project: project, _close: close, _note: note });

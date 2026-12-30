@@ -61,17 +61,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         {p.close_date && <span>Close date <b>{fdy(p.close_date)}</b></span>}
         {p.renewal_date && <span>Renewal <b>{fdy(p.renewal_date)}</b></span>}
         {(firm || boss) && p.fee != null && <span>Fee <b>{money(p.fee, p.fee_currency)}</b>{p.fee_basis ? `, ${p.fee_basis.toLowerCase()}` : ""}{p.fee_status ? ` (${p.fee_status.toLowerCase()})` : ""}</span>}
+        {closed && p.close_ack_no && <span>Ack. no. <b>{p.close_ack_no}</b></span>}
       </div>
-      {/* The note is for the team that has to fix it, not for the admin or partner who wrote it. */}
-      {!firm && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
+      {/* The note is for the team that has to fix it, not for the admin who wrote it. */}
+      {me.role !== "admin" && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}
       <div className="card">
         <SubList subs={subs} me={me.id} peopleByTeam={teamPpl}
           viewOnly={closed} waiting={!!p.close_requested_at}
           bossOf={boss ? [p.team_id] : []} toolsIn="sub-tools" empty="No subprojects yet."
           addTo={!closed && !p.close_requested_at && (me.role === "admin" || inTeam) ? { projectId: p.id, people: teamPpl[p.team_id] ?? [] } : undefined} />
         {!closed && (canSend || (allClosed && firm)) && (
-          <ProjectClose id={p.id} name={p.name} total={subs.length} done={done} waiting={!!p.close_requested_at} note={null} canSend={canSend}
-            reviewHref={firm ? "/close" : undefined} />
+          <ProjectClose id={p.id} name={p.name} total={subs.length} done={done} waiting={!!p.close_requested_at} note={null} feeStatus={p.fee_status} ackNo={p.close_ack_no} canSend={canSend}
+            reviewHref={me.role === "admin" ? "/close" : undefined} />
         )}
       </div>
     </>

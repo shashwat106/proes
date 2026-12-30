@@ -296,3 +296,17 @@ The user: "The template to upload sub project codes does not have column for doe
 - **Names in the file, ids to the database.** The browser finds the person in the project's team and the preview shows who was found; the database checks the id again with `check_pick`, the same rule as adding one by hand.
 - **A name that does not fit is never replaced by a random person.** The row turns red with the reason and is skipped.
 - **One reader for both places** (`subproject-rows.ts`): the Import page and Create project had their own copies.
+
+## 0038: Only the admin closes projects (30-12-2026)
+
+The user: "Project code closure right can be given only to admin", confirmed when asked.
+- **Sending back goes with closing.** Both are the same decision on a waiting project, so a partner keeps neither.
+- **Partners now see the send-back note**, since they are on the receiving side with the team.
+- **The database refuses** (`decide_close`), as well as the page and its links.
+
+## 0039: A closure request needs an acknowledgement number and a final fee (30-12-2026)
+
+The user: "Project closure request must have acknowledgement number. Project can be sent for closure only if the fee is at final status."
+- **The sender types the number**, like the Ack. no. on a subproject. After a send-back the last one is filled in again.
+- **The button says what is missing** (open work first, then the fee) instead of hiding.
+- **Projects already waiting stay waiting**, without a number, so nothing in progress is undone.

@@ -54,7 +54,7 @@ export async function projectById(id: string): Promise<ProjectDetail | null> {
   if (!isUuid(id)) return null;
   const db = await supabaseServer();
   return must<ProjectDetail | null>(db.from("projects")
-    .select("id, code, code_suffix, name, status, team_id, client_group_id, close_date, renewal_date, fee, fee_currency, fee_basis, fee_status, close_requested_at, close_note, client:client_groups(name), team:teams(name)")
+    .select("id, code, code_suffix, name, status, team_id, client_group_id, close_date, renewal_date, fee, fee_currency, fee_basis, fee_status, close_requested_at, close_note, close_ack_no, client:client_groups(name), team:teams(name)")
     .eq("id", id).maybeSingle());
 }
 
@@ -65,10 +65,10 @@ export async function waitingToClose(): Promise<Waiting[]> {
     close_requested_at: string; client: { name: string }; team: { name: string }; by: { full_name: string } | null; progress: Progress[];
   };
   const rows = await allRows<Row>((a, b) => db.from("projects")
-    .select("id, code, name, close_date, renewal_date, fee, fee_currency, fee_basis, close_requested_at, client:client_groups(name), team:teams(name), by:profiles!projects_close_requested_by_fkey(full_name), progress:project_progress(live)")
+    .select("id, code, name, close_date, renewal_date, fee, fee_currency, fee_basis, fee_status, close_ack_no, close_requested_at, client:client_groups(name), team:teams(name), by:profiles!projects_close_requested_by_fkey(full_name), progress:project_progress(live)")
     .eq("status", "active").not("close_requested_at", "is", null).order("close_requested_at").order("id").range(a, b));
   return rows.map((p) => ({
-    id: p.id, code: p.code, name: p.name, close_date: p.close_date, renewal_date: p.renewal_date, fee: p.fee, fee_currency: p.fee_currency, fee_basis: p.fee_basis,
+    id: p.id, code: p.code, name: p.name, close_date: p.close_date, renewal_date: p.renewal_date, fee: p.fee, fee_currency: p.fee_currency, fee_basis: p.fee_basis, fee_status: p.fee_status, close_ack_no: p.close_ack_no,
     group: p.client.name, team: p.team.name, sentBy: p.by?.full_name ?? "", sentAt: firmDate(p.close_requested_at),
     subs: p.progress[0]?.live ?? 0,
   }));

@@ -21,6 +21,6 @@ export type ProjectRow = {
 // A project as its own page shows it.
 export type ProjectDetail = {
   id: string; code: number; code_suffix: string; name: string; status: string; team_id: string; client_group_id: string; close_date: string | null; renewal_date: string | null;
-  fee: number | null; fee_currency: Currency; fee_basis: string | null; fee_status: string | null; close_requested_at: string | null; close_note: string | null;
+  fee: number | null; fee_currency: Currency; fee_basis: string | null; fee_status: string | null; close_requested_at: string | null; close_note: string | null; close_ack_no: string | null;
   client: { name: string }; team: { name: string };
 };

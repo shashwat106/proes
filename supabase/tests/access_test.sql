@@ -47,6 +47,14 @@ begin
 end $$;
 
 -- Looks up a subproject id as the database owner, so forbidden actions are tried with a real id.
+-- The message a refused statement gives; 'NOT REFUSED' if it went through.
+create function pg_temp.refusal(stmt text) returns text language plpgsql as $$
+begin
+  execute stmt;
+  return 'NOT REFUSED';
+exception when raise_exception then return sqlerrm;
+end $$;
+
 create function pg_temp.sid(c text) returns uuid language sql security definer as $$
   select id from public.subprojects where code = c
 $$;
@@ -329,8 +337,31 @@ select pg_temp.blocked($$select public.request_close((select id from public.proj
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
   'the admin does not send projects to herself');
+-- the fee must be Final and an acknowledgement number given (2026-12-30)
+reset role;
+update public.projects set fee_status = 'Likely to change' where name = 'Close test';
 select pg_temp.as_user('riya@acupro.in');
-select public.request_close((select id from public.projects where name = 'Close test'));
+select pg_temp.expect(pg_temp.refusal($$select public.request_close((select id from public.projects where name = 'Close test'), 'ITR 55')$$) like 'The fee must be Final%',
+  'a project whose fee is not Final cannot be sent to close');
+reset role;
+update public.projects set fee_status = null where name = 'Close test';
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(pg_temp.refusal($$select public.request_close((select id from public.projects where name = 'Close test'), 'ITR 55')$$) like 'The fee must be Final%',
+  'nor one with no fee status');
+reset role;
+update public.projects set fee_status = 'Final' where name = 'Close test';
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(pg_temp.refusal($$select public.request_close((select id from public.projects where name = 'Close test'))$$) = 'Enter the acknowledgement number.',
+  'sending to close needs an acknowledgement number');
+select pg_temp.expect(pg_temp.refusal($$select public.request_close((select id from public.projects where name = 'Close test'), '   ')$$) = 'Enter the acknowledgement number.',
+  'spaces are not an acknowledgement number');
+select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'), repeat('x', 101))$$,
+  'an acknowledgement number over 100 letters is refused');
+select pg_temp.blocked($$update public.projects set close_ack_no = 'x' where name = 'Close test'$$, 'nobody writes the number straight into the table');
+select public.request_close((select id from public.projects where name = 'Close test'), '  ITR   55  ');
+select pg_temp.expect((select close_ack_no = 'ITR 55' from public.projects where name = 'Close test')
+  and exists (select 1 from public.activity_log where action = 'project.close_request' and summary like '%ack. no. ITR 55%'),
+  'the acknowledgement number is kept, tidied, and logged');
 select pg_temp.expect((select close_requested_at is not null and close_requested_by = auth.uid() from public.projects where name = 'Close test'),
   'a team member sends the project to the admin once every subproject is reviewed and closed');
 select pg_temp.blocked($$select public.request_close((select id from public.projects where name = 'Close test'))$$,
@@ -338,6 +369,12 @@ select pg_temp.blocked($$select public.request_close((select id from public.proj
 select pg_temp.as_user('arjun@acupro.in');
 select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), true, null)$$,
   'a senior cannot close a project');
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), true, null)$$,
+  'a partner in the team cannot close a project either (2026-12-30)');
+select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), false, 'Partner note')$$,
+  'nor send it back');
+select pg_temp.expect((select status = 'active' and close_requested_at is not null from public.projects where name = 'Close test'), 'and it still waits for the admin');
 
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.blocked($$select public.decide_close((select id from public.projects where name = 'Close test'), false, '')$$,
@@ -349,10 +386,11 @@ select pg_temp.expect((select close_requested_at is null and close_note = 'Invoi
 reset role;
 update public.subprojects set status = 'closed' where project_id = (select id from public.projects where name = 'Close test');
 select pg_temp.as_user('arjun@acupro.in');
-select public.request_close((select id from public.projects where name = 'Close test'));
+select public.request_close((select id from public.projects where name = 'Close test'), 'ACK-2');
 select pg_temp.as_user('neha@acupro.in');
 select public.decide_close((select id from public.projects where name = 'Close test'), true, null);
-select pg_temp.expect((select status from public.projects where name = 'Close test') = 'closed', 'admin closes the project');
+select pg_temp.expect((select status from public.projects where name = 'Close test') = 'closed'
+  and (select close_ack_no from public.projects where name = 'Close test') = 'ACK-2', 'admin closes the project; it keeps the last acknowledgement number');
 select pg_temp.as_user('vikram@acupro.in');
 select pg_temp.blocked($$select public.act_on_subproject((select s.id from public.subprojects s join public.projects p on p.id = s.project_id
   where p.name = 'Close test' and s.is_billing), 'reopen')$$, 'nothing can be reopened in a closed project');
