@@ -11,13 +11,15 @@ import { isCurrentCategory } from "@/config/statuses";
 
 // One client group and all its projects, newest first. Same list as the Projects page.
 // Edit group and Deactivate / Reactivate (review P1-05); a deactivated group offers no Create or Import.
+// A senior looks at active groups only and changes nothing. Everyone but the admin sees their own teams' projects.
 export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
-  const me = await requireMe(["admin", "partner"]);
+  const me = await requireMe(["admin", "partner", "senior"]);
+  const manages = me.role !== "senior";
   const canCreate = me.role === "admin";
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const [g, projects] = await Promise.all([groupById(id), groupProjects(id)]);
-  if (!g) notFound();
+  if (!g || (!manages && !g.active)) notFound();
   const active = projects.filter((p) => p.status === "active");
   // Rupees and dollars are never added together.
   const fees = (["INR", "USD"] as const).map((c) => [c, active.reduce((n, p) => n + (p.fee_currency === c ? p.fee ?? 0 : 0), 0)] as const).filter(([, sum]) => sum > 0);
@@ -31,7 +33,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           <h1>{g.name} {!g.active && <span className="tag n" style={{ verticalAlign: "middle" }}>Inactive</span>}</h1>
         </div>
         <div className="bar">
-          <GroupActions group={{ id: g.id, code: groupNo(g.code), name: g.name, category: g.category, active: g.active }} activeProjects={active.length} />
+          {manages && <GroupActions group={{ id: g.id, code: groupNo(g.code), name: g.name, category: g.category, active: g.active }} activeProjects={active.length} />}
           {canCreate && g.active && <Link className="btn o" href={`/projects/import?what=projects&g=${g.id}`}>Import projects</Link>}
           {canCreate && g.active && <Link className="btn" href={`/projects/new?g=${g.id}`}>+ Create project</Link>}
         </div>
@@ -43,7 +45,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       </div>
       <div className="card">
         {projects.length === 0
-          ? <div className="empty">No projects for this group yet.</div>
+          ? <div className="empty">{me.role === "admin" ? "No projects for this group yet." : "You have no projects for this group."}</div>
           : <ProjectTable list={projects} showClient={false} showRenewal bar />}
       </div>
     </>

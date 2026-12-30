@@ -38,7 +38,7 @@ export function parseCsv(text: string): string[][] {
 const HEADING_WORDS = new Set([
   "group", "groups", "no", "number", "client", "project", "projects", "subproject", "subprojects", "name", "code", "team",
   "close", "closing", "renewal", "due", "date", "fee", "fees", "status", "basis", "inr", "rs", "amount", "dd", "mm", "yyyy",
-  "of", "the", "closed", "category", "active", "inactive", "or",
+  "of", "the", "closed", "category", "active", "inactive", "or", "doer", "reviewer",
 ]);
 export function isHeaderRow(cells: unknown[]): boolean {
   const filled = cells.filter((v) => v instanceof Date || String(v ?? "").trim() !== "");

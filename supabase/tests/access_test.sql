@@ -1220,4 +1220,59 @@ select pg_temp.expect(not has_function_privilege('anon', 'public.create_project(
   and not has_function_privilege('anon', 'public.create_project_with_subprojects(text, uuid, uuid, date, date, text, text, numeric, jsonb, text)', 'execute')
   and not has_table_privilege('anon', 'public.project_list', 'select'), 'signed-out visitors can use none of the changed functions');
 
+-- ---------------------------------------------------------------- the subproject file names the doer and reviewer (2026-12-30)
+create function pg_temp.srow(_name text, _doer text, _reviewer text) returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('code', 3797, 'name', _name, 'due', '2028-03-31',
+    'doer', coalesce(pg_temp.pid(_doer)::text, ''), 'reviewer', coalesce(pg_temp.pid(_reviewer)::text, ''))) $$;
+select pg_temp.as_user('neha@acupro.in');
+select public.import_subprojects(pg_temp.srow('Both named', 'riya@acupro.in', 'vikram@acupro.in') || pg_temp.srow('Doer named', 'kabir@acupro.in', null)
+  || pg_temp.srow('Reviewer named', null, 'arjun@acupro.in') || pg_temp.srow('Nobody named', null, null));
+select pg_temp.expect((select doer_id = pg_temp.pid('riya@acupro.in') and reviewer_id = pg_temp.pid('vikram@acupro.in') from public.subprojects where name = 'Both named'),
+  'an imported subproject gets the doer and reviewer in the file');
+select pg_temp.expect((select doer_id = pg_temp.pid('kabir@acupro.in') and reviewer_id is not null from public.subprojects where name = 'Doer named')
+  and (select reviewer_id = pg_temp.pid('arjun@acupro.in') and doer_id is not null and doer_id <> reviewer_id from public.subprojects where name = 'Reviewer named'),
+  'the one left empty is picked, the one named is kept');
+select pg_temp.expect((select doer_id is not null and reviewer_id is not null from public.subprojects where name = 'Nobody named'), 'with both empty, both are picked');
+select pg_temp.expect((select array_agg(l.summary order by l.id) from public.activity_log l join public.subprojects s on s.id = l.subproject_id
+    where l.action = 'subproject.import_people' and s.name in ('Both named', 'Doer named', 'Reviewer named', 'Nobody named'))
+  = (select array_agg('From the file for ' || s.code || ' ' || s.name || ': ' || case s.name when 'Both named' then 'doer Riya Shah, reviewer Vikram Nair'
+      when 'Doer named' then 'doer Kabir Rao' else 'reviewer Arjun Mehta' end order by s.seq) from public.subprojects s where s.name in ('Both named', 'Doer named', 'Reviewer named')),
+  'the people named in the file are logged, and only those');
+select pg_temp.blocked($$select public.import_subprojects(pg_temp.srow('Bad 1', 'sana@acupro.in', null))$$, 'a doer from another team is refused');
+select pg_temp.blocked($$select public.import_subprojects(pg_temp.srow('Bad 2', null, 'riya@acupro.in'))$$, 'a team member cannot be the imported reviewer');
+select pg_temp.blocked($$select public.import_subprojects(pg_temp.srow('Bad 3', 'neha@acupro.in', null))$$, 'an admin cannot be the imported doer');
+select pg_temp.blocked($$select public.import_subprojects(pg_temp.srow('Bad 4', 'arjun@acupro.in', 'arjun@acupro.in'))$$, 'one person cannot be both in the file');
+select pg_temp.blocked($$select public.import_subprojects(pg_temp.srow('Good row', 'riya@acupro.in', 'arjun@acupro.in') || pg_temp.srow('Bad 5', 'sana@acupro.in', null))$$, 'one bad person refuses the whole import');
+select pg_temp.expect(not exists (select 1 from public.subprojects where name like 'Bad _' or name = 'Good row'), 'and nothing from it stays');
+select set_config('test.named', (public.create_project_with_subprojects('Made with people', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a',
+  date '2028-03-31', null, null, null, 1000, pg_temp.srow('First job', 'riya@acupro.in', 'arjun@acupro.in'))).id::text, true);
+select pg_temp.expect((select doer_id = pg_temp.pid('riya@acupro.in') and reviewer_id = pg_temp.pid('arjun@acupro.in') from public.subprojects where name = 'First job' and project_id = current_setting('test.named')::uuid),
+  'Create project keeps the people in its file too');
+select pg_temp.as_user('vikram@acupro.in');
+select public.import_subprojects(pg_temp.srow('By a partner', 'riya@acupro.in', 'arjun@acupro.in'));
+select pg_temp.expect((select doer_id = pg_temp.pid('riya@acupro.in') from public.subprojects where name = 'By a partner'), 'a partner can name people in their own team');
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.blocked($$select public.import_subprojects(pg_temp.srow('By a senior', 'riya@acupro.in', 'arjun@acupro.in'))$$, 'a senior still cannot import');
+reset role;
+select pg_temp.expect(not has_function_privilege('anon', 'public.import_subprojects(jsonb)', 'execute'), 'signed-out visitors cannot import subprojects');
+
+-- ---------------------------------------------------------------- the Groups page for partners and seniors (2026-12-30)
+create temp table all_active on commit drop as select count(*) as n from public.client_groups where active;
+create temp table all_projects on commit drop as select count(*) as n from public.projects;
+create function pg_temp.only_mine() returns boolean language sql as $$
+  select count(*) > 0 and count(*) < (select n from all_projects) and bool_and(
+    p.team_id in (select team_id from public.team_members where user_id = auth.uid())
+    or exists (select 1 from public.subprojects s where s.project_id = p.id and auth.uid() in (s.doer_id, s.reviewer_id)))
+  from public.client_groups g join public.projects p on p.client_group_id = g.id $$;
+grant select on all_active, all_projects to authenticated;
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.expect((select count(*) from public.client_groups where active) = (select n from all_active), 'a senior sees every active group');
+select pg_temp.expect(pg_temp.only_mine(),
+  'but through the groups only the projects of their own teams, or with their own work');
+select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.expect((select count(*) from public.client_groups where active) = (select n from all_active)
+  and pg_temp.only_mine(),
+  'the same for a partner');
+reset role;
+
 rollback;

@@ -129,10 +129,11 @@ Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 202
 
 - **The admin can import subprojects from an Excel file** (.xlsx or .csv, one row per subproject). A template is downloadable.
 - **The import page is one card with two steps:** 1) where the subprojects go (One project / Several projects), 2) add the file, with the columns listed in order. After the file is read, a preview replaces the drop area and the Import button sits at the bottom.
-- **Pick the project at the top of the import page** (opening the import from a project page picks it for you). Then the file needs only two columns: subproject name, due date (DD-MM-YYYY).
+- **Pick the project at the top of the import page** (opening the import from a project page picks it for you). Then the file has: subproject name, due date (DD-MM-YYYY), doer, reviewer.
+- **The file can name the doer and the reviewer** (2026-12-30, the user: "The template to upload sub project codes does not have column for doer and reviewer"). Full name, in the project's team, by the usual rules (doer: member, senior or partner; reviewer: senior or partner; never the same person). A name that does not fit turns the row red and it is skipped. **Left empty, the app picks at random.** Older files with only name and due date still work.
 - Or leave it on "From the file": the first column is the project code, so one file can fill several projects.
 - **The team is set once, when the project is created.** Every subproject in that project, imported or added, goes to that team automatically. A row with an unknown project code is shown in red and skipped; the rest import as Not started.
-- No separate assignment screen: the team sets doer and reviewer with the existing **Select all** bulk change.
+- No separate assignment screen: the team changes doer and reviewer with the existing **Select all** bulk change.
 
 ## Client groups
 
@@ -217,7 +218,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 ## Create project form
 - **Group name is typed or picked:** typing narrows the list by name or number (G-001); arrow keys and Enter pick. If no group matches, the list offers **+ Create group "…"**, which opens the New group pop-up with that name filled in.
 - **Fee status starts at Likely to change.** There is **no fee basis** on the form, in project import or in Export (the user removed it). Old projects keep any basis they had.
-- **Import subprojects (optional):** pick an Excel file of Subproject name and Due date. The rows show before saving, bad ones in red and skipped, and the button says "Create project and N subprojects". If the project is created but the subprojects are refused, the project page says so and they can be imported again.
+- **Import subprojects (optional):** pick an Excel file of Subproject name, Due date, Doer and Reviewer (the last two optional, looked up in the chosen team). The rows show before saving, bad ones in red and skipped, and the button says "Create project and N subprojects". If the project is created but the subprojects are refused, the project page says so and they can be imported again.
 
 ## Closed projects and the Archive
 - **Archive = closed more than a year ago.** Nothing has to run: the database works it out from the closing time each time (`is_archived`), so a project moves to the Archive on its own, on the day it turns a year closed. A project closed before the closing time was recorded uses its close date.
@@ -306,6 +307,8 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **Two addresses are kept.** `ip` is what the app sends; `gateway_ip` is what connected to Supabase. Someone who skips the app can fake the first, not the second.
 - The sign-in page tells people that this is recorded. Keep that line while the log exists.
 - A failure to record never blocks a sign-in; it is written to the server's log. **Refused sign-ins** (a personal Gmail) are not in this log, only in Supabase's own auth logs.
+
+- **Groups is in the menu of partners and seniors** (2026-12-30, the user: "Active groups should be visible at partner/senior level"). A senior sees the active groups only and changes nothing (no New group, Import, Edit, Deactivate or Inactive tab). Partners keep what they could do. The projects and counts are only those the person can already see (their teams', or with their own work), and the page says so. Team members have no Groups page.
 
 ## Importing groups, and the firm's own project numbers (2026-12-29)
 

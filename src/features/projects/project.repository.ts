@@ -85,7 +85,7 @@ export async function existingProjectNames() {
 // Projects that can take new subprojects (active, not waiting to close), for Import subprojects.
 export async function projectsTakingWork() {
   const db = await supabaseServer();
-  return allRows<{ id: string; code: number; name: string; team: { name: string } }>((a, b) => db.from("projects")
-    .select("id, code, name, team:teams(name)").eq("status", "active").is("close_requested_at", null)
+  return allRows<{ id: string; code: number; name: string; team_id: string; team: { name: string } }>((a, b) => db.from("projects")
+    .select("id, code, name, team_id, team:teams(name)").eq("status", "active").is("close_requested_at", null)
     .order("code").order("id").range(a, b));
 }

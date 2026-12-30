@@ -3,19 +3,18 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importSubprojects } from "@/features/imports/import.actions";
 import { dmy } from "@/lib/utils/labels";
-import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
+import { PEOPLE_HINT, SUBPROJECT_COLS, subprojectTemplate, toSubprojectRows, type SubprojectTarget } from "@/features/imports/subproject-rows";
+import { readRows } from "@/features/imports/read-file";
 import { IMPORT_LIMITS } from "@/config/business-rules";
 import { showLoading } from "@/components/layout/show-loading";
 
-type Proj = { code: number; name: string; team: string };
-type Row = { line: number; code: string; name: string; due: string; proj?: Proj; problem?: string };
-
 // Import subprojects from Excel (.xlsx or .csv).
-//  * A project picked at the top: every row goes into it. Columns: subproject name, due date (DD-MM-YYYY).
+//  * A project picked at the top: every row goes into it. Columns: subproject name, due date (DD-MM-YYYY),
+//    doer, reviewer.
 //  * "From the file": the first column is the project code, so one file can fill several projects.
 // Bad rows are shown in red and skipped; the rest go in as Not started, to the team the project was given.
-// The team then sets doer and reviewer with Select all.
-export default function SubprojectImportForm({ projects, initial, doneHref = "/projects" }: { projects: Proj[]; initial?: string; doneHref?: string }) {
+// A doer or reviewer left empty is picked at random from the team.
+export default function SubprojectImportForm({ projects, initial, doneHref = "/projects" }: { projects: SubprojectTarget[]; initial?: string; doneHref?: string }) {
   const router = useRouter();
   const pick = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState("");
@@ -26,7 +25,7 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
   const eff = mode === "one" ? target : "";
   const ready = mode === "many" || !!target;
   const proj = projects.find((p) => String(p.code) === target);
-  const rows = useMemo(() => (data && ready ? toRows(data, eff, projects) : null), [data, ready, eff, projects]);
+  const rows = useMemo(() => (data && ready ? toSubprojectRows(data, eff ? proj ?? null : null, projects) : null), [data, ready, eff, proj, projects]);
   const [over, setOver] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<number | null>(null);
@@ -37,32 +36,21 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
 
   const read = async (f: File) => {
     setErr(""); setDone(null); setFile(f.name);
-    try {
-      let raw: unknown[][];
-      if (/\.csv$/i.test(f.name)) raw = parseCsv(await f.text());
-      else if (/\.xlsx$/i.test(f.name)) {
-        const { readSheet } = await import("read-excel-file/browser");
-        raw = (await readSheet(f)) as unknown[][];
-      } else { setData(null); return setErr("Choose an .xlsx or .csv file."); }
-      if (!raw.some((r) => r.some((v) => String(v ?? "").trim()))) { setData(null); return setErr("The file has no rows."); }
-      setData(raw);
-    } catch {
-      setData(null); setErr("This file could not be read. Save it as .xlsx or .csv and try again.");
-    }
+    const r = await readRows(f);
+    if ("error" in r) { setData(null); return setErr(r.error); }
+    setData(r.rows);
   };
 
   const save = () =>
     start(async () => {
-      const r = await importSubprojects(good.map((g) => ({ code: Number(g.code), name: g.name, due: g.due })));
+      const r = await importSubprojects(good.map((g) => ({ code: Number(g.code), name: g.name, due: g.due, doer: g.doer?.id ?? "", reviewer: g.reviewer?.id ?? "" })));
       if (!r.ok) return setErr(r.error);
       setDone(r.added ?? good.length); setData(null);
       router.refresh();
     });
 
   const template = () => {
-    const csv = mode === "one"
-      ? "Subproject name,Due date (DD-MM-YYYY)\nGSTR-1 July,11-08-2027\n"
-      : "Project code,Subproject name,Due date (DD-MM-YYYY)\n20015,GSTR-1 July,11-08-2027\n";
+    const csv = subprojectTemplate(mode === "many", mode === "one" ? proj?.people : undefined);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = "subprojects-template.csv"; a.click();
@@ -75,14 +63,14 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
     return (
       <div className="card" style={{ padding: 28 }}>
         <h2 style={{ margin: "0 0 6px" }}>{done} subproject{done === 1 ? "" : "s"} added</h2>
-        <p className="sm" style={{ margin: "0 0 18px" }}>They show in each project as Not started. The team sets doer and reviewer with Select all.</p>
+        <p className="sm" style={{ margin: "0 0 18px" }}>They show in each project as Not started. Any doer or reviewer left empty in the file was picked at random from the team; change them any time on Subprojects.</p>
         <div className="bar"><button className="btn" onClick={() => { showLoading(doneHref); router.push(doneHref); }}>Done</button>
           <button className="btn o" onClick={() => { setDone(null); setFile(""); }}>Import another file</button></div>
       </div>
     );
   }
 
-  const cols = [...(mode === "one" ? [] : ["Project code"]), "Subproject name", "Due date (DD-MM-YYYY)"];
+  const cols = [...(mode === "one" ? [] : ["Project code"]), ...SUBPROJECT_COLS];
   const choose = () => { if (ready) pick.current?.click(); };
 
   return (
@@ -121,6 +109,7 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
             </button>
             <div className="icols"><span className="sm">Columns, in this order</span>
               {cols.map((c, i) => <span key={c} className="chip"><span className="cn">{i + 1}</span>{c}</span>)}</div>
+            <p className="hint">{PEOPLE_HINT}</p>
           </>
         )}
         {err && <p className="err" role="alert" style={{ marginTop: 12 }}>{err}</p>}
@@ -136,7 +125,7 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
             </div>
             <div className="tblwrap">
               <table className="tbl">
-                <thead><tr><th>Row</th>{!eff && <th>Project</th>}<th>Subproject</th><th>Due</th>{!eff && <th className="hide">Team</th>}{eff && <th className="hide" />}</tr></thead>
+                <thead><tr><th>Row</th>{!eff && <th>Project</th>}<th>Subproject</th><th>Due</th><th>Doer</th><th>Reviewer</th>{!eff && <th className="hide">Team</th>}{eff && <th className="hide" />}</tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.line} className={r.problem ? "bad" : ""}>
@@ -144,6 +133,8 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
                       {!eff && <td><span className="num" style={r.problem ? { color: "inherit" } : undefined}>{r.code}</span>{r.proj && <span className="sm"> · {r.proj.name}</span>}</td>}
                       <td>{r.name}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{dmy(r.due)}</td>
+                      <td>{r.doer?.full_name ?? (r.doerText || <span className="sm">At random</span>)}</td>
+                      <td>{r.reviewer?.full_name ?? (r.reviewerText || <span className="sm">At random</span>)}</td>
                       <td className="hide">{r.problem ?? (eff ? "" : r.proj!.team)}</td>
                     </tr>
                   ))}
@@ -165,29 +156,4 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
       )}
     </div>
   );
-}
-
-// Turn sheet rows into checked rows. With a project picked, columns are name and due date
-// (a leading project-code column is ignored if present); otherwise code, name, due date.
-function toRows(data: unknown[][], target: string, projects: Proj[]): Row[] {
-  const out: Row[] = [];
-  let first = true;
-  data.forEach((raw, i) => {
-    const cells = raw.map((v) => (v instanceof Date ? v : String(v ?? "").trim()));
-    if (!cells.some((v) => v)) return;
-    const heading = first && isHeaderRow(cells);
-    first = false;
-    if (heading) return;
-    let [c, n, d] = cells;
-    if (target) {
-      if (cells.length >= 3 && /^\d+$/.test(String(cells[0])) && cells[2]) { n = cells[1]; d = cells[2]; } else { n = cells[0]; d = cells[1]; }
-      c = target;
-    }
-    const due = toIso(d);
-    const code = String(c ?? ""), name = String(n ?? "");
-    const proj = projects.find((p) => String(p.code) === code);
-    const problem = !proj ? "No project with this code" : !name ? "No subproject name" : !due ? "Due date must be DD-MM-YYYY" : undefined;
-    out.push({ line: i + 1, code, name, due, proj, problem });
-  });
-  return out;
 }

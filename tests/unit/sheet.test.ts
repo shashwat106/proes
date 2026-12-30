@@ -24,6 +24,7 @@ test("isHeaderRow knows the templates' column names", () => {
   assert.equal(isHeaderRow(["Project code", "Subproject name", "Due date (DD-MM-YYYY)"]), true);
   assert.equal(isHeaderRow(["Subproject name", "Due date"]), true);
   assert.equal(isHeaderRow(["name", "due"]), true);
+  assert.equal(isHeaderRow(["Subproject name", "Due date (DD-MM-YYYY)", "Doer", "Reviewer"]), true);
 });
 
 test("isHeaderRow never swallows a data row, even a broken one", () => {

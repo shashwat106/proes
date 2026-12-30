@@ -10,7 +10,7 @@ import type { EditProjectInput, NewProjectInput } from "./project.types";
 // The admin only (the database checks). The project starts with "Billing and archive" (added by the database).
 // With a subprojects file, the project and its subprojects go in as one transaction:
 // if any subproject is refused, nothing is created and the error says why.
-export async function createProject(f: NewProjectInput, subs: { name: string; due: string }[] = []): Promise<Result & { id?: string }> {
+export async function createProject(f: NewProjectInput, subs: { name: string; due: string; doer: string; reviewer: string }[] = []): Promise<Result & { id?: string }> {
   const problem = checkNewProject(f);
   if (problem) return fail(problem);
   if (subs.length > IMPORT_LIMITS.subprojects) return fail(`Import at most ${IMPORT_LIMITS.subprojects.toLocaleString("en-IN")} subprojects at a time.`);
@@ -21,7 +21,7 @@ export async function createProject(f: NewProjectInput, subs: { name: string; du
     _fee_basis: null, _fee_status: f.feeStatus || null, _fee: "fee" in fee ? fee.fee : null, _currency: f.currency,
   };
   const { data, error } = subs.length
-    ? await db.rpc("create_project_with_subprojects", { ...project, _subs: subs.map((s) => ({ name: s.name, due: s.due })) })
+    ? await db.rpc("create_project_with_subprojects", { ...project, _subs: subs.map((s) => ({ name: s.name, due: s.due, doer: s.doer, reviewer: s.reviewer })) })
     : await db.rpc("create_project", project);
   if (error) return fail(error);
   revalidatePath("/", "layout");

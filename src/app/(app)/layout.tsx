@@ -23,9 +23,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     items.push(["/groups", "Groups"], ["/projects", "Projects"], ["/teams", "Subprojects"]);
   } else if (me.role === "partner") {
     // Partners lead with the overview; My work holds what they do or review (they can be the doer since 2026-12-30).
-    items.push(["/overview", "Overview"], ["/work", "My work"], ["/teams", "Teams"]);
+    items.push(["/overview", "Overview"], ["/work", "My work"], ["/teams", "Teams"], ["/groups", "Groups"]);
   } else {
     items.push(["/work", "My work"], ["/teams", me.role === "senior" ? "My team" : "Team"]);
+    // Seniors see the active groups, to look only (2026-12-30).
+    if (me.role === "senior") items.push(["/groups", "Groups"]);
   }
   // Under the name: the level, and the teams for everyone but the admin ("Team member, Team A").
 

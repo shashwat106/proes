@@ -260,3 +260,11 @@ The user asked for the waiting open projects to go in with a partner as the doer
 - **A currency beside the fee, not a converted amount.** The app has no exchange rate, so it never adds dollars to rupees.
 - **`code` stays a whole number, with the letters in `code_suffix`** (unique together). Sorting, the next number and imports keep working, and no screen offers the letters.
 - **IP addresses left the Activity log screen but are still recorded.** They were asked for as a security record; hiding is not deleting.
+
+## 0037: The subproject file names the doer and reviewer (30-12-2026)
+
+The user: "The template to upload sub project codes does not have column for doer and reviewer."
+- **Optional, at the end.** Files made for the old template still work, and an empty cell keeps the random pick.
+- **Names in the file, ids to the database.** The browser finds the person in the project's team and the preview shows who was found; the database checks the id again with `check_pick`, the same rule as adding one by hand.
+- **A name that does not fit is never replaced by a random person.** The row turns red with the reason and is skipped.
+- **One reader for both places** (`subproject-rows.ts`): the Import page and Create project had their own copies.

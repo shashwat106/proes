@@ -3,6 +3,7 @@ import { requireMe } from "@/lib/authentication/session";
 import { groupNames, groupOptions } from "@/features/client-groups/group.repository";
 import { teamOptions } from "@/features/teams/team.repository";
 import { existingProjectNames, projectsTakingWork } from "@/features/projects/project.repository";
+import { teamPeople } from "@/features/subprojects/subproject.repository";
 import SubprojectImportForm from "@/features/imports/components/SubprojectImportForm";
 import GroupImportForm from "@/features/imports/components/GroupImportForm";
 import ProjectImportForm from "@/features/imports/components/ProjectImportForm";
@@ -39,9 +40,10 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
     );
   } else {
     const rows = await projectsTakingWork();
+    const people = await teamPeople([...new Set(rows.map((r) => r.team_id))]);
     const from = sp.p ? rows.find((r) => String(r.code) === sp.p) : undefined;
     if (from) back = { href: `/projects/${from.id}`, label: from.name };
-    body = <SubprojectImportForm projects={rows.map((p) => ({ code: p.code, name: p.name, team: p.team.name }))} initial={sp.p} doneHref={back.href} />;
+    body = <SubprojectImportForm projects={rows.map((p) => ({ code: p.code, name: p.name, team: p.team.name, people: people[p.team_id] ?? [] }))} initial={sp.p} doneHref={back.href} />;
   }
 
   return (

@@ -240,7 +240,8 @@ const WEIGHTS = {
     ["project log", 2], ["edit group", 1],
   ],
 };
-WEIGHTS.senior = [...WEIGHTS.member, ["edit project", 2]];
+WEIGHTS.senior = [...WEIGHTS.member, ["edit project", 2], ["page /groups", 3], ["page /groups/[id]", 2]];
+WEIGHTS.partner.push(["page /groups", 3], ["page /groups/[id]", 2]); // in their menu since 2026-12-30
 
 class Employee {
   constructor(acc, session) {
@@ -334,7 +335,7 @@ class Employee {
       case "page /close": return this.page("/close");
       case "page /groups": return this.page("/groups");
       case "page /groups/[id]": {
-        this.groups ??= (await db(this.sb.from("client_groups").select("id").limit(1000))).map((g) => g.id);
+        this.groups ??= (await db(this.sb.from("client_groups").select("id").eq("active", true).limit(1000))).map((g) => g.id);
         return this.page(`/groups/${pick(this.groups)}`);
       }
       case "export": {
