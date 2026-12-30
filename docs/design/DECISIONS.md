@@ -251,3 +251,12 @@ The user: "Senior can create the project in the current system. But, it should b
 - **The database refuses, not only the screens.** `create_project` and `import_projects` check the level; hiding a button is not a rule.
 - **Names are tidied by a trigger on `projects`**, so Create, Import and Edit all give the same result.
 - **Only the first letter is changed.** Capitalising every word would turn "services for FY" into "Services For FY" and could break clients' own spellings.
+
+## 0033: Partners can do work; fees in dollars; old numbers with letters (30-12-2026)
+
+The user asked for the waiting open projects to go in with a partner as the doer (some teams have only partners), for "fees in USD, but mention USD there", and for the old lettered numbers to stay as written.
+- **A partner may be chosen as doer, but is picked at random only as a last choice.** In a team with members, blank work must not start landing on partners.
+- **The doer and the reviewer are still never the same person**, partners included.
+- **A currency beside the fee, not a converted amount.** The app has no exchange rate, so it never adds dollars to rupees.
+- **`code` stays a whole number, with the letters in `code_suffix`** (unique together). Sorting, the next number and imports keep working, and no screen offers the letters.
+- **IP addresses left the Activity log screen but are still recorded.** They were asked for as a security record; hiding is not deleting.

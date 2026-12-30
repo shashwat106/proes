@@ -22,8 +22,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // Projects waiting to close are reached from Projects → Waiting to close, not a tab of their own.
     items.push(["/groups", "Groups"], ["/projects", "Projects"], ["/teams", "Subprojects"]);
   } else if (me.role === "partner") {
-    // Partners lead with the firm-wide overview; they do no day-to-day work list.
-    items.push(["/overview", "Overview"], ["/teams", "Teams"]);
+    // Partners lead with the overview; My work holds what they do or review (they can be the doer since 2026-12-30).
+    items.push(["/overview", "Overview"], ["/work", "My work"], ["/teams", "Teams"]);
   } else {
     items.push(["/work", "My work"], ["/teams", me.role === "senior" ? "My team" : "Team"]);
   }

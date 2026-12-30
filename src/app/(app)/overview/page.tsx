@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/authentication/session";
-import { daysBetween, fd, inr, nearDate, NONE, todayIso } from "@/lib/utils/labels";
+import { daysBetween, fd, nearDate, NONE, todayIso, money } from "@/lib/utils/labels";
 import StatusTag from "@/components/ui/StatusTag";
 import { LIST_PAGE_SIZE, OVERVIEW_WINDOWS } from "@/config/business-rules";
 import Pager from "@/components/shared/Pager";
@@ -64,7 +64,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                   <tr key={p.id}>
                     <td><Link className="pl2" href={`/projects/${p.id}`}>{p.client.name}</Link><div className="sm">{p.name} <span className="num">{p.code}</span></div></td>
                     <td>{show === "fee"
-                      ? <>{p.fee_status ?? NONE}{p.fee ? <span className="sm">, {inr(p.fee)} now</span> : null}</>
+                      ? <>{p.fee_status ?? NONE}{p.fee ? <span className="sm">, {money(p.fee, p.fee_currency)} now</span> : null}</>
                       : <>{fd(p.renewal_date!)}<div className="sm">{(() => { const d = daysBetween(today, p.renewal_date!); return d < 0 ? `${-d} days ago` : d === 0 ? "today" : `in ${d} days`; })()}</div></>}</td>
                   </tr>
                 ))}

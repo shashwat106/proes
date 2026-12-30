@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkEditProject, checkNewProject, parseFee } from "@/features/projects/project.validation";
+import { checkEditProject, checkNewProject, parseFee, parseMoney } from "@/features/projects/project.validation";
 
 test("parseFee accepts rupee amounts as people type them", () => {
   assert.deepEqual(parseFee("50000"), { fee: 50000 });
@@ -18,7 +18,7 @@ test("parseFee refuses anything it would have to guess", () => {
 });
 
 test("checkNewProject asks for what is missing", () => {
-  const ok = { name: "Tax audit", group: "g", team: "t", close: "2027-03-31", renewal: "", feeStatus: "Final", fee: "50000" };
+  const ok = { name: "Tax audit", group: "g", team: "t", close: "2027-03-31", renewal: "", currency: "INR" as const, feeStatus: "Final", fee: "50000" };
   assert.equal(checkNewProject(ok), null);
   assert.equal(checkNewProject({ ...ok, name: "  " }), "Add a project name.");
   assert.equal(checkNewProject({ ...ok, group: "" }), "Pick a client group.");
@@ -30,7 +30,7 @@ test("checkNewProject asks for what is missing", () => {
 });
 
 test("checkEditProject needs a name, group, team, close date and fee, and renewal on or after close", () => {
-  const ok = { name: "Tax audit", group: "g", team: "t", close: "2027-03-31", renewal: "", feeStatus: "Final", fee: "1,25,000" };
+  const ok = { name: "Tax audit", group: "g", team: "t", close: "2027-03-31", renewal: "", currency: "INR" as const, feeStatus: "Final", fee: "1,25,000" };
   assert.equal(checkEditProject(ok), null);
   assert.equal(checkEditProject({ ...ok, name: " " }), "Add a project name.");
   assert.equal(checkEditProject({ ...ok, group: "" }), "Pick a client group.");
@@ -72,4 +72,13 @@ test("a saved fee shown with Indian commas in Edit project reads back as the sam
   for (const n of [0, 500, 120000, 125000.5, 999999999999.99]) {
     assert.deepEqual(parseFee(n.toLocaleString("en-IN", { maximumFractionDigits: 2 })), { fee: n });
   }
+});
+
+test("a fee in a file is in rupees unless it says dollars", () => {
+  for (const t of ["750 USD", "USD 750", "usd750", "$750", "US$ 750", "750 $"]) assert.deepEqual(parseMoney(t), { fee: 750, currency: "USD" }, t);
+  assert.deepEqual(parseMoney("1,250.50 usd"), { fee: 1250.5, currency: "USD" });
+  assert.deepEqual(parseMoney("1,25,000"), { fee: 125000, currency: "INR" });
+  assert.deepEqual(parseMoney("Rs. 750"), { fee: 750, currency: "INR" });
+  assert.deepEqual(parseMoney(""), { fee: null, currency: "INR" });
+  for (const t of ["USD", "$", "750 EUR", "USD 750 USD", "Rs 750 USD", "-750 USD"]) assert.ok("error" in parseMoney(t), t);
 });

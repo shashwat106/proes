@@ -3,11 +3,11 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { decideClose } from "@/features/projects/project.actions";
-import { fdy, inr } from "@/lib/utils/labels";
+import { fdy, money } from "@/lib/utils/labels";
 
 export type Waiting = {
   id: string; code: number; name: string; group: string; team: string; close_date: string | null;
-  renewal_date: string | null; fee: number | null; fee_basis: string | null; sentBy: string; sentAt: string; subs: number;
+  renewal_date: string | null; fee: number | null; fee_currency: string; fee_basis: string | null; sentBy: string; sentAt: string; subs: number;
 };
 
 // Projects the teams have sent to close. The admin checks one, then closes it, or sends it back with a note.
@@ -64,7 +64,7 @@ export default function CloseReview({ list }: { list: Waiting[] }) {
                 <div className="kv"><span>Sent by</span>{open.sentBy}, {fdy(open.sentAt)}</div>
                 {open.close_date && <div className="kv"><span>Close date</span>{fdy(open.close_date)}</div>}
                 {open.renewal_date && <div className="kv"><span>Renewal</span>{fdy(open.renewal_date)}</div>}
-                {open.fee != null && <div className="kv"><span>Fee</span>{inr(open.fee)}{open.fee_basis ? `, ${open.fee_basis.toLowerCase()}` : ""}</div>}
+                {open.fee != null && <div className="kv"><span>Fee</span>{money(open.fee, open.fee_currency)}{open.fee_basis ? `, ${open.fee_basis.toLowerCase()}` : ""}</div>}
               </div>
               {back && (
                 <div><label htmlFor="cn">What needs fixing</label>

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/authentication/session";
 import { projectSubprojects, teamPeople } from "@/features/subprojects/subproject.repository";
 import { projectById } from "@/features/projects/project.repository";
-import { countProgress, fdy, inr, projectState } from "@/lib/utils/labels";
+import { countProgress, fdy, projectState, money, projectNo } from "@/lib/utils/labels";
 import SubList from "@/features/subprojects/components/SubList";
 import ProjectClose from "@/features/projects/components/ProjectClose";
 import EditProject from "@/features/projects/components/EditProject";
@@ -42,13 +42,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <Link href={back[0]} className="back">← {back[1]}</Link>
       <div className="head">
         <div>
-          <div className="eyebrow"><span className="code">{p.code}</span>{p.client.name}</div>
+          <div className="eyebrow"><span className="code">{projectNo(p)}</span>{p.client.name}</div>
           <h1>{p.name}</h1>
           {/* The status sits under the title (0023); members see "Active". */}
           <div className="pstat"><span className={`tag ${closed ? "d" : p.close_requested_at ? "p" : ""}`}>{closed ? "Closed" : p.close_requested_at ? "Waiting to close" : me.role === "member" ? "Active" : st.text}</span></div>
         </div>
         <span className="bar">
-          <ProjectLogButton id={p.id} code={p.code} name={p.name} />
+          <ProjectLogButton id={p.id} code={projectNo(p)} name={p.name} />
           {canEdit && <EditProject project={p} groups={groups} teams={teams} />}
           {firm && !closed && !p.close_requested_at && <Link className="btn o" href={`/projects/import?p=${p.code}`}>Import subprojects</Link>}
           {/* The subproject list puts its search and "+ Add subproject" here, on the project's title line (0021). */}
@@ -60,7 +60,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         {firm && <span>Team <b>{p.team.name}</b></span>}
         {p.close_date && <span>Close date <b>{fdy(p.close_date)}</b></span>}
         {p.renewal_date && <span>Renewal <b>{fdy(p.renewal_date)}</b></span>}
-        {(firm || boss) && p.fee != null && <span>Fee <b>{inr(p.fee)}</b>{p.fee_basis ? `, ${p.fee_basis.toLowerCase()}` : ""}{p.fee_status ? ` (${p.fee_status.toLowerCase()})` : ""}</span>}
+        {(firm || boss) && p.fee != null && <span>Fee <b>{money(p.fee, p.fee_currency)}</b>{p.fee_basis ? `, ${p.fee_basis.toLowerCase()}` : ""}{p.fee_status ? ` (${p.fee_status.toLowerCase()})` : ""}</span>}
       </div>
       {/* The note is for the team that has to fix it, not for the admin or partner who wrote it. */}
       {!firm && p.close_note && !p.close_requested_at && !closed && <div className="closeln back2" style={{ margin: "0 0 14px" }}>Sent back by the admin: {p.close_note}</div>}

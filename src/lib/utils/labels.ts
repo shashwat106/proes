@@ -64,6 +64,11 @@ export function projectState(p: { status: string; close_requested_at: string | n
 }
 // 2027-03-31 → 31-03-2027, the way the firm writes dates in its files (import only).
 export const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}` : NONE);
+// A fee as it reads everywhere: "₹ 1,25,000", or "USD 750" for a fee in dollars.
+export const money = (n: number | null, currency?: string) =>
+  (n != null && currency === "USD" ? `USD ${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}` : inr(n));
+// A project's number as the firm writes it. A few old ones keep letters after the digits (2592R, "2694 old").
+export const projectNo = (p: { code: number; code_suffix?: string }) => `${p.code}${p.code_suffix ?? ""}`;
 export const inr = (n: number | null) => (n == null ? NONE : `₹ ${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 
 // How a due date reads everywhere: "4 days late", "Today", "Fri 18 Jun" within a fortnight or so, else "11 Jul".

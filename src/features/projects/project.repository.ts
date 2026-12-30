@@ -3,12 +3,12 @@ import { supabaseServer } from "@/lib/database/server";
 import { must } from "@/lib/database/read";
 import { allRows } from "@/lib/database/paging";
 import { isUuid } from "@/lib/validation/ids";
-import { firmDate, NO_PROGRESS, type Progress } from "@/lib/utils/labels";
+import { firmDate, NO_PROGRESS, projectNo, type Progress } from "@/lib/utils/labels";
 import { pageFrom } from "@/lib/utils/page-number";
 import type { ProjectDetail, ProjectRow } from "./project.types";
 import type { Waiting } from "./components/CloseReview";
 
-const ROW = "id, code, name, status, close_date, renewal_date, fee, close_requested_at, closed_at, client:client_groups(name), team:teams(name), progress:project_progress(live, closed)";
+const ROW = "id, code, code_suffix, name, status, close_date, renewal_date, fee, fee_currency, close_requested_at, closed_at, client:client_groups(name), team:teams(name), progress:project_progress(live, closed)";
 
 // The database counts progress (project_progress); an embedded view comes back as a list of at most one row.
 type RawRow = Omit<ProjectRow, "progress"> & { progress: Progress[] };
@@ -32,7 +32,7 @@ export async function projectPage(tab: ProjectTab, term: string, rawPage: string
   const total = counts[tab];
   const at = pageFrom(rawPage, total, size);
   const rows = total === 0 ? [] : await must<Omit<RawRow, "progress">[]>(scoped(db.from("project_list")
-    .select("id, code, name, status, close_date, renewal_date, fee, close_requested_at, closed_at, client:client_groups(name), team:teams(name)")
+    .select("id, code, code_suffix, name, status, close_date, renewal_date, fee, fee_currency, close_requested_at, closed_at, client:client_groups(name), team:teams(name)")
     .eq("tab", tab)).order("code", { ascending: false }).range((at - 1) * size, at * size - 1));
   const progress = rows.length
     ? await must<(Progress & { project_id: string })[]>(db.from("project_progress").select("project_id, live, closed").in("project_id", rows.map((r) => r.id)))
@@ -54,7 +54,7 @@ export async function projectById(id: string): Promise<ProjectDetail | null> {
   if (!isUuid(id)) return null;
   const db = await supabaseServer();
   return must<ProjectDetail | null>(db.from("projects")
-    .select("id, code, name, status, team_id, client_group_id, close_date, renewal_date, fee, fee_basis, fee_status, close_requested_at, close_note, client:client_groups(name), team:teams(name)")
+    .select("id, code, code_suffix, name, status, team_id, client_group_id, close_date, renewal_date, fee, fee_currency, fee_basis, fee_status, close_requested_at, close_note, client:client_groups(name), team:teams(name)")
     .eq("id", id).maybeSingle());
 }
 
@@ -65,10 +65,10 @@ export async function waitingToClose(): Promise<Waiting[]> {
     close_requested_at: string; client: { name: string }; team: { name: string }; by: { full_name: string } | null; progress: Progress[];
   };
   const rows = await allRows<Row>((a, b) => db.from("projects")
-    .select("id, code, name, close_date, renewal_date, fee, fee_basis, close_requested_at, client:client_groups(name), team:teams(name), by:profiles!projects_close_requested_by_fkey(full_name), progress:project_progress(live)")
+    .select("id, code, name, close_date, renewal_date, fee, fee_currency, fee_basis, close_requested_at, client:client_groups(name), team:teams(name), by:profiles!projects_close_requested_by_fkey(full_name), progress:project_progress(live)")
     .eq("status", "active").not("close_requested_at", "is", null).order("close_requested_at").order("id").range(a, b));
   return rows.map((p) => ({
-    id: p.id, code: p.code, name: p.name, close_date: p.close_date, renewal_date: p.renewal_date, fee: p.fee, fee_basis: p.fee_basis,
+    id: p.id, code: p.code, name: p.name, close_date: p.close_date, renewal_date: p.renewal_date, fee: p.fee, fee_currency: p.fee_currency, fee_basis: p.fee_basis,
     group: p.client.name, team: p.team.name, sentBy: p.by?.full_name ?? "", sentAt: firmDate(p.close_requested_at),
     subs: p.progress[0]?.live ?? 0,
   }));
@@ -77,9 +77,9 @@ export async function waitingToClose(): Promise<Waiting[]> {
 // Names already used in each group, and the project numbers in use (Import projects warns about repeats).
 export async function existingProjectNames() {
   const db = await supabaseServer();
-  const rows = await allRows<{ client_group_id: string; name: string; code: number }>((a, b) =>
-    db.from("projects").select("client_group_id, name, code").in("status", ["active", "closed"]).order("id").range(a, b));
-  return rows.map((e) => ({ group: e.client_group_id, name: e.name, code: e.code }));
+  const rows = await allRows<{ client_group_id: string; name: string; code: number; code_suffix: string }>((a, b) =>
+    db.from("projects").select("client_group_id, name, code, code_suffix").in("status", ["active", "closed"]).order("id").range(a, b));
+  return rows.map((e) => ({ group: e.client_group_id, name: e.name, code: projectNo(e) }));
 }
 
 // Projects that can take new subprojects (active, not waiting to close), for Import subprojects.

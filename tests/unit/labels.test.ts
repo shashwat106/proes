@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byCode, byDue, countProgress, fullDate, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso } from "@/lib/utils/labels";
+import { byCode, byDue, countProgress, fullDate, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso, money, projectNo } from "@/lib/utils/labels";
 
 test("firmDate uses India time, not the server's UTC clock", () => {
   // 20:00 UTC on 16 Dec is 01:30 on 17 Dec in India.
@@ -85,4 +85,14 @@ test("the app's own group numbers show as G-001; the firm's client codes show as
   assert.equal(groupNo(8999), "G-3999");
   assert.equal(groupNo(9020), "9020");
   assert.equal(groupNo(9435), "9435");
+});
+
+test("fees show their currency, and old project numbers keep their letters", () => {
+  assert.equal(money(750, "USD"), "USD 750");
+  assert.equal(money(125000, "USD"), "USD 125,000");
+  assert.equal(money(125000, "INR"), "₹ 1,25,000");
+  assert.equal(money(null, "USD"), money(null));
+  assert.equal(projectNo({ code: 2592, code_suffix: "R" }), "2592R");
+  assert.equal(projectNo({ code: 2694, code_suffix: " old" }), "2694 old");
+  assert.equal(projectNo({ code: 4001, code_suffix: "" }), "4001");
 });

@@ -4,7 +4,7 @@ import { projectLog, type LogLine } from "@/features/activity-log/activity-log.a
 import LogLines from "@/features/activity-log/components/LogLines";
 
 // "Activity log" on a project (its page, and its band on Subprojects): two tabs, Project log and Subproject log.
-export default function ProjectLogButton({ id, code, name, small }: { id: string; code: number; name: string; small?: boolean }) {
+export default function ProjectLogButton({ id, code, name, small }: { id: string; code: number | string; name: string; small?: boolean }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"project" | "subs">("project");
   const [data, setData] = useState<{ project: LogLine[]; subs: LogLine[]; more: boolean } | null>(null);

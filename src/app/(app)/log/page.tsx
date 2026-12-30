@@ -2,20 +2,21 @@ import Link from "next/link";
 import { requireMe } from "@/lib/authentication/session";
 import { LOG_PAGE_LIMIT } from "@/config/business-rules";
 import { FIRM_TIME_ZONE } from "@/config/application";
+import { projectNo } from "@/lib/utils/labels";
 import { isUuid } from "@/lib/validation/ids";
 import { visibleTeams } from "@/features/teams/team.repository";
-import { changeIps, latestChanges, type LogEntry as Entry } from "@/features/activity-log/activity-log.repository";
+import { latestChanges, type LogEntry as Entry } from "@/features/activity-log/activity-log.repository";
 
 // The activity log is append-only in the database. Partners and admins see every team;
 // seniors, partners and team members see the teams they belong to. Entries are grouped by project,
-// most recently changed project first. The admin also sees the IP address each change came from.
+// most recently changed project first. The IP address
+// of each change is recorded but not shown, as the user asked (2026-12-30).
 
 export default async function Log({ searchParams }: { searchParams: Promise<{ team?: string }> }) {
   const me = await requireMe(["partner", "admin", "senior", "member"]);
   const asked = (await searchParams).team ?? "";
   const team = isUuid(asked) ? asked : "";
   const [teams, entries] = await Promise.all([visibleTeams(me), latestChanges(team)]);
-  const ips = me.role === "admin" ? await changeIps(entries.map((e) => e.id)) : null;
 
   // Entries arrive newest first, so a Map keeps projects in order of their latest change.
   const groups = new Map<string, Entry[]>();
@@ -45,7 +46,7 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
             <details key={k || "none"} className="proj" open={i === 0}>
               <summary className="row pband">
                 <span className="chev" aria-hidden="true" />
-                {p && <span className="code">{p.code}</span>}
+                {p && <span className="code">{projectNo(p)}</span>}
                 <span className="pname pn2"><span className="plink">{p ? p.name : "Teams and people"}</span>{p?.client && <span className="sm">{p.client.name}{many && !team ? ` · ${es[0].team?.name ?? "Firm-wide"}` : ""}</span>}</span>
                 <span className="sm">{es.length} {es.length === 1 ? "change" : "changes"}</span>
               </summary>
@@ -57,7 +58,6 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
                         <td className="w">{when(e.at)}</td>
                         <td className="p">{e.actor?.full_name ?? "System"}</td>
                         <td>{e.summary}</td>
-                        {ips && <td className="ip">{ips.get(e.id) ?? ""}</td>}
                       </tr>
                     ))}
                   </tbody>

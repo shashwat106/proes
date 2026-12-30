@@ -7,6 +7,7 @@ import { DEFAULT_FEE_STATUS, FEE_STATUS } from "@/config/statuses";
 import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
 import GroupDialog from "@/features/client-groups/components/GroupDialog";
 import GroupCombo from "@/features/client-groups/components/GroupCombo";
+import type { Currency } from "@/types";
 import { showLoading } from "@/components/layout/show-loading";
 
 type Group = { id: string; code: number; name: string };
@@ -27,7 +28,7 @@ export default function ProjectForm({ groups, teams, initialGroup = "" }: {
   const [newGroup, setNewGroup] = useState<string | null>(null);
   const [f, setF] = useState({
     name: "", group: groups.some((g) => g.id === initialGroup) ? initialGroup : "", team: teams.length === 1 ? teams[0].id : "", close: "", renewal: "",
-    feeStatus: DEFAULT_FEE_STATUS, fee: "",
+    feeStatus: DEFAULT_FEE_STATUS, fee: "", currency: "INR" as Currency,
   });
   const [file, setFile] = useState("");
   const [subs, setSubs] = useState<SubRow[] | null>(null);
@@ -92,7 +93,7 @@ export default function ProjectForm({ groups, teams, initialGroup = "" }: {
         <div><label htmlFor="pr">Renewal date</label><input id="pr" type="date" className="in datef" value={f.renewal} min={f.close || undefined} onChange={set("renewal")} />
           <div className="hint">When the engagement comes up for renewal</div></div>
         <div className="sec">Fee</div>
-        <div><label htmlFor="fe">Fee (INR)</label><input id="fe" className="in r" inputMode="decimal" required value={f.fee} onChange={set("fee")} placeholder="For example 50,000" /></div>
+        <div><label htmlFor="fe">Fee</label><div className="feerow"><select className="in" aria-label="Currency" value={f.currency} onChange={set("currency")}><option value="INR">INR</option><option value="USD">USD</option></select><input id="fe" className="in r" inputMode="decimal" required value={f.fee} onChange={set("fee")} placeholder="For example 50,000" /></div></div>
         <div><label htmlFor="fs">Fee status</label>
           <select id="fs" className="in" value={f.feeStatus} onChange={set("feeStatus")}>{FEE_STATUS.map((v) => <option key={v}>{v}</option>)}</select></div>
 

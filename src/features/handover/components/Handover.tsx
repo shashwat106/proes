@@ -10,7 +10,7 @@ import { canDoLevel, canReviewLevel } from "@/lib/utils/positions";
 // 1. the last working day (access ends when it is over);
 // 2. every open subproject they do or review, by project;
 // 3. one person takes everything (the default), or the work is spread over each project's team by how much open work each has;
-//    work stays in the project's team, a doer row goes to a team member or senior, a reviewer row to a senior or partner;
+//    work stays in the project's team, a doer row goes to a team member, senior or partner, a reviewer row to a senior or partner;
 // 4. any row can go to someone else;
 // 5. one confirm moves it all and logs it, or nothing moves. Completed work keeps their name.
 export default function Handover({ person, people, teams, members, openWork, onClose, onDone }: {
@@ -71,7 +71,7 @@ export default function Handover({ person, people, teams, members, openWork, onC
     const p = staying.find((x) => x.id === target(s));
     if (!p) return "";
     if (!inTeam(p.id, s.project.team_id)) return `${p.full_name} is not in this project's team.`;
-    return s.role === "doer" ? `${p.full_name} cannot be the doer (a team member or senior can).` : `${p.full_name} cannot be the reviewer (a senior or partner can).`;
+    return s.role === "doer" ? `${p.full_name} cannot be the doer (a team member, senior or partner can).` : `${p.full_name} cannot be the reviewer (a senior or partner can).`;
   };
   const groups = useMemo(() => {
     const g: { project: HandoverItem["project"]; rows: HandoverItem[] }[] = [];
@@ -157,7 +157,7 @@ export default function Handover({ person, people, teams, members, openWork, onC
                               {!staying.some((p) => fits(p, s)) && (
                                 <span className="sm" style={{ display: "block", marginTop: 4 }}>
                                   Nobody in {teams.find((t) => t.id === s.project.team_id)?.name ?? "this team"} can {s.role === "doer" ? "do" : "review"} this.
-                                  Put a {s.role === "doer" ? "team member or senior" : "senior or partner"} in the team first.
+                                  Put a {s.role === "doer" ? "team member, senior or partner" : "senior or partner"} in the team first.
                                 </span>
                               )}
                             </td>

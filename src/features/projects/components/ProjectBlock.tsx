@@ -9,7 +9,7 @@ import ProjectLogButton from "@/features/activity-log/components/ProjectLogButto
 // slot at the band's right (given to SubList through the ToolSlot context), so there is no extra tool row under the band. Closed, the band shows
 // only the count. A click on the band's empty space opens and closes it, like the chevron button.
 export default function ProjectBlock({ id, code, name, client, count, countOk, defaultOpen, focus, first, children }: {
-  id: string; code: number; name: string; client?: string; count: string; countOk?: boolean;
+  id: string; code: number | string; name: string; client?: string; count: string; countOk?: boolean;
   // focus: set (to a new value for each pick) when this project was picked in the search at the top.
   defaultOpen?: boolean; focus?: string; first?: boolean;
   children: React.ReactNode;

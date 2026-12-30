@@ -16,10 +16,10 @@ export type OverviewSub = {
   doer: { full_name: string } | null; reviewer: { full_name: string } | null;
   project: { id: string; status: string; client: { name: string }; team: { name: string } };
 };
-export type OverviewProject = { id: string; code: number; name: string; fee: number | null; fee_status: string | null; renewal_date: string | null; client: { name: string } };
+export type OverviewProject = { id: string; code: number; name: string; fee: number | null; fee_currency: string; fee_status: string | null; renewal_date: string | null; client: { name: string } };
 
 const SUB_FIELDS = "id, code, name, due, status, category, doer:profiles!subprojects_doer_id_fkey(full_name), reviewer:profiles!subprojects_reviewer_id_fkey(full_name), project:projects!inner(id, status, client:client_groups(name), team:teams(name))";
-const PROJECT_FIELDS = "id, code, name, fee, fee_status, renewal_date, client:client_groups(name)";
+const PROJECT_FIELDS = "id, code, name, fee, fee_currency, fee_status, renewal_date, client:client_groups(name)";
 
 type Db = Awaited<ReturnType<typeof supabaseServer>>;
 // The same filters serve the count and the list, so the two can never disagree.

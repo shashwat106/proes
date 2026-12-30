@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importProjects } from "@/features/imports/import.actions";
 import { type ImportProjectRow } from "@/features/imports/import.types";
-import { dmy, groupNo, inr, NONE } from "@/lib/utils/labels";
+import { dmy, groupNo, money, NONE } from "@/lib/utils/labels";
 import { type Existing, type Group, type Team, toRows } from "@/features/imports/project-rows";
 import { readRows } from "@/features/imports/read-file";
 import { IMPORT_LIMITS } from "@/config/business-rules";
@@ -48,7 +48,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
     start(async () => {
       const out: ImportProjectRow[] = good.map((g) => ({
         group: g.group!.id, code: g.number, name: g.name, team: g.team!.id, close: g.close, renewal: g.renewal,
-        fee_basis: "", fee_status: g.feeStatus, fee: g.fee,
+        fee_basis: "", fee_status: g.feeStatus, fee: g.fee, currency: g.currency,
       }));
       const r = await importProjects(out);
       if (!r.ok) return setErr(r.error);
@@ -56,7 +56,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
       router.refresh();
     });
 
-  const cols = [...(mode === "one" ? [] : ["Group"]), ...(numbered ? ["Project number"] : []), "Project name", "Team", "Close date (DD-MM-YYYY)", "Renewal date", "Fee status", "Fee (INR)"];
+  const cols = [...(mode === "one" ? [] : ["Group"]), ...(numbered ? ["Project number"] : []), "Project name", "Team", "Close date (DD-MM-YYYY)", "Renewal date", "Fee status", "Fee"];
   const template = () => {
     const sample = [...(mode === "one" ? [] : ["ABC Group"]), ...(numbered ? ["3801"] : []), "Tax audit FY 2027-28", teams[0]?.name ?? "Team A", "31-03-2028", "30-04-2028", "Likely to change", "150000"];
     const csv = [cols, sample].map((r) => r.map((c) => (/[",]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n";
@@ -126,7 +126,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
             </button>
             <div className="icols"><span className="sm">Columns, in this order</span>
               {cols.map((c, i) => <span key={c} className="chip"><span className="cn">{i + 1}</span>{c}</span>)}</div>
-            <p className="sm" style={{ margin: "10px 0 0" }}>Project name, team and close date are needed. Every project needs a fee. Renewal date can be left empty; an empty fee status means Likely to change.</p>
+            <p className="sm" style={{ margin: "10px 0 0" }}>Project name, team and close date are needed. Every project needs a fee, in rupees unless it says USD, like 750 USD. Renewal date can be left empty; an empty fee status means Likely to change.</p>
           </>
         )}
         {err && <p className="err" role="alert" style={{ marginTop: 12 }}>{err}</p>}
@@ -152,7 +152,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
                       <td>{r.name}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{r.team?.name ?? r.teamText}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{dmy(r.close)}</td>
-                      <td className="r" style={{ whiteSpace: "nowrap" }}>{r.fee ? inr(Number(r.fee)) : NONE}</td>
+                      <td className="r" style={{ whiteSpace: "nowrap" }}>{r.fee ? money(Number(r.fee), r.currency) : NONE}</td>
                       <td className="hide">{r.problem ?? ""}</td>
                     </tr>
                   ))}

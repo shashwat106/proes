@@ -504,7 +504,6 @@ html{scroll-padding-top:84px}
 .logt tr:last-child td{border-bottom:0}
 .logt td.w{width:130px;color:var(--mut);white-space:nowrap;padding-left:18px}
 .logt td.p{width:130px;font-weight:600}
-.logt td.ip{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 .logt.signs th{text-align:left;font-size:13px;font-weight:600;color:var(--mut);padding:10px;border-bottom:1px solid var(--line)}
 .logt.signs th:first-child{padding-left:18px}
 /* Activity log buttons (P1-19): the project pop-up is wider; the list scrolls inside it. */
@@ -669,6 +668,7 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 /* An open filter menu may stick out of a short project box, over the boxes below it. */
 .pcards>.pblock:has(.fmenu[open]){overflow:visible;position:relative;z-index:6}
 .pcards>.pblock:has(.fmenu[open])>.phd{border-radius:11px 11px 0 0}
+.feerow{display:grid;grid-template-columns:92px 1fr;gap:8px}
 .mwho{margin:0;padding:6px 10px 8px;font-size:13px;font-weight:600;border-bottom:1px solid var(--soft)}
 .chevb{display:grid;place-items:center;width:26px;height:26px;margin:0 -6px 0 -6px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer;flex:none}
 .chevb:hover{background:var(--soft);color:var(--ink)}

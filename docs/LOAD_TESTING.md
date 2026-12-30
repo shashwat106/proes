@@ -90,5 +90,6 @@ Each simulated person now signs in and out, has an address of their own, and has
 | 300 people at stress pace (75 s) | 2,747 | 0 | 0.12 s (pages queue) | 18.7 s |
 | Team list and filter menu fixes (2026-12-30), 300 people at a real pace | 1,746 | 0 | 0.08 s | 0.35 s |
 | Top bar and loading sign (2026-12-30), 300 people at a real pace, a shorter run | 1,243 | 0 | 0.04 s | 0.29 s |
+| Partner doers, USD fees, old numbers (2026-12-30), 300 people at a real pace | 1,257 | 0 | 0.02 s | 0.13 s |
 
 All 582 changes in the real-pace run were logged with an address.

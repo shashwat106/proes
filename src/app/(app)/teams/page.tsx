@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fdy, firmDate, isArchived, isoInDays } from "@/lib/utils/labels";
+import { fdy, firmDate, isArchived, isoInDays, projectNo } from "@/lib/utils/labels";
 import { cookies } from "next/headers";
 import { requireMe } from "@/lib/authentication/session";
 import { teamPeople, teamWork } from "@/features/subprojects/subproject.repository";
@@ -61,7 +61,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
   const closedCount = inView.length - openCount;
   const projects = inView.filter((p) => (p.status === "closed") === closedView)
     .sort((a, b) => (closedView ? b.code - a.code : a.code - b.code))
-    .filter((p) => !term || `${p.name} ${p.code} ${p.client.name}`.toLowerCase().includes(term));
+    .filter((p) => !term || `${p.name} ${projectNo(p)} ${p.client.name}`.toLowerCase().includes(term));
   // Anyone in a project's team can send it to the admin to close, once all its work is closed.
   const inTeam = (team: string) => (teamPpl[team] ?? []).some((x) => x.id === me.id);
   // Each project's subprojects, grouped once (not by searching the whole list for every project).
@@ -156,7 +156,7 @@ export default async function Teams({ searchParams }: { searchParams: Promise<{ 
                   const allClosed = ps.length > 0 && done === ps.length;
                   const boss = bossOf.includes(p.team_id);
                   return (
-                    <ProjectBlock key={p.id} id={p.id} code={p.code} name={p.name} client={p.client.name} first={i === 0}
+                    <ProjectBlock key={p.id} id={p.id} code={projectNo(p)} name={p.name} client={p.client.name} first={i === 0}
                       count={closedView ? `Closed ${fdy(p.closed_at ? firmDate(p.closed_at) : p.close_date)}` : p.close_requested_at ? "Waiting to close" : !ps.length ? "No subprojects" : allClosed ? "All closed" : `${open} open`} countOk={!closedView && allClosed && !member}
                       defaultOpen={!!term || sp.open === p.id} focus={sp.open === p.id ? sp.k ?? "1" : undefined}>
                       {closedView ? (

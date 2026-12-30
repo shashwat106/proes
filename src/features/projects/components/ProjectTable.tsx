@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fdy, inr, projectState } from "@/lib/utils/labels";
+import { fdy, projectState, money, projectNo } from "@/lib/utils/labels";
 import type { ProjectRow } from "../project.types";
 
 
@@ -24,13 +24,13 @@ export default function ProjectTable({ list, showClient = true, showRenewal = fa
             const st = projectState(p, p.progress);
             return (
               <tr key={p.id}>
-                <td className="num">{p.code}</td>
+                <td className="num">{projectNo(p)}</td>
                 <td><Link className="pl2" href={`/projects/${p.id}`}>{p.name}</Link>{showClient && p.client && <span className="reg">{p.client.name}</span>}</td>
                 <td className="hide">{p.team.name}</td>
                 <td className="hide">{fdy(p.close_date)}</td>
                 {showRenewal && <td className="hide">{fdy(p.renewal_date ?? null)}</td>}
                 {bar ? <td><Progress p={p} /></td> : <td className={`sm ${st.tone}`}>{st.text}</td>}
-                <td className="r hide">{inr(p.fee)}</td>
+                <td className="r hide">{money(p.fee, p.fee_currency)}</td>
               </tr>
             );
           })}

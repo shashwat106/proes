@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isUuid } from "@/lib/validation/ids";
 import { requireMe } from "@/lib/authentication/session";
-import { groupNo, inr } from "@/lib/utils/labels";
+import { groupNo, money } from "@/lib/utils/labels";
 import ProjectTable from "@/features/projects/components/ProjectTable";
 import { groupById } from "@/features/client-groups/group.repository";
 import { groupProjects } from "@/features/projects/project.repository";
@@ -19,7 +19,8 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const [g, projects] = await Promise.all([groupById(id), groupProjects(id)]);
   if (!g) notFound();
   const active = projects.filter((p) => p.status === "active");
-  const fees = active.reduce((n, p) => n + (p.fee ?? 0), 0);
+  // Rupees and dollars are never added together.
+  const fees = (["INR", "USD"] as const).map((c) => [c, active.reduce((n, p) => n + (p.fee_currency === c ? p.fee ?? 0 : 0), 0)] as const).filter(([, sum]) => sum > 0);
 
   return (
     <>
@@ -38,7 +39,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       <div className="pmeta">
         <span><b>{active.length}</b> active</span>
         <span><b>{projects.length - active.length}</b> closed</span>
-        {fees > 0 && <span>Active fees <b>{inr(fees)}</b></span>}
+        {fees.length > 0 && <span>Active fees <b>{fees.map(([c, sum]) => money(sum, c)).join(" + ")}</b></span>}
       </div>
       <div className="card">
         {projects.length === 0

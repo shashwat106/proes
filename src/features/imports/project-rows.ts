@@ -1,14 +1,15 @@
 import { groupNo } from "@/lib/utils/labels";
 import { DEFAULT_FEE_STATUS, FEE_STATUS } from "@/config/statuses";
+import type { Currency } from "@/types";
 import { isHeaderRow, toIso } from "@/lib/utils/sheet";
-import { parseFee } from "@/features/projects/project.validation";
+import { parseMoney } from "@/features/projects/project.validation";
 
 export type Group = { id: string; code: number; name: string };
 export type Team = { id: string; name: string };
-export type Existing = { group: string; name: string; code: number };
+export type Existing = { group: string; name: string; code: number | string };
 export type Row = {
   line: number; groupText: string; group?: Group; number: string; name: string; teamText: string; team?: Team;
-  close: string; renewal: string; feeStatus: string; fee: string; problem?: string;
+  close: string; renewal: string; feeStatus: string; fee: string; currency: Currency; problem?: string;
 };
 
 const norm = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
@@ -56,7 +57,7 @@ export function toRows(data: unknown[][], target: string, groups: Group[], teams
     const feeStatusText = String(fs ?? "");
     // Empty fee status means "Likely to change", the same default as the Create project form.
     const feeStatus = feeStatusText ? pickFrom(FEE_STATUS, feeStatusText) ?? "" : DEFAULT_FEE_STATUS;
-    const fee = parseFee(String(fe ?? ""));
+    const fee = parseMoney(String(fe ?? ""));
     const feeOk = !("error" in fee);
     const key = `${group?.id}|${norm(name)}`;
     const rowProblem =
@@ -77,7 +78,7 @@ export function toRows(data: unknown[][], target: string, groups: Group[], teams
     const problem = rowProblem ?? (dup ? "This group already has a project with this name" : taken ? `Project number ${number} is already used` : undefined);
     out.push({
       line: i + 1, groupText, group, number, name, teamText, team, close, renewal,
-      feeStatus, fee: feeOk && fee.fee != null ? String(fee.fee) : "", problem,
+      feeStatus, fee: feeOk && fee.fee != null ? String(fee.fee) : "", currency: feeOk ? fee.currency : "INR", problem,
     });
   });
   return out;

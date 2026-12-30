@@ -1,5 +1,6 @@
 // Shapes shared across features. Feature-only shapes live in the feature's own *.types.ts.
 
+export type Currency = "INR" | "USD";
 export type Role = "partner" | "admin" | "senior" | "member";
 export type Me = { id: string; email: string; full_name: string; role: Role | null; active: boolean; left_at: string | null };
 

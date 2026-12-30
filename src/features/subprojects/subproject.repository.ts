@@ -37,14 +37,14 @@ export async function projectSubprojects(projectId: string): Promise<Sub[]> {
 // Projects of the teams on screen, and the subprojects of those in the current view (Open: active projects;
 // Closed: projects closed in the last year). The history of closed projects is not read for the Open view.
 export type TeamProject = {
-  id: string; code: number; name: string; status: string; team_id: string; close_requested_at: string | null;
+  id: string; code: number; code_suffix: string; name: string; status: string; team_id: string; close_requested_at: string | null;
   close_note: string | null; closed_at: string | null; close_date: string | null; client: { name: string };
 };
 export async function teamWork(teamIds: string[], view: "active" | "closed") {
   const db = await supabaseServer();
   const [projects, subs] = await Promise.all([
     allRows<TeamProject>((a, b) => db.from("projects")
-      .select("id, code, name, status, team_id, close_requested_at, close_note, closed_at, close_date, client:client_groups(name)")
+      .select("id, code, code_suffix, name, status, team_id, close_requested_at, close_note, closed_at, close_date, client:client_groups(name)")
       .in("team_id", teamIds).in("status", ["active", "closed"]).order("code").order("id").range(a, b)),
     allRows<Sub>((a, b) => db.from("subprojects").select(SUB_SELECT).in("project.team_id", teamIds).eq("project.status", view)
       .neq("approval", "rejected").order("due").order("id").range(a, b)),

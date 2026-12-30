@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { editProject } from "@/features/projects/project.actions";
+import type { Currency } from "@/types";
 import { FEE_STATUS } from "@/config/statuses";
 import GroupCombo from "@/features/client-groups/components/GroupCombo";
 
@@ -9,7 +10,7 @@ type Group = { id: string; code: number; name: string };
 type Team = { id: string; name: string };
 type Project = {
   id: string; name: string; client_group_id: string; team_id: string; close_date: string | null; renewal_date: string | null;
-  fee: number | null; fee_status: string | null;
+  fee: number | null; fee_currency: Currency; fee_status: string | null;
 };
 
 // "Edit project" on the project page: name, group, team, close and renewal dates, fee and fee status. The fee is
@@ -23,7 +24,8 @@ export default function EditProject({ project, groups, teams }: { project: Proje
   const [err, setErr] = useState("");
   const initial = () => ({
     name: project.name, group: project.client_group_id, team: project.team_id, close: project.close_date ?? "", renewal: project.renewal_date ?? "",
-    feeStatus: project.fee_status ?? "", fee: project.fee == null ? "" : project.fee.toLocaleString("en-IN", { maximumFractionDigits: 2 }),
+    feeStatus: project.fee_status ?? "", fee: project.fee == null ? "" : project.fee.toLocaleString(project.fee_currency === "USD" ? "en-US" : "en-IN", { maximumFractionDigits: 2 }),
+    currency: project.fee_currency,
   });
   const [f, setF] = useState(initial);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -58,7 +60,7 @@ export default function EditProject({ project, groups, teams }: { project: Proje
               <div><label htmlFor="ep-c">Close date</label><input id="ep-c" type="date" className="in datef" value={f.close} onChange={set("close")} />
                 <div className="hint">Billing and archive moves with it while it is open</div></div>
               <div><label htmlFor="ep-r">Renewal date</label><input id="ep-r" type="date" className="in datef" value={f.renewal} min={f.close || undefined} onChange={set("renewal")} /></div>
-              <div><label htmlFor="ep-f">Fee (INR)</label><input id="ep-f" className="in r" inputMode="decimal" required value={f.fee} onChange={set("fee")} placeholder="For example 50,000" /></div>
+              <div><label htmlFor="ep-f">Fee</label><div className="feerow"><select className="in" aria-label="Currency" value={f.currency} onChange={set("currency")}><option value="INR">INR</option><option value="USD">USD</option></select><input id="ep-f" className="in r" inputMode="decimal" required value={f.fee} onChange={set("fee")} placeholder="For example 50,000" /></div></div>
               <div><label htmlFor="ep-s">Fee status</label>
                 <select id="ep-s" className="in" value={f.feeStatus} onChange={set("feeStatus")}>
                   {!f.feeStatus && <option value="">Pick a fee status</option>}

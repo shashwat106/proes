@@ -18,7 +18,7 @@ export async function createProject(f: NewProjectInput, subs: { name: string; du
   const db = await supabaseServer();
   const project = {
     _name: f.name, _client_group: f.group, _team: f.team, _close: f.close, _renewal: f.renewal || null,
-    _fee_basis: null, _fee_status: f.feeStatus || null, _fee: "fee" in fee ? fee.fee : null,
+    _fee_basis: null, _fee_status: f.feeStatus || null, _fee: "fee" in fee ? fee.fee : null, _currency: f.currency,
   };
   const { data, error } = subs.length
     ? await db.rpc("create_project_with_subprojects", { ...project, _subs: subs.map((s) => ({ name: s.name, due: s.due })) })
@@ -36,7 +36,7 @@ export async function editProject(id: string, f: EditProjectInput): Promise<Resu
   const fee = parseFee(f.fee);
   return rpc("edit_project", {
     _project: id, _name: f.name, _client_group: f.group, _team: f.team, _close: f.close, _renewal: f.renewal || null,
-    _fee_status: f.feeStatus || null, _fee: "fee" in fee ? fee.fee : null,
+    _fee_status: f.feeStatus || null, _fee: "fee" in fee ? fee.fee : null, _currency: f.currency,
   });
 }
 

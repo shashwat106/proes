@@ -99,12 +99,15 @@ select pg_temp.expect((select reviewer_id from public.subprojects where code = '
   'member changes the reviewer on her own subproject (to the partner in her team)');
 select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-102'), null, pg_temp.pid('kabir@acupro.in'))$$,
   'a team member cannot be the reviewer (2026-12-21)');
-select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-106'), pg_temp.pid('vikram@acupro.in'), null)$$,
-  'a partner cannot be the doer (2026-12-21)');
+savepoint partner_doer;
+select public.reassign_subproject(pg_temp.sid('20015-106'), pg_temp.pid('vikram@acupro.in'), pg_temp.pid('arjun@acupro.in'));
+select pg_temp.expect((select doer_id = pg_temp.pid('vikram@acupro.in') from public.subprojects where code = '20015-106'), 'a partner can be the doer (2026-12-30)');
+select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20015-106'), null, pg_temp.pid('vikram@acupro.in'))$$, 'but never the doer and reviewer of the same work');
+rollback to savepoint partner_doer;
 select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Bad reviewer', 'statutory', current_date + 10,
   auth.uid(), pg_temp.pid('kabir@acupro.in'))$$, 'new work cannot have a team member as reviewer');
 select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Bad doer', 'statutory', current_date + 10,
-  pg_temp.pid('vikram@acupro.in'), pg_temp.pid('arjun@acupro.in'))$$, 'new work cannot have a partner as doer');
+  pg_temp.pid('neha@acupro.in'), pg_temp.pid('arjun@acupro.in'))$$, 'new work cannot have an admin as doer');
 select pg_temp.blocked($$select public.create_subproject('44444444-0000-0000-0000-000000020015', 'Same person', 'statutory', current_date + 10,
   pg_temp.pid('arjun@acupro.in'), pg_temp.pid('arjun@acupro.in'))$$, 'a senior cannot be both doer and reviewer of one subproject');
 select pg_temp.blocked($$select public.reassign_subproject((select id from public.subprojects where code = '20019-101'), auth.uid(), null)$$,
@@ -216,7 +219,10 @@ select pg_temp.blocked($$select public.change_due(pg_temp.sid('20024-102'), curr
 select public.reassign_subproject(pg_temp.sid('20019-101'), null, auth.uid());
 select pg_temp.expect((select reviewer_id from public.subprojects where code = '20019-101') = auth.uid(), 'a partner in the team can be the reviewer');
 select public.reassign_subproject(pg_temp.sid('20019-101'), null, pg_temp.pid('meera@acupro.in'));
-select pg_temp.blocked($$select public.reassign_subproject(pg_temp.sid('20019-101'), auth.uid(), null)$$, 'but not the doer');
+savepoint pd2;
+select public.reassign_subproject(pg_temp.sid('20019-101'), auth.uid(), null);
+select pg_temp.expect((select doer_id = auth.uid() from public.subprojects where code = '20019-101'), 'or the doer (2026-12-30)');
+rollback to savepoint pd2;
 select pg_temp.expect(not exists (select 1 from pg_proc where proname in ('decide_project', 'decide_subproject')), 'no approval functions exist');
 
 -- ------------------------------------------------------------ admin: Neha
@@ -457,7 +463,7 @@ update public.projects set close_requested_at = null where id = current_setting(
 select pg_temp.blocked($$insert into public.projects (name, client_group_id, team_id, status, created_by) values ('Raw insert', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', 'active', pg_temp.pid('neha@acupro.in'))$$,
   'the database itself refuses a project with no fee');
 select pg_temp.expect(not exists (select 1 from public.projects where fee is null), 'every project has a fee');
-select pg_temp.expect(not has_function_privilege('anon', 'public.edit_project(uuid, text, uuid, uuid, date, date, text, numeric)', 'execute'),
+select pg_temp.expect(not has_function_privilege('anon', 'public.edit_project(uuid, text, uuid, uuid, date, date, text, numeric, text)', 'execute'),
   'signed-out visitors cannot edit projects');
 
 -- ------------------------------------------------------------ Edit project moves a project to another team (question 48, 2026-12-22)
@@ -635,8 +641,10 @@ select pg_temp.expect(not exists (select 1 from public.projects where team_id = 
 select pg_temp.as_user('neha@acupro.in');
 select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('arjun@acupro.in'), 'member', true)$$,
   'a senior who reviews open work cannot become a team member (they could no longer review it)');
-select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('riya@acupro.in'), 'partner', true)$$,
-  'a team member who does open work cannot become a partner (partners do not do the work)');
+savepoint riya_partner;
+select public.set_user_level(pg_temp.pid('riya@acupro.in'), 'partner', true);
+select pg_temp.expect((select role from public.profiles where email = 'riya@acupro.in') = 'partner', 'a team member who does open work can become a partner and keeps it (2026-12-30)');
+rollback to savepoint riya_partner;
 select pg_temp.blocked($$select public.set_user_level(pg_temp.pid('vikram@acupro.in'), 'member', true)$$,
   'a partner who reviews open work cannot become a team member');
 select public.set_user_level(pg_temp.pid('pooja@acupro.in'), 'senior', true);
@@ -653,7 +661,7 @@ create function pg_temp.items(_who text, variadic _to text[]) returns jsonb lang
     select p.id from unnest(_to) with ordinality c(email, n) join public.profiles p on p.email = c.email
     where exists (select 1 from public.team_members m where m.team_id = pr.team_id and m.user_id = p.id)
       and p.id is distinct from (case when s.doer_id = pg_temp.pid(_who) then s.reviewer_id else s.doer_id end)
-      and (case when s.doer_id = pg_temp.pid(_who) then p.role in ('member', 'senior') else p.role in ('senior', 'partner') end)
+      and (case when s.doer_id = pg_temp.pid(_who) then p.role in ('member', 'senior', 'partner') else p.role in ('senior', 'partner') end)
     order by c.n limit 1), pg_temp.pid(_to[1])))), '[]')
   from public.subprojects s join public.projects pr on pr.id = s.project_id
   where s.status <> 'closed' and pg_temp.pid(_who) in (s.doer_id, s.reviewer_id) $f$;
@@ -666,8 +674,8 @@ select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acu
   'a handover cannot make someone both doer and reviewer');
 select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'rohan@acupro.in'))$$,
   'work cannot go to someone who has left');
-select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'vikram@acupro.in'))$$,
-  'a doer''s work cannot go to a partner');
+select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'neha@acupro.in'))$$,
+  'work cannot go to an admin');
 select pg_temp.blocked($$select public.hand_over_and_leave(pg_temp.pid('sana@acupro.in'), current_date - 1, pg_temp.items('sana@acupro.in', 'riya@acupro.in'))$$,
   'work cannot go to someone outside the project''s team');
 select pg_temp.expect((select count(*) from public.subprojects where status <> 'closed' and doer_id = pg_temp.pid('sana@acupro.in')) > 0,
@@ -1168,6 +1176,48 @@ select pg_temp.expect((select name from public.projects where id = current_setti
 select pg_temp.blocked($$select public.create_project('   ', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2028-03-31', null, null, null, 1000)$$, 'a name of only spaces is still refused');
 reset role;
 select pg_temp.expect(not has_function_privilege('anon', 'public.import_groups(jsonb)', 'execute')
-  and not has_function_privilege('anon', 'public.create_project(text, uuid, uuid, date, date, text, text, numeric, int)', 'execute'), 'signed-out visitors can use neither');
+  and not has_function_privilege('anon', 'public.create_project(text, uuid, uuid, date, date, text, text, numeric, int, text)', 'execute'), 'signed-out visitors can use neither');
+
+-- ---------------------------------------------------------------- partner doers, fees in dollars, old numbers with letters (2026-12-30)
+insert into public.teams (id, name) values ('22222222-0000-0000-0000-0000000000e1', 'Partners only'), ('22222222-0000-0000-0000-0000000000e2', 'One member');
+insert into public.team_members (team_id, user_id)
+  select t::uuid, id from public.profiles, unnest(array['22222222-0000-0000-0000-0000000000e1', '22222222-0000-0000-0000-0000000000e2']) t
+  where role = 'partner' and active and left_at is null and email = 'vikram@acupro.in';
+insert into auth.users (id, email) values ('11111111-0000-0000-0000-0000000000e9', 'second.partner@acuproconsulting.com');
+update public.profiles set role = 'partner', active = true, full_name = 'Second Partner' where id = '11111111-0000-0000-0000-0000000000e9';
+insert into public.team_members (team_id, user_id) values ('22222222-0000-0000-0000-0000000000e1', '11111111-0000-0000-0000-0000000000e9'),
+  ('22222222-0000-0000-0000-0000000000e2', '11111111-0000-0000-0000-0000000000e9'), ('22222222-0000-0000-0000-0000000000e2', pg_temp.pid('kabir@acupro.in'));
+select pg_temp.as_user('neha@acupro.in');
+select public.create_project('Partners do it', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-0000000000e1', '2028-03-31', null, null, null, 1000);
+select pg_temp.expect((select s.doer_id is not null and s.reviewer_id is not null and s.doer_id <> s.reviewer_id from public.subprojects s join public.projects p on p.id = s.project_id where p.name = 'Partners do it'),
+  'a team with only partners gets one as doer and another as reviewer');
+select public.create_project('Member first ' || g, '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-0000000000e2', '2028-03-31', null, null, null, 1000) from generate_series(1, 12) g;
+select pg_temp.expect((select count(*) = 12 and bool_and(s.doer_id = pg_temp.pid('kabir@acupro.in')) from public.subprojects s join public.projects p on p.id = s.project_id where p.name like 'Member first %'),
+  'a blank doer never goes to a partner while a team member can do it');
+select set_config('test.usd', (public.create_project('Dollar fee', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2028-03-31', null, null, null, 750, null, 'USD')).id::text, true);
+select pg_temp.expect((select fee = 750 and fee_currency = 'USD' from public.projects where id = current_setting('test.usd')::uuid), 'a fee can be in dollars');
+select pg_temp.expect((select fee_currency = 'INR' from public.projects where name = 'Partners do it'), 'a fee is in rupees unless told otherwise');
+select pg_temp.blocked($$select public.create_project('Euro fee', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2028-03-31', null, null, null, 750, null, 'EUR')$$, 'no other currency is taken');
+select public.edit_project(current_setting('test.usd')::uuid, 'Dollar fee', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2028-03-31', null, null, 800);
+select pg_temp.expect((select fee = 800 and fee_currency = 'USD' from public.projects where id = current_setting('test.usd')::uuid), 'an edit that does not name a currency keeps it');
+select public.edit_project(current_setting('test.usd')::uuid, 'Dollar fee', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', '2028-03-31', null, null, 800, 'INR');
+select pg_temp.expect(exists (select 1 from pg_temp.log_rows('project.edit') where summary like '%fee USD 800 → INR 800'), 'changing only the currency is logged');
+select public.import_projects(jsonb_build_array(pg_temp.prow('Dollar import', '') || '{"currency": "USD"}'));
+select pg_temp.expect((select fee_currency = 'USD' from public.projects where name = 'Dollar import'), 'an import keeps the currency');
+reset role;
+insert into public.projects (code, code_suffix, name, client_group_id, team_id, status, created_by, fee, closed_at)
+  values (3797, 'R', 'Old lettered', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', 'closed', pg_temp.pid('neha@acupro.in'), 1, now());
+select pg_temp.blocked($$insert into public.projects (code, code_suffix, name, client_group_id, team_id, status, created_by, fee) values (3797, 'R', 'Twice', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', 'closed', pg_temp.pid('neha@acupro.in'), 1)$$, 'a number with the same letters is used once');
+select pg_temp.blocked($$insert into public.projects (code, code_suffix, name, client_group_id, team_id, status, created_by, fee) values (3797, '-1', 'Odd', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', 'closed', pg_temp.pid('neha@acupro.in'), 1)$$, 'only letters may follow the number');
+select pg_temp.as_user('neha@acupro.in');
+select public.import_projects(jsonb_build_array(pg_temp.prow('Plain number', '3797')));
+select public.import_subprojects(jsonb_build_array(jsonb_build_object('code', 3797, 'name', 'Goes to the plain one', 'due', '2028-03-31')));
+select pg_temp.expect((select p.name from public.subprojects s join public.projects p on p.id = s.project_id where s.name = 'Goes to the plain one') = 'Plain number', '3797 and 3797R are different projects; digits alone mean the plain one');
+select pg_temp.expect((select tab from public.project_list where search like '%3797r%') = 'closed', 'an old number is found by its letters');
+reset role;
+select pg_temp.expect(not has_function_privilege('anon', 'public.create_project(text, uuid, uuid, date, date, text, text, numeric, int, text)', 'execute')
+  and not has_function_privilege('anon', 'public.edit_project(uuid, text, uuid, uuid, date, date, text, numeric, text)', 'execute')
+  and not has_function_privilege('anon', 'public.create_project_with_subprojects(text, uuid, uuid, date, date, text, text, numeric, jsonb, text)', 'execute')
+  and not has_table_privilege('anon', 'public.project_list', 'select'), 'signed-out visitors can use none of the changed functions');
 
 rollback;
