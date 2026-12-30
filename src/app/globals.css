@@ -439,8 +439,16 @@ input.datef{background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://
 .dwrap .red{font-weight:600}
 /* ================================================================ demo parity (measured against the round 8 demo, 1280 wide) */
 body{line-height:1.45}
-.wrap.wide{max-width:1240px;padding:14px 24px 72px}
-.pillnav{margin-bottom:28px;background:rgba(var(--card-rgb),.9)}
+.wrap.wide{max-width:1240px;padding:0 24px 72px}
+/* The bar sits against the top edge, so nothing can show above it; the page shows faintly through it. */
+.pillnav{top:0;margin-bottom:28px;background:rgba(var(--card-rgb),.9);border-top:0;border-radius:0 0 16px 16px}
+/* What is scrolled to (a project picked in the search) stops below the bar. */
+html{scroll-padding-top:84px}
+/* The loading sign: a line along the bar's lower edge at once, the word after a quarter of a second. */
+.pillnav>[role=status]{position:absolute;inset:0;pointer-events:none}
+.ldbar{position:absolute;left:14px;right:14px;bottom:-1px;height:3px;border-radius:3px;overflow:hidden;background:var(--pick)}
+.ldbar::after{content:"";position:absolute;inset:0;width:35%;border-radius:3px;background:var(--blue);animation:m-load 900ms ease-in-out infinite}
+.ldtag{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:var(--blue);color:var(--on);font-size:13px;font-weight:600;box-shadow:0 6px 18px rgba(var(--shade-rgb),.18);pointer-events:none;animation:m-fade var(--t-enter) var(--ease-out) 250ms backwards}
 .pillnav .navl{height:38px;font-size:15px}
 .pillnav .navl.on{color:var(--blue2)}
 /* My work board */
@@ -743,6 +751,7 @@ html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar nev
    controls ease their colour on hover. Repeated work (ticking, filtering, sorting) stays instant (Motion Rules 2). */
 @keyframes m-in{from{opacity:0;transform:translateY(var(--rise))}to{opacity:1;transform:none}}
 @keyframes m-drop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes m-load{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 @keyframes m-fade{from{opacity:0}to{opacity:1}}
 @keyframes m-dlg{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes m-toast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -764,6 +773,7 @@ html{scrollbar-gutter:stable} /* short and long pages line up: the scrollbar nev
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
   .btn:active:not(:disabled){transform:none}
+  .ldbar::after{width:100%;animation:none}
 }
 /* Previous / Next under long lists */
 .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}

@@ -1,3 +1,5 @@
+import type { Role } from "@/types";
+
 // Fixed facts about the firm and the app's own names. Change them here, not in the code that uses them.
 
 // The firm works on India time. Never use the computer's own clock setting: a cloud server runs on UTC,
@@ -15,3 +17,11 @@ export const TEAMS_COOKIE = { name: "acupro_teams", maxAgeSeconds: 60 * 60 * 24 
 export const GROUP_CODE_BASE = 5000;
 // The firm's own client codes (9435) start here and show as they are. Numbers the app gives stop at 8999.
 export const FIRM_CODE_FROM = 9000;
+
+// The page each level lands on; the logo goes there too.
+export const HOME: Record<Role, string> = {
+  admin: "/teams",   // the teams' work, as the user chose
+  partner: "/overview",
+  senior: "/work",
+  member: "/work",
+};

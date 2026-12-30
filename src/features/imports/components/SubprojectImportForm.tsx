@@ -5,6 +5,7 @@ import { importSubprojects } from "@/features/imports/import.actions";
 import { dmy } from "@/lib/utils/labels";
 import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
 import { IMPORT_LIMITS } from "@/config/business-rules";
+import { showLoading } from "@/components/layout/show-loading";
 
 type Proj = { code: number; name: string; team: string };
 type Row = { line: number; code: string; name: string; due: string; proj?: Proj; problem?: string };
@@ -75,7 +76,7 @@ export default function SubprojectImportForm({ projects, initial, doneHref = "/p
       <div className="card" style={{ padding: 28 }}>
         <h2 style={{ margin: "0 0 6px" }}>{done} subproject{done === 1 ? "" : "s"} added</h2>
         <p className="sm" style={{ margin: "0 0 18px" }}>They show in each project as Not started. The team sets doer and reviewer with Select all.</p>
-        <div className="bar"><button className="btn" onClick={() => router.push(doneHref)}>Done</button>
+        <div className="bar"><button className="btn" onClick={() => { showLoading(doneHref); router.push(doneHref); }}>Done</button>
           <button className="btn o" onClick={() => { setDone(null); setFile(""); }}>Import another file</button></div>
       </div>
     );

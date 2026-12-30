@@ -41,7 +41,9 @@ A subproject has exactly these four statuses. No others.
 - Pop-ups are small and simple. Prefer editing in place, like Excel.
 - Reference screenshots are for **inspiration** (layout and sorting), not to copy. Redesign in the app's own style.
 - Remove anything that doesn't earn its place: labels, help text, extra buttons, extra counts.
-- **Top bar:** a clean, light floating bar with the Acupro mark, the page links, and your name and role with a sign-out icon.
+- **Loading sign** (30-12-2026): a moving line under the top bar as soon as someone clicks, and "Loading…" if the page takes over a quarter of a second. Links do it by themselves; before a `router.push` or `router.replace`, call `showLoading(address)`.
+- **Subprojects shows every project of the team on one page.** The user refused pages of 50 (30-12-2026): people may want to see more.
+- **Top bar:** fixed against the top edge so nothing shows above it, slightly see-through (the user likes that): a clean, light bar with the Acupro mark, the page links, and your name and role with a sign-out icon.
 - **Palette: Legal Eminence** (decision 0016, replacing 0014). Page `#F3F4F6`, cards white, project bands `#E9ECEF`, lines `#DEE2E6`, borders `#CED4DA`, ink `#212529`, muted `#5C636B`, accent navy `#1F2E4A`. Every colour is a token in `:root`; the CSS keeps old token names (`--blue` is the navy accent, `--linen` the band grey). Font: IBM Plex Sans, tabular figures.
 - Accountants care about speed and function, not decoration: minimal, clean and fast comes first.
 - **Edit where the value is shown.** Name, due date and doer → reviewer change in the row itself; no "Change" links behind menus.
@@ -294,7 +296,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 ## IP addresses and the sign-in log (2026-12-29)
 
 - **Every logged change keeps the IP address** it was made from, and **every sign-in, sign-out and idle sign-out** is a line in `sign_events` (time, person, address, device). Neither log can be edited or deleted.
-- **Only the admin sees addresses:** People & teams, Sign-ins tab, and a column on the Activity log page. Seniors, partners and members read the log without them; the database refuses, not only the page.
+- **Only the admin sees addresses:** the sign-in list (no tab, the user did not want it shown on People & teams; open `/admin?tab=signins`), and a column on the Activity log page. Seniors, partners and members read the log without them; the database refuses, not only the page.
 - **The live address comes from `do-connecting-ip`** (`src/lib/request/client-ip.ts`), which DigitalOcean's edge sets. Never use `x-forwarded-for` on live: a visitor can write it.
 - **Two addresses are kept.** `ip` is what the app sends; `gateway_ip` is what connected to Supabase. Someone who skips the app can fake the first, not the second.
 - The sign-in page tells people that this is recorded. Keep that line while the log exists.

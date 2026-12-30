@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { showLoading } from "@/components/layout/show-loading";
 
 // Search a list (projects by default: name, code or client). Filters as you type; the term stays in the address.
 export default function ListSearch({ label = "Search projects" }: { label?: string }) {
@@ -18,7 +19,9 @@ export default function ListSearch({ label = "Search projects" }: { label?: stri
       const next = new URLSearchParams(params.toString());
       if (v.trim()) next.set("q", v.trim()); else next.delete("q");
       const s = next.toString();
-      router.replace(s ? `${path}?${s}` : path, { scroll: false });
+      const to = s ? `${path}?${s}` : path;
+      showLoading(to);
+      router.replace(to, { scroll: false });
     }, 250);
   };
 

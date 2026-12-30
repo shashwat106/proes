@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TEAMS_COOKIE } from "@/config/application";
+import { showLoading } from "@/components/layout/show-loading";
 
 // Remember the choice on this computer, so Teams opens the same way next time.
 // Only team ids are stored; the server checks them against the teams this person may see.
@@ -30,6 +31,7 @@ export default function TeamPicker({ teams, selected }: { teams: { id: string; n
     const keep = new URLSearchParams(window.location.search);
     const next = new URLSearchParams({ t: ids.join(",") });
     ["view", "show", "mine"].forEach((k) => { const v = keep.get(k); if (v) next.set(k, v); });
+    showLoading(`/teams?${next}`);
     router.push(`/teams?${next}`);
   };
   const toggle = (id: string) => {

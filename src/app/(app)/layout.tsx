@@ -5,6 +5,8 @@ import { idleLogoutMinutes } from "@/lib/database/settings";
 import { myTeamNames } from "@/features/teams/team.repository";
 import { signOut } from "@/features/authentication/auth.actions";
 import Nav from "@/components/layout/Nav";
+import LoadingBar from "@/components/layout/LoadingBar";
+import { HOME } from "@/config/application";
 import IdleLogout from "@/features/authentication/components/IdleLogout";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -34,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="wrap wide">
       <header className="pillnav">
-        <Link href="/" className="logo" aria-label="Acupro Consulting, home">
+        <Link href={HOME[me.role]} className="logo" aria-label="Acupro Consulting, home">
           <Image className="wm" src="/brand/acupro-consulting-logo.png" alt="" width={80} height={35} priority />
           <Image className="mk" src="/brand/acupro-mark.png" alt="" width={30} height={30} />
         </Link>
@@ -48,6 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </button>
           </form>
         </div>
+        <LoadingBar />
       </header>
       {children}
       <IdleLogout minutes={minutes} />

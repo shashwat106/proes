@@ -7,6 +7,7 @@ import { fd } from "@/lib/utils/labels";
 import StatusTag from "@/components/ui/StatusTag";
 import { remember } from "@/features/teams/components/TeamPicker";
 import type { Status } from "@/types";
+import { showLoading } from "@/components/layout/show-loading";
 
 // The search at the top of Subprojects (decision 0021). As you type, a list of matching projects and subprojects from
 // every team you can see appears under the box and updates as you go. Picking one shows its team (it stays on screen if
@@ -47,7 +48,9 @@ export default function WorkSearch({ shown }: { shown: string[] }) {
     if (v.trim()) next.set("q", v.trim()); else next.delete("q");
     ["open", "sub", "k"].forEach((k) => next.delete(k));
     const s = next.toString();
-    router.replace(s ? `${path}?${s}` : path, { scroll: false });
+    const to = s ? `${path}?${s}` : path;
+    showLoading(to);
+    router.replace(to, { scroll: false });
   };
 
   const go = (team: string, project: string, sub?: string) => {
@@ -61,6 +64,7 @@ export default function WorkSearch({ shown }: { shown: string[] }) {
     if (sub) next.set("sub", sub); else next.delete("sub");
     next.set("k", String((Number(params.get("k")) || 0) + 1));   // a fresh pick opens again even if it is the same item
     setQ(""); setFound(null); setOpen(false);
+    showLoading(`${path}?${next}`);
     router.push(`${path}?${next}`, { scroll: false });
   };
 

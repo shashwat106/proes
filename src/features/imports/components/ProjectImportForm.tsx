@@ -7,6 +7,7 @@ import { dmy, groupNo, inr, NONE } from "@/lib/utils/labels";
 import { type Existing, type Group, type Team, toRows } from "@/features/imports/project-rows";
 import { readRows } from "@/features/imports/read-file";
 import { IMPORT_LIMITS } from "@/config/business-rules";
+import { showLoading } from "@/components/layout/show-loading";
 
 // Import projects from Excel (.xlsx or .csv), built like the subproject import.
 //  * One group picked at the top: every row is a project for it.
@@ -70,7 +71,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
       <div className="card" style={{ padding: 28 }}>
         <h2 style={{ margin: "0 0 6px" }}>{done} project{done === 1 ? "" : "s"} added</h2>
         <p className="sm" style={{ margin: "0 0 18px" }}>Each one is Active, has its own number, and starts with Billing and archive. Add their subprojects next.</p>
-        <div className="bar"><button className="btn" onClick={() => router.push(doneHref)}>Done</button>
+        <div className="bar"><button className="btn" onClick={() => { showLoading(doneHref); router.push(doneHref); }}>Done</button>
           <button className="btn o" onClick={() => { setDone(null); setFile(""); }}>Import another file</button></div>
       </div>
     );

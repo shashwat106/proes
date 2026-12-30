@@ -7,6 +7,7 @@ import { DEFAULT_FEE_STATUS, FEE_STATUS } from "@/config/statuses";
 import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
 import GroupDialog from "@/features/client-groups/components/GroupDialog";
 import GroupCombo from "@/features/client-groups/components/GroupCombo";
+import { showLoading } from "@/components/layout/show-loading";
 
 type Group = { id: string; code: number; name: string };
 type Team = { id: string; name: string };
@@ -64,6 +65,7 @@ export default function ProjectForm({ groups, teams, initialGroup = "" }: {
       if (!f.team) return setErr("Pick a team.");
       const r = await createProject(f, good.map((g) => ({ name: g.name, due: g.due })));
       if (!r.ok) return setErr(r.error);
+      showLoading(`/projects/${r.id}`);
       router.push(`/projects/${r.id}`);
     });
 

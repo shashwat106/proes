@@ -6,6 +6,7 @@ import { toGroupRows } from "@/features/imports/group-rows";
 import { readRows } from "@/features/imports/read-file";
 import { CLIENT_CATEGORIES } from "@/config/statuses";
 import { IMPORT_LIMITS } from "@/config/business-rules";
+import { showLoading } from "@/components/layout/show-loading";
 
 const COLS = ["Group name", "Client category", "Group code", "Active or inactive"];
 
@@ -53,7 +54,7 @@ export default function GroupImportForm({ existing }: { existing: { code: number
       <div className="card" style={{ padding: 28 }}>
         <h2 style={{ margin: "0 0 6px" }}>{done} group{done === 1 ? "" : "s"} added</h2>
         <p className="sm" style={{ margin: "0 0 18px" }}>Active groups can take projects now. Inactive ones are under Groups, Inactive.</p>
-        <div className="bar"><button className="btn" onClick={() => router.push("/groups")}>Done</button>
+        <div className="bar"><button className="btn" onClick={() => { showLoading("/groups"); router.push("/groups"); }}>Done</button>
           <button className="btn o" onClick={() => { setDone(null); setFile(""); }}>Import another file</button></div>
       </div>
     );

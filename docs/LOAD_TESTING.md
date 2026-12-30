@@ -89,5 +89,6 @@ Each simulated person now signs in and out, has an address of their own, and has
 | The same after Admin-only project creation (2026-12-30, 60 s, laptop at 61% speed) | 1,274 | 0 | 0.03 s | 0.27 s |
 | 300 people at stress pace (75 s) | 2,747 | 0 | 0.12 s (pages queue) | 18.7 s |
 | Team list and filter menu fixes (2026-12-30), 300 people at a real pace | 1,746 | 0 | 0.08 s | 0.35 s |
+| Top bar and loading sign (2026-12-30), 300 people at a real pace, a shorter run | 1,243 | 0 | 0.04 s | 0.29 s |
 
 All 582 changes in the real-pace run were logged with an address.

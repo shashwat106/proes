@@ -8,8 +8,8 @@ import { signEvents } from "@/features/sign-ins/sign-in.repository";
 import SignIns from "@/features/sign-ins/components/SignIns";
 import { isUuid } from "@/lib/validation/ids";
 
-// People & teams, for the admin: three tabs. People lists everyone (Active and Left); Teams shows the team cards;
-// Sign-ins shows who signed in and out, when and from which address.
+// People & teams, for the admin: two tabs. People lists everyone (Active and Left); Teams shows the team cards.
+// The sign-in list has no tab, as the user asked (30-12-2026); it opens only at /admin?tab=signins, for the admin.
 export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; person?: string; p?: string }> }) {
   const me = await requireMe(["admin"]);
   const sp = await searchParams;
@@ -31,7 +31,6 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <Link href="/admin?tab=teams" className={tab === "teams" ? "on" : ""} aria-current={tab === "teams" ? "page" : undefined}>
             Teams <span className="bd">{teams.length}</span>
           </Link>
-          <Link href="/admin?tab=signins" className={tab === "signins" ? "on" : ""} aria-current={tab === "signins" ? "page" : undefined}>Sign-ins</Link>
         </nav>
       </div>
       {signs ? <SignIns {...signs} person={person} people={all} />
