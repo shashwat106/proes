@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setInTeam } from "@/features/employees/employee.actions";
 import { type P, type T, type M, teamsOf } from "@/features/employees/employee.model";
@@ -7,13 +7,32 @@ import { type P, type T, type M, teamsOf } from "@/features/employees/employee.m
 // The Team cell of the people table, edited where it is shown:
 // - admin: "All teams", not editable (admins are in every team);
 // - everyone else (team member, senior, partner): any number of teams, ticked one by one; each tick saves.
+// The list always fits the screen (it scrolls inside itself) and closes when the page scrolls, so it can never
+// be left standing under someone else's row. It also carries the person's name.
 export default function TeamCell({ person, teams, members, disabled, onMsg }: {
   person: P; teams: T[]; members: M[]; disabled: boolean; onMsg: (m: string) => void;
 }) {
   const router = useRouter();
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const [at, setAt] = useState<React.CSSProperties | null>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const [busy, start] = useTransition();
   const mine = teamsOf(person, teams, members);
+  useEffect(() => {
+    if (!at) return;
+    const close = (e: Event) => { if (!(e.target instanceof Node && menu.current?.contains(e.target))) setAt(null); };
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => { window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
+  }, [at]);
+  // Below the button, or above it when there is more room there.
+  const place = (button: HTMLElement): React.CSSProperties => {
+    const r = button.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom - 16;
+    const above = r.top - 16;
+    return below < 280 && above > below
+      ? { top: "auto", bottom: window.innerHeight - r.top + 4, left: r.left, maxHeight: above }
+      : { top: r.bottom + 4, left: r.left, maxHeight: below };
+  };
 
   if (person.role === "admin") return <span className="sm">All teams</span>;
   const label = mine.map((t) => t.name).join(", ");
@@ -31,15 +50,16 @@ export default function TeamCell({ person, teams, members, disabled, onMsg }: {
     <>
       <button className={`tcell ${label ? "" : "need"}`} aria-haspopup="true" aria-expanded={!!at}
         aria-label={`Team for ${person.full_name}: ${label || "unassigned"}, change`}
-        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(at ? null : { top: r.bottom + 4, left: r.left }); }}>
+        onClick={(e) => setAt(at ? null : place(e.currentTarget))}>
         <span>{label || "Unassigned"}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {at && (
         <>
-          <div style={{ position: "fixed", inset: 0, zIndex: 25 }} onMouseDown={() => setAt(null)} onWheel={() => setAt(null)} />
-          <div className="menu" role="group" aria-label={`Team for ${person.full_name}`} style={{ position: "fixed", top: at.top, left: at.left, right: "auto", zIndex: 26 }}
+          <div style={{ position: "fixed", inset: 0, zIndex: 25 }} onMouseDown={() => setAt(null)} />
+          <div ref={menu} className="menu" role="group" aria-label={`Team for ${person.full_name}`} style={{ position: "fixed", right: "auto", zIndex: 26, overflowY: "auto", overscrollBehavior: "contain", ...at }}
             onKeyDown={(e) => { if (e.key === "Escape") setAt(null); }}>
+            <p className="mwho">{person.full_name}</p>
             {teams.map((t, i) => (
               <label key={t.id}>
                 <input type="checkbox" className="ck" checked={isIn(t)} disabled={busy} autoFocus={i === 0} onChange={(e) => toggle(t, e.target.checked)} />

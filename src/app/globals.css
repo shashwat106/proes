@@ -658,6 +658,10 @@ h1{font-size:28px;font-weight:600;line-height:1.15}
 /* Project band as a client block (ProjectBlock): open/close by the chevron or the band; tools on the band while open (0021). */
 .pcards>.pblock>.phd{border-top:0;padding:13px 18px;min-height:62px;cursor:pointer}
 .pcards>.pblock>.phd:hover{background:var(--band-hover)}
+/* An open filter menu may stick out of a short project box, over the boxes below it. */
+.pcards>.pblock:has(.fmenu[open]){overflow:visible;position:relative;z-index:6}
+.pcards>.pblock:has(.fmenu[open])>.phd{border-radius:11px 11px 0 0}
+.mwho{margin:0;padding:6px 10px 8px;font-size:13px;font-weight:600;border-bottom:1px solid var(--soft)}
 .chevb{display:grid;place-items:center;width:26px;height:26px;margin:0 -6px 0 -6px;padding:0;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer;flex:none}
 .chevb:hover{background:var(--soft);color:var(--ink)}
 .chevb:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
