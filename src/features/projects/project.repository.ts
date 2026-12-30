@@ -74,12 +74,12 @@ export async function waitingToClose(): Promise<Waiting[]> {
   }));
 }
 
-// Names already used in each group (Import projects warns about repeats).
+// Names already used in each group, and the project numbers in use (Import projects warns about repeats).
 export async function existingProjectNames() {
   const db = await supabaseServer();
-  const rows = await allRows<{ client_group_id: string; name: string }>((a, b) =>
-    db.from("projects").select("client_group_id, name").in("status", ["active", "closed"]).order("id").range(a, b));
-  return rows.map((e) => ({ group: e.client_group_id, name: e.name }));
+  const rows = await allRows<{ client_group_id: string; name: string; code: number }>((a, b) =>
+    db.from("projects").select("client_group_id, name, code").in("status", ["active", "closed"]).order("id").range(a, b));
+  return rows.map((e) => ({ group: e.client_group_id, name: e.name, code: e.code }));
 }
 
 // Projects that can take new subprojects (active, not waiting to close), for Import subprojects.

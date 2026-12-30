@@ -34,6 +34,7 @@ export function checkNewProject(f: NewProjectInput): string | null {
 export function checkEditProject(f: EditProjectInput): string | null {
   if (!f.name.trim()) return "Add a project name.";
   if (!f.group) return "Pick a client group.";
+  if (!f.team) return "Pick a team.";
   if (!f.close) return "Add a close date.";
   if (f.renewal && f.renewal < f.close) return "The renewal date cannot be before the close date.";
   const fee = parseFee(f.fee);

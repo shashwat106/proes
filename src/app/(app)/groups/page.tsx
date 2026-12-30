@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMe } from "@/lib/authentication/session";
 import { groupNo } from "@/lib/utils/labels";
+import EditGroupButton from "@/features/client-groups/components/EditGroupButton";
 import NewGroupButton from "@/features/client-groups/components/NewGroupButton";
 import ListSearch from "@/components/shared/ListSearch";
 import ParamSelect from "@/components/shared/ParamSelect";
@@ -35,6 +36,7 @@ export default async function Groups({ searchParams }: { searchParams: Promise<{
         <h1 className="sr">Groups</h1>
         <div className="bar tl">
           <NewGroupButton />
+          <Link href="/projects/import?what=groups" className="btn o">Import</Link>
         </div>
         <div className="bar tr">
           {all.length > 0 && <ParamSelect name="cat" label="Client category" all="Every category" options={[...CLIENT_CATEGORIES, OLD]} />}
@@ -55,7 +57,7 @@ export default async function Groups({ searchParams }: { searchParams: Promise<{
           : groups.length === 0 ? <div className="empty">{term || cat ? "No group matches." : inactive ? "No deactivated groups." : "No active groups."}</div> : (
             <div className="tblwrap">
               <table className="tbl">
-                <thead><tr><th style={{ width: 84 }}>No.</th><th>Group</th><th className="hide">Client category</th><th className="r">Active</th><th className="r hide">Closed</th></tr></thead>
+                <thead><tr><th style={{ width: 84 }}>No.</th><th>Group</th><th className="hide">Client category</th><th className="r">Active</th><th className="r hide">Closed</th><th><span className="sr">Edit</span></th></tr></thead>
                 <tbody>
                   {groups.map((g) => {
                     const open = g.projects.filter((p) => p.status === "active").length;
@@ -67,6 +69,7 @@ export default async function Groups({ searchParams }: { searchParams: Promise<{
                         <td className="hide">{isCurrentCategory(g.category) ? g.category : <span className="sm" title="Edit the group to pick one of the new categories">{g.category} (old)</span>}</td>
                         <td className={`r ${open ? "" : "sm"}`}>{open}</td>
                         <td className="r hide sm">{closed}</td>
+                        <td className="r"><EditGroupButton group={{ id: g.id, code: groupNo(g.code), name: g.name, category: g.category }} /></td>
                       </tr>
                     );
                   })}

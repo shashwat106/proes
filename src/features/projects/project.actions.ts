@@ -7,8 +7,8 @@ import { IMPORT_LIMITS } from "@/config/business-rules";
 import { checkEditProject, checkNewProject, parseFee } from "./project.validation";
 import type { EditProjectInput, NewProjectInput } from "./project.types";
 
-// The admin, or a senior or partner in the team. The project starts with "Billing and archive" (added by the database).
-// With a subprojects file (admin and partners), the project and its subprojects go in as one transaction:
+// The admin only (the database checks). The project starts with "Billing and archive" (added by the database).
+// With a subprojects file, the project and its subprojects go in as one transaction:
 // if any subproject is refused, nothing is created and the error says why.
 export async function createProject(f: NewProjectInput, subs: { name: string; due: string }[] = []): Promise<Result & { id?: string }> {
   const problem = checkNewProject(f);
@@ -29,12 +29,13 @@ export async function createProject(f: NewProjectInput, subs: { name: string; du
 }
 
 // The admin, or a senior or partner in the project's team, while it is active and not waiting to close.
+// Moving it to another team: the admin, or a senior or partner in both teams (the database checks).
 export async function editProject(id: string, f: EditProjectInput): Promise<Result> {
   const problem = checkEditProject(f);
   if (problem) return fail(problem);
   const fee = parseFee(f.fee);
   return rpc("edit_project", {
-    _project: id, _name: f.name, _client_group: f.group, _close: f.close, _renewal: f.renewal || null,
+    _project: id, _name: f.name, _client_group: f.group, _team: f.team, _close: f.close, _renewal: f.renewal || null,
     _fee_status: f.feeStatus || null, _fee: "fee" in fee ? fee.fee : null,
   });
 }

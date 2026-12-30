@@ -16,7 +16,7 @@
 // Reads the account list (id, email, level) from the local database container with docker.
 // Needs the app running at --base and local Supabase running. Uses only Node built-ins and @supabase/supabase-js.
 import { execSync, spawnSync } from "node:child_process";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -75,12 +75,20 @@ if (!accounts.length) {
 
 // ------------------------------------------------------------------ auth
 const b64u = (s) => Buffer.from(s).toString("base64url");
+// The sign-in server refuses a token whose session it does not know, so each made-up session is put on its list first
+// (this computer's database only; they go when the load.% accounts are deleted).
+const sessionIds = new Map();
+function registerSessions(list) {
+  list.forEach((a) => sessionIds.set(a.id, randomUUID()));
+  psql(`insert into auth.sessions (id, user_id, created_at, updated_at, aal) values ${
+    list.map((a) => `('${sessionIds.get(a.id)}', '${a.id}', now(), now(), 'aal1')`).join(",")}`);
+}
 function mint(acc, lifetime) {
   const now = Math.floor(Date.now() / 1000);
   const head = b64u(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const body = b64u(JSON.stringify({
     aud: "authenticated", exp: now + lifetime, iat: now, iss: `${API}/auth/v1`, sub: acc.id, email: acc.email,
-    phone: "", role: "authenticated", aal: "aal1", amr: [{ method: "password", timestamp: now }], is_anonymous: false,
+    session_id: sessionIds.get(acc.id), phone: "", role: "authenticated", aal: "aal1", amr: [{ method: "password", timestamp: now }], is_anonymous: false,
     app_metadata: { provider: "email", providers: ["email"] }, user_metadata: { full_name: acc.full_name },
   }));
   const sig = createHmac("sha256", status.JWT_SECRET).update(`${head}.${body}`).digest("base64url");
@@ -224,10 +232,10 @@ const WEIGHTS = {
   partner: [
     ["page /overview", 10], ["page /overview tab", 8], ["page /projects", 6], ["page /projects tab", 3], ["page /teams", 6],
     ["page /log", 5], ["open subproject", 4], ["comment", 1], ["approve", 3], ["send back", 1], ["edit project", 1],
-    ["project log", 3], ["subproject log", 2], ["edit group", 1],
+    ["project log", 3], ["subproject log", 2], ["edit group", 1], ["move project", 1],
   ],
   admin: [
-    ["page /admin", 6], ["page /admin teams", 3], ["page /projects", 6], ["page /projects tab", 2], ["page /projects search", 2], ["page /close", 4],
+    ["page /admin", 6], ["page /admin teams", 3], ["page /admin sign-ins", 3], ["page /log", 3], ["page /projects", 6], ["page /projects tab", 2], ["page /projects search", 2], ["page /close", 4],
     ["export", 2], ["page /groups", 4], ["page /groups/[id]", 3], ["page /teams", 3],
     ["project log", 2], ["edit group", 1],
   ],
@@ -238,9 +246,11 @@ class Employee {
   constructor(acc, session) {
     this.acc = acc;
     this.cookie = authCookie(session);
+    // Each person has an address of their own (a range kept for examples), as the app sends it on.
+    this.ip = `198.18.${Math.floor(Math.random() * 256)}.${1 + Math.floor(Math.random() * 254)}`;
     this.sb = createClient(API, ANON, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      global: { headers: { Authorization: `Bearer ${session.access_token}` }, fetch: (u, o) => fetch(u, { ...o, signal: AbortSignal.timeout(TIMEOUT_MS) }) },
+      global: { headers: { Authorization: `Bearer ${session.access_token}`, "x-client-ip": this.ip }, fetch: (u, o) => fetch(u, { ...o, signal: AbortSignal.timeout(TIMEOUT_MS) }) },
     });
     this.mine = []; this.mineAt = 0;
     this.teamSubs = []; this.teamAt = 0;
@@ -253,7 +263,7 @@ class Employee {
   async page(path) {
     httpRequests++;
     const r = await fetch(BASE + path, {
-      headers: { cookie: this.cookie, accept: "text/html" }, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: { cookie: this.cookie, accept: "text/html", "x-forwarded-for": this.ip }, redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const html = await r.text();
     if (r.status >= 300 && r.status < 400) throw new Failure(`${path} redirected to ${r.headers.get("location")}`);
@@ -320,6 +330,7 @@ class Employee {
       case "page /projects search": return this.page(`/projects?q=${pick(["audit", "GST", "Kaveri", "2027", "200"])}&p=${pick(["1", "2", "3"])}`);
       case "page /admin": return this.page("/admin");
       case "page /admin teams": return this.page("/admin?tab=teams");
+      case "page /admin sign-ins": return this.page("/admin?tab=signins");
       case "page /close": return this.page("/close");
       case "page /groups": return this.page("/groups");
       case "page /groups/[id]": {
@@ -429,11 +440,28 @@ class Employee {
         const subs = this.acc.role === "partner" ? await this.anyOpen() : await this.teamWork();
         if (!subs.length) throw new Skip("no project to edit");
         const id = pick(subs).project_id;
-        const [p] = await db(this.sb.from("projects").select("id, name, client_group_id, close_date, renewal_date, fee_status, fee").eq("id", id));
+        const [p] = await db(this.sb.from("projects").select("id, name, client_group_id, team_id, close_date, renewal_date, fee_status, fee").eq("id", id));
         if (!p?.close_date) throw new Skip("project has no close date");
         const fee = Math.round(20 + Math.random() * 480) * 1000;
-        await db(this.sb.rpc("edit_project", { _project: p.id, _name: p.name, _client_group: p.client_group_id, _close: p.close_date,
-          _renewal: p.renewal_date, _fee_status: p.fee_status, _fee: fee }));
+        await db(this.sb.rpc("edit_project", { _project: p.id, _name: p.name, _client_group: p.client_group_id, _team: p.team_id,
+          _close: p.close_date, _renewal: p.renewal_date, _fee_status: p.fee_status, _fee: fee }));
+        return;
+      }
+      case "move project": {
+        // Edit project with another team (question 48): a partner moves a project between two of their teams.
+        // Open work gets people from the new team where needed (picked by the database).
+        const teams = await this.myTeams();
+        if (teams.length < 2) throw new Skip("in one team only");
+        const subs = await this.anyOpen();
+        if (!subs.length) throw new Skip("no project to move");
+        const id = pick(subs).project_id;
+        const [p] = await db(this.sb.from("projects").select("id, name, client_group_id, team_id, close_date, renewal_date, fee_status, fee")
+          .eq("id", id).eq("status", "active").is("close_requested_at", null));
+        if (!p?.close_date) throw new Skip("project not open to edit");
+        const to = pick(teams.filter((t) => t !== p.team_id));
+        await db(this.sb.rpc("edit_project", { _project: p.id, _name: p.name, _client_group: p.client_group_id, _team: to,
+          _close: p.close_date, _renewal: p.renewal_date, _fee_status: p.fee_status, _fee: p.fee }));
+        this.mine = [];
         return;
       }
       case "add, random people": {
@@ -474,6 +502,9 @@ class Employee {
     const table = WEIGHTS[this.acc.role] ?? WEIGHTS.member;
     // Everyone opens their first screen as they arrive.
     const first = { partner: "page /overview", admin: "page /admin" }[this.acc.role] ?? "page /work";
+    // Recorded as the app records it when someone signs in, and again as they leave.
+    const sign = (event) => timed(event.replace("_", " "), () => db(this.sb.rpc("record_sign_event", { _event: event, _device: "Load test" })));
+    await sign("sign_in");
     await timed(first, () => this.run(first));
     while (Date.now() < deadline) {
       await sleep((THINK_MIN + Math.random() * (THINK_MAX - THINK_MIN)) * 1000);
@@ -483,6 +514,7 @@ class Employee {
         if (await timed(a, () => this.run(a))) break;
       }
     }
+    await sign("sign_out");
   }
 }
 
@@ -499,6 +531,7 @@ async function main() {
 
   let sessions;
   if (AUTH === "signin") sessions = await signedInSessions(distinct, needUntil);
+  else registerSessions(distinct);
   const sessionFor = (acc) => (AUTH === "mint" ? mint(acc, SECONDS + 3600) : sessions[acc.email]);
 
   const roles = {};

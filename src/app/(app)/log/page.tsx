@@ -4,17 +4,18 @@ import { LOG_PAGE_LIMIT } from "@/config/business-rules";
 import { FIRM_TIME_ZONE } from "@/config/application";
 import { isUuid } from "@/lib/validation/ids";
 import { visibleTeams } from "@/features/teams/team.repository";
-import { latestChanges, type LogEntry as Entry } from "@/features/activity-log/activity-log.repository";
+import { changeIps, latestChanges, type LogEntry as Entry } from "@/features/activity-log/activity-log.repository";
 
 // The activity log is append-only in the database. Partners and admins see every team;
 // seniors, partners and team members see the teams they belong to. Entries are grouped by project,
-// most recently changed project first.
+// most recently changed project first. The admin also sees the IP address each change came from.
 
 export default async function Log({ searchParams }: { searchParams: Promise<{ team?: string }> }) {
   const me = await requireMe(["partner", "admin", "senior", "member"]);
   const asked = (await searchParams).team ?? "";
   const team = isUuid(asked) ? asked : "";
   const [teams, entries] = await Promise.all([visibleTeams(me), latestChanges(team)]);
+  const ips = me.role === "admin" ? await changeIps(entries.map((e) => e.id)) : null;
 
   // Entries arrive newest first, so a Map keeps projects in order of their latest change.
   const groups = new Map<string, Entry[]>();
@@ -56,6 +57,7 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ te
                         <td className="w">{when(e.at)}</td>
                         <td className="p">{e.actor?.full_name ?? "System"}</td>
                         <td>{e.summary}</td>
+                        {ips && <td className="ip">{ips.get(e.id) ?? ""}</td>}
                       </tr>
                     ))}
                   </tbody>

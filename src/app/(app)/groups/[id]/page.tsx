@@ -12,7 +12,8 @@ import { isCurrentCategory } from "@/config/statuses";
 // One client group and all its projects, newest first. Same list as the Projects page.
 // Edit group and Deactivate / Reactivate (review P1-05); a deactivated group offers no Create or Import.
 export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireMe(["admin", "partner"]);
+  const me = await requireMe(["admin", "partner"]);
+  const canCreate = me.role === "admin";
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const [g, projects] = await Promise.all([groupById(id), groupProjects(id)]);
@@ -30,8 +31,8 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         </div>
         <div className="bar">
           <GroupActions group={{ id: g.id, code: groupNo(g.code), name: g.name, category: g.category, active: g.active }} activeProjects={active.length} />
-          {g.active && <Link className="btn o" href={`/projects/import?what=projects&g=${g.id}`}>Import projects</Link>}
-          {g.active && <Link className="btn" href={`/projects/new?g=${g.id}`}>+ Create project</Link>}
+          {canCreate && g.active && <Link className="btn o" href={`/projects/import?what=projects&g=${g.id}`}>Import projects</Link>}
+          {canCreate && g.active && <Link className="btn" href={`/projects/new?g=${g.id}`}>+ Create project</Link>}
         </div>
       </div>
       <div className="pmeta">

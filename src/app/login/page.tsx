@@ -27,6 +27,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             Continue with Google
           </button>
         </form>
+        <p className="sm" style={{ marginTop: 14 }}>For security, the time, IP address and device of each sign-in are recorded.</p>
         {tests && <TestLogin />}
       </div>
     </main>

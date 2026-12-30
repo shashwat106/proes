@@ -25,7 +25,7 @@ A subproject has exactly these four statuses. No others.
 - There are four levels (renamed and reworked 2026-12-21, review P1-01, P1-02, P1-04):
   - **Partner** sees **only the teams they are in** (not every team), and reviews work there.
   - **Admin** handles people, teams, client groups and projects (create, import, close). On Subprojects the admin changes name, due date, doer and reviewer in place, adds subprojects and makes bulk changes, like the team (decision 0021); submitting, reviewing and reopening stay with the doer, reviewer and bosses.
-  - **Senior** (was Manager; "just the name is changed") can do everything a manager could, in the teams they are in: create projects, reopen work, mark Not applicable, change anyone's work.
+  - **Senior** (was Manager; "just the name is changed") can do everything a manager could, in the teams they are in: edit projects, reopen work, mark Not applicable, change anyone's work.
   - **Member** sees **all of their team's work** (not only their own), and their own work in any other team.
 - **Who is in which team** (2026-12-21, replaces decision 0017): **teams have no manager**. A team is a set of people, and **anyone except an admin can be in several teams** (team members, seniors and partners alike), or in none ("Unassigned"). **Admins are in every team** and are never added to one. The database enforces this (`20261221000100_seniors_and_team_roles.sql`).
 - **Doer and reviewer** (2026-12-21): the **doer is a Team member or a Senior**, the **reviewer a Senior or a Partner**, both from the **project's team**, and **never the same person**. The pickers offer only people who fit; the database refuses anything else (and refuses one person in both places even outside the app). Existing work that broke these rules keeps its people until someone changes it; only a change is checked. A level change is refused while the person holds open work the new level can't hold (for example a team member who does open work cannot become a Partner).
@@ -111,7 +111,7 @@ A subproject has exactly these four statuses. No others.
 
 Design: the "Acupro admin: projects" canvas. Admin nav (user's order, 16 Dec 2026): **Groups, Projects, Subprojects, People & teams, Activity log**. "Subprojects" is the teams' work page (`/teams`). There is no To close tab: projects waiting to close are under Projects → Waiting to close, and each opens the close page ("Waiting to close", `/close`) with "Review and close". **Activity log is always the last tab, at every level.** **The admin lands on Subprojects** after signing in (and from the logo).
 
-- **The admin creates projects** (a partner or senior can too, for the teams they are in). The form asks for: project name, group name, team, close date, renewal date, fee basis, fee status and fee. The project code is given automatically.
+- **Only the admin creates projects**, one at a time or by import (the user, 2026-12-30; partners and seniors could before, for their own teams). The form asks for: project name, group name, team, close date, renewal date, fee basis, fee status and fee. The project code is given automatically.
 - **No payment schedule** in the form.
 - **Close date** is the project's due date. **Renewal date** is when the engagement comes up for renewal. They replace start and end dates.
 - **Every new project gets one subproject automatically: "Billing and archive"**, due on the close date. It is the last step of the project.
@@ -213,7 +213,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 ## Create project form
 - **Group name is typed or picked:** typing narrows the list by name or number (G-001); arrow keys and Enter pick. If no group matches, the list offers **+ Create group "…"**, which opens the New group pop-up with that name filled in.
 - **Fee status starts at Likely to change.** There is **no fee basis** on the form, in project import or in Export (the user removed it). Old projects keep any basis they had.
-- **Import subprojects (optional, admin and partners):** pick an Excel file of Subproject name and Due date. The rows show before saving, bad ones in red and skipped, and the button says "Create project and N subprojects". If the project is created but the subprojects are refused, the project page says so and they can be imported again.
+- **Import subprojects (optional):** pick an Excel file of Subproject name and Due date. The rows show before saving, bad ones in red and skipped, and the button says "Create project and N subprojects". If the project is created but the subprojects are refused, the project page says so and they can be imported again.
 
 ## Closed projects and the Archive
 - **Archive = closed more than a year ago.** Nothing has to run: the database works it out from the closing time each time (`is_archived`), so a project moves to the Archive on its own, on the day it turns a year closed. A project closed before the closing time was recorded uses its close date.
@@ -275,7 +275,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 
 ## Project codes from the firm's list (2026-12-19)
 
-- Projects brought in from the firm's Excel keep its **Project Code** (3470, 3469, …). Their subprojects follow the app's pattern from that code (3470-101 is Billing and archive, then 3470-102, …). Projects created in the app go on from 20021, so the two never clash.
+- Projects brought in from the firm's Excel keep its **Project Code** (3470, 3469, …). Their subprojects follow the app's pattern from that code (3470-101 is Billing and archive, then 3470-102, …). Projects created in the app are numbered from **4000** (changed 2026-12-22; it was 20000). A number already used by an imported project is skipped, so the two never clash (`next_project_code`).
 
 ## Groups, send-back reasons and log buttons (2026-12-21)
 
@@ -283,3 +283,34 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 - **Edit group and Deactivate/Reactivate** are for the admin and partners. The group number never changes. A group with any active project (waiting to close counts) cannot be deactivated. A deactivated group is not offered when creating, importing or moving a project, and the database refuses it too.
 - **Sending work back needs a reason of at least 15 characters** (`SEND_BACK_MIN_CHARS`), checked in the window, on the server and in `act_on_subproject`. The reason is kept as the comment and shows in the work window.
 - **Activity log buttons:** on the project page and each project band (Project log and Subproject log tabs), and in each subproject window. They read through the same row rules as the Activity log page, so nobody sees more there than on that page. Group changes have no team, so only the admin sees them in the log.
+
+## Moving a project to another team (2026-12-22, question 48)
+
+- **Edit project has a Team field.** The admin can move a project to any team; a senior or partner only between teams they are in.
+- **Open work follows the new team.** A doer or reviewer who is in the new team (with access, the right level) stays. Anyone who is not is replaced at random from the new team, by the same rules as a blank pick, and each pick is logged. If keeping someone would leave the other side impossible (say the kept doer is the new team's only possible reviewer), both are picked again. If the new team has nobody who can be the doer or the reviewer, the move is refused and nothing changes.
+- **Closed work keeps its people.**
+- **The log:** the edit is logged under the new team ("team A → D, N open subprojects given people from the new team"), and the old team gets a line saying where the project went. Older log lines stay with the team they were made in.
+
+## IP addresses and the sign-in log (2026-12-29)
+
+- **Every logged change keeps the IP address** it was made from, and **every sign-in, sign-out and idle sign-out** is a line in `sign_events` (time, person, address, device). Neither log can be edited or deleted.
+- **Only the admin sees addresses:** People & teams, Sign-ins tab, and a column on the Activity log page. Seniors, partners and members read the log without them; the database refuses, not only the page.
+- **The live address comes from `do-connecting-ip`** (`src/lib/request/client-ip.ts`), which DigitalOcean's edge sets. Never use `x-forwarded-for` on live: a visitor can write it.
+- **Two addresses are kept.** `ip` is what the app sends; `gateway_ip` is what connected to Supabase. Someone who skips the app can fake the first, not the second.
+- The sign-in page tells people that this is recorded. Keep that line while the log exists.
+- A failure to record never blocks a sign-in; it is written to the server's log. **Refused sign-ins** (a personal Gmail) are not in this log, only in Supabase's own auth logs.
+
+## Importing groups, and the firm's own project numbers (2026-12-29)
+
+- **Groups page, Import** (admin and partners): an Excel or CSV file with **Group name, Client category, Group code, Active or inactive**, in that order. Name and category are needed.
+- **Group code** is the firm's own (9000 to 99999). Left empty, the app gives its next G- number. An empty last column means active.
+- It only adds groups. A name or code already in the app is shown in red and skipped; nothing existing is changed.
+- **Project import asks "Do the projects already have a number?"** "No, give new numbers" is the template as it always was. "Yes, use our numbers" adds one column, **Project number**, just before the project name; the project keeps that number, and an empty cell gets the app's next one.
+- A project number already in use is refused. Only the admin can import projects, and a number is set only by import; Create project always numbers automatically.
+- The whole file goes in or none of it, and every group and project is in the activity log.
+
+## Creating projects, project names, editing groups (2026-12-30)
+
+- **Only the admin creates or imports projects.** Partners and seniors see no Create project or Import projects button, and the database refuses them too. They still edit projects in their own teams; partners still import groups and subprojects.
+- **A project's name starts with a capital letter and has no stray spaces**, however it is typed or imported. Only the first letter changes; the rest (GST, FY, a client's own spelling) stays as written.
+- **Every row of the Groups list has an Edit link**: the same pop-up as Edit group on the group's own page (name and client category).

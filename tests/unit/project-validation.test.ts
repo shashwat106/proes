@@ -29,11 +29,12 @@ test("checkNewProject asks for what is missing", () => {
   assert.equal(checkNewProject({ ...ok, fee: "   " }), "Add the fee.");
 });
 
-test("checkEditProject needs a name, group, close date and fee, and renewal on or after close", () => {
-  const ok = { name: "Tax audit", group: "g", close: "2027-03-31", renewal: "", feeStatus: "Final", fee: "1,25,000" };
+test("checkEditProject needs a name, group, team, close date and fee, and renewal on or after close", () => {
+  const ok = { name: "Tax audit", group: "g", team: "t", close: "2027-03-31", renewal: "", feeStatus: "Final", fee: "1,25,000" };
   assert.equal(checkEditProject(ok), null);
   assert.equal(checkEditProject({ ...ok, name: " " }), "Add a project name.");
   assert.equal(checkEditProject({ ...ok, group: "" }), "Pick a client group.");
+  assert.equal(checkEditProject({ ...ok, team: "" }), "Pick a team.");
   assert.equal(checkEditProject({ ...ok, close: "" }), "Add a close date.");
   assert.equal(checkEditProject({ ...ok, renewal: "2027-01-01" }), "The renewal date cannot be before the close date.");
   assert.equal(checkEditProject({ ...ok, renewal: "2027-03-31" }), null);

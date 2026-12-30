@@ -217,3 +217,37 @@ From the firm's review (P1-05, P1-05A, P1-14, P1-19).
 - **Categories:** the five from the review. The 27 live groups with an old category (Private limited company, Public limited company, LLP) and the 32 with "Not set" are **not remapped**: an old category does not say which new one is right. They show as "(old)", the filter "Not set or old" finds them, and editing such a group asks for a new one. The category is in the export.
 - **Send back needs a reason of 15 characters or more**, counted after trimming spaces.
 - **Activity log buttons** read the existing log, narrowed to one project or subproject, under the same row rules. A new index (`activity_log_subproject_at`) keeps a subproject's log quick.
+
+
+## 0029: Edit project can change the team; app numbers from 4000 (22-12-2026)
+
+From the firm's review (question 48) and the owner.
+- **Team in Edit project**, through `edit_project` (it now takes `_team`). Admin: any team. Senior or partner: only between teams they are in, so nobody moves work out of sight of the people who can still change it.
+- **Open work is re-staffed only where needed.** People who fit the new team stay; the rest are left blank and `fill_blank_people` picks from the new team. This keeps the rule that doer and reviewer always come from the project's team without asking the mover to re-pick every row. Closed work keeps its names, like a handover.
+- **Numbers from 4000.** The counter restarts at 4000 and `next_project_code()` skips numbers already taken by imported projects. No live project had a number of 20000 or more, so nothing was renumbered.
+
+## 0030: IP addresses on changes, and a sign-in log (29-12-2026)
+
+The owner asked for IP tracking and login logs, for security.
+- **Column defaults, not new arguments.** The app sends the person's address as a header on every database request, and `activity_log.ip` / `gateway_ip` default to reading it. Every existing function logs it with no change.
+- **Column rights, not a second table.** `authenticated` may select every `activity_log` column except the two addresses. The admin reads them through `change_ips()`. A new column on `activity_log` must be granted by hand, or the app cannot read it.
+- **One line per session and event** (a unique key), taken from the signed token, so nobody can fill the log or write as someone else.
+- **Indexes:** the two lists on `sign_events`, and `activity_log (actor_id, at)` for "what did this person do". The other seven unindexed link columns (`created_by`, `decided_by`, ...) are never searched on and people are never deleted, so an index would only slow saving.
+- **Not decided:** how long to keep addresses. Nothing removes old ones yet.
+
+## 0031: Group import, and project numbers from the file (29-12-2026)
+
+The user asked for an Excel import for groups, and for imported projects to keep a number they already have.
+- **A choice, not a changed template.** Files made for the old project template must still work, so the number column appears only when "Yes, use our numbers" is picked.
+- **Group codes from a file must be 9000 or more.** The app's own numbers stop at 8999, so the two can never meet.
+- **Project numbers from a file may be any from 1 to 99999.** `next_project_code()` already steps over a number in use.
+- **`create_project` took one more optional input** instead of a second function, so every rule stays in one place. It refuses a number from anyone but the admin or a partner.
+- **The group lists are read in pages now.** The database returns at most 1,000 rows at a time, and import could take the firm past that.
+
+## 0032: Only the admin creates projects; tidy project names (30-12-2026)
+
+The user: "Senior can create the project in the current system. But, it should be allowed only to Admin."
+- **Partners lose it too, and project import with it.** "Only to Admin" leaves no one else, and an import that partners could still run would be a way round the rule.
+- **The database refuses, not only the screens.** `create_project` and `import_projects` check the level; hiding a button is not a rule.
+- **Names are tidied by a trigger on `projects`**, so Create, Import and Edit all give the same result.
+- **Only the first letter is changed.** Capitalising every word would turn "services for FY" into "Services For FY" and could break clients' own spellings.

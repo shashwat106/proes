@@ -4,25 +4,18 @@ import { useRouter } from "next/navigation";
 import { importProjects } from "@/features/imports/import.actions";
 import { type ImportProjectRow } from "@/features/imports/import.types";
 import { dmy, groupNo, inr, NONE } from "@/lib/utils/labels";
-import { DEFAULT_FEE_STATUS, FEE_STATUS } from "@/config/statuses";
-import { isHeaderRow, parseCsv, toIso } from "@/lib/utils/sheet";
-import { parseFee } from "@/features/projects/project.validation";
+import { type Existing, type Group, type Team, toRows } from "@/features/imports/project-rows";
+import { readRows } from "@/features/imports/read-file";
 import { IMPORT_LIMITS } from "@/config/business-rules";
-
-type Group = { id: string; code: number; name: string };
-type Team = { id: string; name: string };
-type Row = {
-  line: number; groupText: string; group?: Group; name: string; teamText: string; team?: Team;
-  close: string; renewal: string; feeStatus: string; fee: string; problem?: string;
-};
 
 // Import projects from Excel (.xlsx or .csv), built like the subproject import.
 //  * One group picked at the top: every row is a project for it.
 //  * "Several groups": the first column is the group (its name, or its number such as G-001).
+//  * "Use our project numbers": one more column, the firm's own number, which the project keeps. Empty = the app gives one.
 // Each project goes in as Active with its own code and "Billing and archive", exactly as if it had been
 // created by hand. Rows with a problem are shown in red and skipped.
 export default function ProjectImportForm({ groups, teams, existing, initialGroup, doneHref }: {
-  groups: Group[]; teams: Team[]; existing: { group: string; name: string }[]; initialGroup?: string; doneHref: string;
+  groups: Group[]; teams: Team[]; existing: Existing[]; initialGroup?: string; doneHref: string;
 }) {
   const router = useRouter();
   const pick = useRef<HTMLInputElement>(null);
@@ -30,10 +23,11 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
   const [data, setData] = useState<unknown[][] | null>(null);
   const [target, setTarget] = useState(initialGroup && groups.some((g) => g.id === initialGroup) ? initialGroup : "");
   const [mode, setMode] = useState<"one" | "many">("one");
+  const [numbered, setNumbered] = useState(false);
   const eff = mode === "one" ? target : "";
   const ready = mode === "many" || !!target;
   const group = groups.find((g) => g.id === target);
-  const rows = useMemo(() => (data && ready ? toRows(data, eff, groups, teams, existing) : null), [data, ready, eff, groups, teams, existing]);
+  const rows = useMemo(() => (data && ready ? toRows(data, eff, groups, teams, existing, numbered) : null), [data, ready, eff, groups, teams, existing, numbered]);
   const [over, setOver] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<number | null>(null);
@@ -44,24 +38,15 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
 
   const read = async (f: File) => {
     setErr(""); setDone(null); setFile(f.name);
-    try {
-      let raw: unknown[][];
-      if (/\.csv$/i.test(f.name)) raw = parseCsv(await f.text());
-      else if (/\.xlsx$/i.test(f.name)) {
-        const { readSheet } = await import("read-excel-file/browser");
-        raw = (await readSheet(f)) as unknown[][];
-      } else { setData(null); return setErr("Choose an .xlsx or .csv file."); }
-      if (!raw.some((r) => r.some((v) => String(v ?? "").trim()))) { setData(null); return setErr("The file has no rows."); }
-      setData(raw);
-    } catch {
-      setData(null); setErr("This file could not be read. Save it as .xlsx or .csv and try again.");
-    }
+    const r = await readRows(f);
+    if ("error" in r) { setData(null); return setErr(r.error); }
+    setData(r.rows);
   };
 
   const save = () =>
     start(async () => {
       const out: ImportProjectRow[] = good.map((g) => ({
-        group: g.group!.id, name: g.name, team: g.team!.id, close: g.close, renewal: g.renewal,
+        group: g.group!.id, code: g.number, name: g.name, team: g.team!.id, close: g.close, renewal: g.renewal,
         fee_basis: "", fee_status: g.feeStatus, fee: g.fee,
       }));
       const r = await importProjects(out);
@@ -70,13 +55,13 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
       router.refresh();
     });
 
-  const cols = [...(mode === "one" ? [] : ["Group"]), "Project name", "Team", "Close date (DD-MM-YYYY)", "Renewal date", "Fee status", "Fee (INR)"];
+  const cols = [...(mode === "one" ? [] : ["Group"]), ...(numbered ? ["Project number"] : []), "Project name", "Team", "Close date (DD-MM-YYYY)", "Renewal date", "Fee status", "Fee (INR)"];
   const template = () => {
-    const sample = [...(mode === "one" ? [] : ["ABC Group"]), "Tax audit FY 2027-28", teams[0]?.name ?? "Team A", "31-03-2028", "30-04-2028", "Likely to change", "150000"];
+    const sample = [...(mode === "one" ? [] : ["ABC Group"]), ...(numbered ? ["3801"] : []), "Tax audit FY 2027-28", teams[0]?.name ?? "Team A", "31-03-2028", "30-04-2028", "Likely to change", "150000"];
     const csv = [cols, sample].map((r) => r.map((c) => (/[",]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n") + "\n";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "projects-template.csv"; a.click();
+    a.download = numbered ? "projects-with-numbers-template.csv" : "projects-template.csv"; a.click();
     URL.revokeObjectURL(a.href);
   };
 
@@ -84,7 +69,7 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
     return (
       <div className="card" style={{ padding: 28 }}>
         <h2 style={{ margin: "0 0 6px" }}>{done} project{done === 1 ? "" : "s"} added</h2>
-        <p className="sm" style={{ margin: "0 0 18px" }}>Each one is Active, has its own code, and starts with Billing and archive. Add their subprojects next.</p>
+        <p className="sm" style={{ margin: "0 0 18px" }}>Each one is Active, has its own number, and starts with Billing and archive. Add their subprojects next.</p>
         <div className="bar"><button className="btn" onClick={() => router.push(doneHref)}>Done</button>
           <button className="btn o" onClick={() => { setDone(null); setFile(""); }}>Import another file</button></div>
       </div>
@@ -115,7 +100,18 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
       </section>
 
       <section className="isec">
-        <div className="ihd"><span className="stepn">2</span><h2>Add the Excel file</h2>
+        <div className="ihd"><span className="stepn">2</span><h2>Do the projects already have a number?</h2></div>
+        <div className="seg" role="radiogroup" aria-label="Project numbers">
+          <button role="radio" aria-checked={!numbered} className={numbered ? "" : "on"} onClick={() => setNumbered(false)}>No, give new numbers</button>
+          <button role="radio" aria-checked={numbered} className={numbered ? "on" : ""} onClick={() => setNumbered(true)}>Yes, use our numbers</button>
+        </div>
+        <p className="sm" style={{ margin: "12px 0 0" }}>{numbered
+          ? "The file has one more column, Project number, just before the project name. Leave it empty for a project that has no number yet, and the app gives one."
+          : "Every project gets the next number automatically."}</p>
+      </section>
+
+      <section className="isec">
+        <div className="ihd"><span className="stepn">3</span><h2>Add the Excel file</h2>
           <button className="lnk" style={{ marginLeft: "auto", fontSize: 13 }} onClick={template}>Download template</button></div>
         <input ref={pick} type="file" accept=".xlsx,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) read(f); e.target.value = ""; }} />
         {!rows && (
@@ -145,12 +141,13 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
             </div>
             <div className="tblwrap">
               <table className="tbl">
-                <thead><tr><th>Row</th>{!eff && <th>Group</th>}<th>Project</th><th>Team</th><th>Close</th><th className="r">Fee</th><th className="hide" /></tr></thead>
+                <thead><tr><th>Row</th>{!eff && <th>Group</th>}{numbered && <th>No.</th>}<th>Project</th><th>Team</th><th>Close</th><th className="r">Fee</th><th className="hide" /></tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.line} className={r.problem ? "bad" : ""}>
                       <td className="sm">{r.line}</td>
                       {!eff && <td>{r.group?.name ?? r.groupText}</td>}
+                      {numbered && <td className="num">{r.number || <span className="sm">New</span>}</td>}
                       <td>{r.name}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{r.team?.name ?? r.teamText}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{dmy(r.close)}</td>
@@ -176,69 +173,4 @@ export default function ProjectImportForm({ groups, teams, existing, initialGrou
       )}
     </div>
   );
-}
-
-const norm = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
-const pickFrom = (list: string[], v: string) => list.find((x) => norm(x) === norm(v));
-
-// Turn sheet rows into checked rows. With a group picked, a leading group column is ignored if it is there.
-function toRows(data: unknown[][], target: string, groups: Group[], teams: Team[], existing: { group: string; name: string }[]): Row[] {
-  const out: Row[] = [];
-  const seen = new Set<string>();
-  const findGroup = (v: string) => {
-    const n = norm(v);
-    return groups.find((g) => norm(g.name) === n || norm(groupNo(g.code)) === n || String(g.code) === n);
-  };
-  let first = true;
-  data.forEach((raw, i) => {
-    const cells = raw.map((v) => (v instanceof Date ? v : String(v ?? "").trim()));
-    if (!cells.some((v) => v)) return;
-    // Only the file's first filled row can be its heading row, and only if it reads like column names.
-    const heading = first && isHeaderRow(cells);
-    first = false;
-    if (heading) return;
-    let rest = cells;
-    let groupText = "";
-    let group: Group | undefined;
-    if (target) {
-      group = groups.find((g) => g.id === target);
-      if (cells.length >= 7 && findGroup(String(cells[0]))) rest = cells.slice(1);
-      groupText = group?.name ?? "";
-    } else {
-      groupText = String(cells[0] ?? "");
-      group = findGroup(groupText);
-      rest = cells.slice(1);
-    }
-    const [n, t, c, rn, fs, fe] = rest;
-    const close = toIso(c);
-    const renewal = toIso(rn);
-    const name = String(n ?? "");
-    const teamText = String(t ?? "");
-    const team = teams.find((x) => norm(x.name) === norm(teamText));
-    const feeStatusText = String(fs ?? "");
-    // Empty fee status means "Likely to change", the same default as the Create project form.
-    const feeStatus = feeStatusText ? pickFrom(FEE_STATUS, feeStatusText) ?? "" : DEFAULT_FEE_STATUS;
-    const fee = parseFee(String(fe ?? ""));
-    const feeOk = !("error" in fee);
-    const key = `${group?.id}|${norm(name)}`;
-    const rowProblem =
-      !group ? (target ? "Pick a group" : "No group with this name or number") :
-      !name ? "No project name" :
-      !team ? (teamText ? "No team with this name" : "No team") :
-      !close ? "Close date must be DD-MM-YYYY" :
-      rn && String(rn).trim() && !renewal ? "Renewal date must be DD-MM-YYYY" :
-      renewal && renewal < close ? "Renewal is before the close date" :
-      feeStatusText && !feeStatus ? `Fee status must be one of: ${FEE_STATUS.join(", ")}` :
-      !feeOk ? fee.error :
-      fee.fee == null ? "No fee" : undefined;
-    // A name is taken only by a row that is going in: a bad row must not block a good row with the same name.
-    const dup = !rowProblem && group && name && (seen.has(key) || existing.some((e) => e.group === group!.id && norm(e.name) === norm(name)));
-    if (!rowProblem && !dup) seen.add(key);
-    const problem = rowProblem ?? (dup ? "This group already has a project with this name" : undefined);
-    out.push({
-      line: i + 1, groupText, group, name, teamText, team, close, renewal,
-      feeStatus, fee: feeOk && fee.fee != null ? String(fee.fee) : "", problem,
-    });
-  });
-  return out;
 }

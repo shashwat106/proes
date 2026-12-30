@@ -5,9 +5,9 @@ export type NewProjectInput = {
   feeStatus: string; fee: string;
 };
 
-// What Edit project can change (not the team: its people are the project's doers and reviewers).
+// What Edit project can change. Moving to another team gives open work people from the new team where needed.
 export type EditProjectInput = {
-  name: string; group: string; close: string; renewal: string; feeStatus: string; fee: string;
+  name: string; group: string; team: string; close: string; renewal: string; feeStatus: string; fee: string;
 };
 
 // A row of the Projects list and a group's page.

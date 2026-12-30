@@ -88,7 +88,7 @@ insert into public.projects (id, code, name, client_group_id, team_id, status, c
   ('44444444-0000-0000-0000-000000020024', 20024, 'Controllership FY 2027-28', '33333333-0000-0000-0000-000000000004', '22222222-0000-0000-0000-00000000000c', 'active', '11111111-0000-0000-0000-000000000005', '11111111-0000-0000-0000-000000000001', 300000, 'Final'),
   ('44444444-0000-0000-0000-000000020027', 20027, 'Income tax returns AY 2027-28', '33333333-0000-0000-0000-000000000004', '22222222-0000-0000-0000-00000000000d', 'active', '11111111-0000-0000-0000-000000000003', '11111111-0000-0000-0000-000000000001', 60000, 'Final'),
   ('44444444-0000-0000-0000-000000020030', 20030, 'Advance tax support FY 2027-28', '33333333-0000-0000-0000-000000000001', '22222222-0000-0000-0000-00000000000a', 'active', '11111111-0000-0000-0000-000000000003', '11111111-0000-0000-0000-000000000003', 40000, 'Final');
-select setval('public.project_code', 20030);
+select setval('public.project_code', 4000, false);  -- projects made in the app go on from 4000
 
 -- (project, seq, name, category, days from today until due, doer, reviewer, status, ack, filed)
 -- Doers are team members or seniors, reviewers seniors or partners (2026-12-21).

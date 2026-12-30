@@ -17,7 +17,7 @@ const TABS: Record<string, { label: string; empty: string }> = {
 // All projects, for the admin and partners. Built like My work: the title and actions, then one lean bar
 // with underline tabs and count badges. Search finds projects by name, code or client, across the tabs' counts.
 export default async function Projects({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; p?: string }> }) {
-  await requireMe(["admin", "partner"]);
+  const me = await requireMe(["admin", "partner"]);
   const sp = await searchParams;
   const show = (sp.show && sp.show in TABS ? sp.show : "active") as ProjectTab;
   const term = (sp.q ?? "").trim();
@@ -40,7 +40,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         <h1 className="sr">Projects</h1>
         {/* Every page: actions on the left; pickers, then the search, on the right (the search always last, same width). */}
         <div className="bar tl">
-          <Link className="btn" href="/projects/new">+ Create project</Link>
+          {me.role === "admin" && <Link className="btn" href="/projects/new">+ Create project</Link>}
           <span className="split" role="group" aria-label="Excel">
             <Link className="btn o" href="/projects/import">Import</Link>
             <ExportProjects />

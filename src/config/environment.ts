@@ -12,5 +12,7 @@ export const SUPABASE_ANON_KEY = required("NEXT_PUBLIC_SUPABASE_ANON_KEY", proce
 
 // Server only. Fixed public address of the app (for Google sign-in links); empty locally.
 export const siteUrlSetting = () => process.env.SITE_URL?.trim().replace(/\/+$/, "") ?? "";
+// Server only. The live server always has SITE_URL; this computer never does.
+export const isLive = () => siteUrlSetting() !== "";
 // Server only. Email + password test logins: on only when ALLOW_TEST_LOGINS=1 (this computer only).
 export const testLoginsAllowed = () => process.env.ALLOW_TEST_LOGINS === "1";

@@ -1,13 +1,15 @@
 "use client";
 import { useEffect } from "react";
 import { supabaseBrowser } from "@/lib/database/client";
+import { signOutIdle } from "@/features/authentication/auth.actions";
 
 // Signs the user out after a period with no mouse, keyboard or touch activity.
 export default function IdleLogout({ minutes }: { minutes: number }) {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const out = async () => {
-      await supabaseBrowser().auth.signOut();
+      // Through the server, so it is recorded. If the server cannot be reached, sign out here all the same.
+      try { await signOutIdle(); } catch { await supabaseBrowser().auth.signOut(); }
       window.location.href = "/login";
     };
     const reset = () => {

@@ -13,7 +13,7 @@ const sh = (cmd) => spawnSync("docker", ["exec", box, "bash", "-c", cmd], { enco
 const dir = mkdtempSync(join(tmpdir(), "acupro-fresh-"));
 try {
   const reset = [
-    "truncate public.activity_log, public.attachments, public.comments, public.subprojects, public.projects,",
+    "truncate public.sign_events, public.activity_log, public.attachments, public.comments, public.subprojects, public.projects,",
     "  public.client_groups, public.team_members, public.teams cascade;",
     "delete from public.profiles where email like '%@acupro.in';",
     "delete from auth.users where email like '%@acupro.in';",

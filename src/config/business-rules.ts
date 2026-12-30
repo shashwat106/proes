@@ -4,8 +4,8 @@
 // A closed project moves to the Archive this long after it closed (db: is_archived).
 export const ARCHIVE_AFTER_YEARS = 1;
 
-// Largest Excel import in one go (db: import_projects, import_subprojects).
-export const IMPORT_LIMITS = { projects: 500, subprojects: 2000 } as const;
+// Largest Excel import in one go (db: import_projects, import_subprojects, import_groups).
+export const IMPORT_LIMITS = { groups: 1000, projects: 500, subprojects: 2000 } as const;
 
 // Signed out after this long with no activity, unless the admin set another value (app_settings).
 export const DEFAULT_IDLE_LOGOUT_MINUTES = 30;

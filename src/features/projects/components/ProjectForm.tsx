@@ -13,11 +13,11 @@ type Team = { id: string; name: string };
 type SubRow = { line: number; name: string; due: string; problem?: string };
 
 // Create project. The code is automatic, and every project gets "Billing and archive",
-// due on the close date (the database adds it). The admin and partners can add the project's
+// due on the close date (the database adds it). The admin can add the project's
 // subprojects from an Excel file here too; they go in right after the project is created.
 // Fee status starts at "Likely to change"; there is no fee basis (the user removed it).
-export default function ProjectForm({ groups, teams, canAddGroup, canImport = false, initialGroup = "" }: {
-  groups: Group[]; teams: Team[]; canAddGroup: boolean; canImport?: boolean; initialGroup?: string;
+export default function ProjectForm({ groups, teams, initialGroup = "" }: {
+  groups: Group[]; teams: Team[]; initialGroup?: string;
 }) {
   const router = useRouter();
   const pick = useRef<HTMLInputElement>(null);
@@ -74,9 +74,9 @@ export default function ProjectForm({ groups, teams, canAddGroup, canImport = fa
           <input id="pn" className="in" autoFocus value={f.name} onChange={set("name")} placeholder="For example Tax audit FY 2026-27" /></div>
         <div>
           <div className="lblrow"><label htmlFor="pg">Group name</label>
-            {canAddGroup && <button type="button" className="lnk" style={{ fontSize: 13 }} onClick={() => setNewGroup("")}>+ New group</button>}</div>
+            <button type="button" className="lnk" style={{ fontSize: 13 }} onClick={() => setNewGroup("")}>+ New group</button></div>
           <GroupCombo id="pg" groups={groups} value={f.group} onChange={(id) => setF((x) => ({ ...x, group: id }))}
-            onCreate={canAddGroup ? (name) => setNewGroup(name) : undefined} />
+            onCreate={(name) => setNewGroup(name)} />
         </div>
         <div>
           <label htmlFor="pt">Team</label>
@@ -94,49 +94,45 @@ export default function ProjectForm({ groups, teams, canAddGroup, canImport = fa
         <div><label htmlFor="fs">Fee status</label>
           <select id="fs" className="in" value={f.feeStatus} onChange={set("feeStatus")}>{FEE_STATUS.map((v) => <option key={v}>{v}</option>)}</select></div>
 
-        {canImport && (
-          <>
-            <div className="sec">Subprojects</div>
-            <div className="full">
-              <input ref={pick} type="file" accept=".xlsx,.csv" hidden onChange={(e) => { const x = e.target.files?.[0]; if (x) read(x); e.target.value = ""; }} />
-              {!subs ? (
-                <div className="subimp">
-                  <button type="button" className="btn o s" onClick={() => pick.current?.click()}>Import subprojects</button>
-                  <span className="sm">Optional. An Excel file with Subproject name and Due date (DD-MM-YYYY). <button type="button" className="lnk" onClick={template}>Download template</button></span>
+          <div className="sec">Subprojects</div>
+          <div className="full">
+            <input ref={pick} type="file" accept=".xlsx,.csv" hidden onChange={(e) => { const x = e.target.files?.[0]; if (x) read(x); e.target.value = ""; }} />
+            {!subs ? (
+              <div className="subimp">
+                <button type="button" className="btn o s" onClick={() => pick.current?.click()}>Import subprojects</button>
+                <span className="sm">Optional. An Excel file with Subproject name and Due date (DD-MM-YYYY). <button type="button" className="lnk" onClick={template}>Download template</button></span>
+              </div>
+            ) : (
+              <div className="ipre">
+                <div className="lblrow" style={{ padding: "10px 14px", flexWrap: "wrap", gap: 10 }}>
+                  <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                    <b>{file}</b>
+                    <span className="chip ok">{good.length} ready</span>
+                    {bad.length > 0 && <span className="chip no">{bad.length} skipped</span>}
+                  </span>
+                  <span className="bar" style={{ gap: 14 }}>
+                    <button type="button" className="lnk" style={{ fontSize: 13 }} onClick={() => pick.current?.click()}>Choose another file</button>
+                    <button type="button" className="lnk" style={{ fontSize: 13 }} onClick={() => { setSubs(null); setFile(""); }}>Remove</button>
+                  </span>
                 </div>
-              ) : (
-                <div className="ipre">
-                  <div className="lblrow" style={{ padding: "10px 14px", flexWrap: "wrap", gap: 10 }}>
-                    <span style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                      <b>{file}</b>
-                      <span className="chip ok">{good.length} ready</span>
-                      {bad.length > 0 && <span className="chip no">{bad.length} skipped</span>}
-                    </span>
-                    <span className="bar" style={{ gap: 14 }}>
-                      <button type="button" className="lnk" style={{ fontSize: 13 }} onClick={() => pick.current?.click()}>Choose another file</button>
-                      <button type="button" className="lnk" style={{ fontSize: 13 }} onClick={() => { setSubs(null); setFile(""); }}>Remove</button>
-                    </span>
-                  </div>
-                  <div className="tblwrap" style={{ maxHeight: 260, overflow: "auto" }}>
-                    <table className="tbl">
-                      <thead><tr><th>Row</th><th>Subproject</th><th>Due</th><th className="hide" /></tr></thead>
-                      <tbody>
-                        {subs.map((r) => (
-                          <tr key={r.line} className={r.problem ? "bad" : ""}>
-                            <td className="sm">{r.line}</td><td>{r.name}</td>
-                            <td style={{ whiteSpace: "nowrap" }}>{dmy(r.due)}</td>
-                            <td className="hide">{r.problem ?? ""}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                <div className="tblwrap" style={{ maxHeight: 260, overflow: "auto" }}>
+                  <table className="tbl">
+                    <thead><tr><th>Row</th><th>Subproject</th><th>Due</th><th className="hide" /></tr></thead>
+                    <tbody>
+                      {subs.map((r) => (
+                        <tr key={r.line} className={r.problem ? "bad" : ""}>
+                          <td className="sm">{r.line}</td><td>{r.name}</td>
+                          <td style={{ whiteSpace: "nowrap" }}>{dmy(r.due)}</td>
+                          <td className="hide">{r.problem ?? ""}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              )}
-              {fileErr && <p className="err" role="alert" style={{ marginTop: 10 }}>{fileErr}</p>}
-            </div>
-          </>
-        )}
+              </div>
+            )}
+            {fileErr && <p className="err" role="alert" style={{ marginTop: 10 }}>{fileErr}</p>}
+          </div>
 
         <div className="full">
           <div className="lab" style={{ marginBottom: 6 }}>Added automatically</div>

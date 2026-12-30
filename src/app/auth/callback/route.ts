@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/database/server";
 import { siteUrl } from "@/lib/authentication/site-url";
+import { recordSignEvent } from "@/features/sign-ins/sign-in.service";
 
 // Google sends people back here after sign-in.
 export async function GET(request: NextRequest) {
@@ -13,6 +14,8 @@ export async function GET(request: NextRequest) {
     if (error) {
       to.pathname = "/login";
       to.search = "?error=google";
+    } else {
+      await recordSignEvent(db, "sign_in");
     }
   } else {
     to.pathname = "/login";

@@ -47,6 +47,9 @@ apart from real failures.
 | Edit project, fee required (2026-12-21), 300 people at stress pace | 4,465 | 0 | 1.4 s (pages queue; an edit 0.02 s) | 13.9 s |
 | Groups, send-back reasons, log buttons (2026-12-21), 300 people at a real pace | 1,810 | 0 | 0.15 s (a project log 0.04 s) | 0.49 s |
 | Groups, send-back reasons, log buttons (2026-12-21), 300 people at stress pace | 3,405 | 4 (page /teams timeouts) | 1.1 s (pages queue; log reads and edits stay under 0.03 s) | 19 s |
+| Edit project moves teams, numbers from 4000 (2026-12-22), 300 people at a real pace | 1,856 | 0 | 0.15 s (an edit 0.07 s, a move 0.12 s) | 0.46 s |
+| Edit project moves teams, numbers from 4000 (2026-12-22), 300 people at stress pace, back to back with the code before it | 3,880 | 0 | 0.23 s | 15.6 s |
+| The code before it (2026-12-21), same data, run just before | 1,807 | 657 (page timeouts, connection pool) | 17.6 s | 30 s |
 
 What was fixed:
 - Row-level security ran its permission functions once per row (a manager's Log took 72 s). The rules now work
@@ -67,3 +70,23 @@ The 2026-12-21 stress run had 4 /teams page timeouts out of 3,405 actions; earli
 had between 0 and 22, and every saving action and log read stayed quick. It is the one-process page limit above,
 not the new features: a second real-pace run came in at p95 0.49 s with no failures. The simulated people now also
 open project and subproject logs and edit groups (`scripts/load/simulate.mjs`).
+
+On 2026-12-22 the laptop had about 1 GB of free memory, and repeated stress runs on the same data gave very different results
+(between 0 and 657 failures). Earlier stress runs that day with the new code, built with Turbopack, had 16, 2, 572 and 273 page timeouts.
+Run back to back on the same data, the code before the change failed 657 times and the new code none, so the
+failures were the laptop, not the change. Compare versions back to back on the same machine and data, not against old numbers.
+The simulation now also moves projects between a partner's teams (`move project`).
+
+## Results with IP addresses and the sign-in log (2026-12-29, same laptop)
+
+Each simulated person now signs in and out, has an address of their own, and has a session the sign-in server knows
+(without one, every page sends them to /login).
+
+| Run | Actions | Failed | Typical (p50) | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 300 people at a real pace | 2,429 | 0 | 0.11 s | 0.44 s |
+| The same after adding group import (80 s) | 1,458 | 0 | 0.04 s | 0.15 s |
+| The same after Admin-only project creation (2026-12-30, 60 s, laptop at 61% speed) | 1,274 | 0 | 0.03 s | 0.27 s |
+| 300 people at stress pace (75 s) | 2,747 | 0 | 0.12 s (pages queue) | 18.7 s |
+
+All 582 changes in the real-pace run were logged with an address.

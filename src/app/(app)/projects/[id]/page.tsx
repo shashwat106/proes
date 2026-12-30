@@ -8,6 +8,7 @@ import SubList from "@/features/subprojects/components/SubList";
 import ProjectClose from "@/features/projects/components/ProjectClose";
 import EditProject from "@/features/projects/components/EditProject";
 import { groupOptions } from "@/features/client-groups/group.repository";
+import { teamsForNewProject } from "@/features/teams/team.repository";
 import ProjectLogButton from "@/features/activity-log/components/ProjectLogButton";
 
 
@@ -30,7 +31,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const closed = p.status === "closed";
   // Edit project: whoever may create it (the admin, or a senior or partner in its team), while it is active.
   const canEdit = (me.role === "admin" || boss) && !closed && !p.close_requested_at;
-  const groups = canEdit ? await groupOptions() : [];
+  // Teams it can move to: every team for the admin, the senior's or partner's own teams.
+  const [groups, teams] = canEdit ? await Promise.all([groupOptions(), teamsForNewProject(me)]) : [[], []];
 
   const st = projectState(p, countProgress(subs));
   const back = me.role === "admin" ? ["/projects", "Projects"] : me.role === "partner" ? ["/teams", "Teams"] : ["/teams", "My teams"];
@@ -47,7 +49,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </div>
         <span className="bar">
           <ProjectLogButton id={p.id} code={p.code} name={p.name} />
-          {canEdit && <EditProject project={p} groups={groups} />}
+          {canEdit && <EditProject project={p} groups={groups} teams={teams} />}
           {firm && !closed && !p.close_requested_at && <Link className="btn o" href={`/projects/import?p=${p.code}`}>Import subprojects</Link>}
           {/* The subproject list puts its search and "+ Add subproject" here, on the project's title line (0021). */}
           <span id="sub-tools" className="btools" />

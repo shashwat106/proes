@@ -9,6 +9,14 @@ export type LogEntry = {
   project: { code: number; name: string; client: { name: string } | null } | null;
 };
 
+// Where each of these changes was made from, by change id. Admin only: the database refuses anyone else.
+export async function changeIps(ids: number[]): Promise<Map<number, string>> {
+  if (!ids.length) return new Map();
+  const db = await supabaseServer();
+  const rows = await must<{ id: number; ip: string | null }[]>(db.rpc("change_ips", { _ids: ids }));
+  return new Map(rows.flatMap((r) => (r.ip ? [[r.id, r.ip] as const] : [])));
+}
+
 // The latest changes the person may see (the database decides), newest first, optionally for one team.
 export async function latestChanges(team?: string): Promise<LogEntry[]> {
   const db = await supabaseServer();
