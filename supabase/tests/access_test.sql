@@ -1220,4 +1220,57 @@ select pg_temp.expect(not has_function_privilege('anon', 'public.create_project(
   and not has_function_privilege('anon', 'public.create_project_with_subprojects(text, uuid, uuid, date, date, text, text, numeric, jsonb, text)', 'execute')
   and not has_table_privilege('anon', 'public.project_list', 'select'), 'signed-out visitors can use none of the changed functions');
 
+-- ---------------------------------------------------------------- people's names in the usual formats (2026-12-30)
+create temp table name_cases (typed text, shown text);
+insert into name_cases values
+  ('SHASHWAT BANSAL', 'Shashwat Bansal'),
+  ('shashwat bansal', 'Shashwat Bansal'),
+  ('sHASHWAT bansal', 'Shashwat Bansal'),
+  ('  ASHA   VERMA ', 'Asha Verma'),
+  ('S.K.SHARMA', 'S.K. Sharma'),
+  ('s. k. sharma', 'S. K. Sharma'),
+  ('AK SHARMA', 'AK Sharma'),
+  ('AK Sharma', 'AK Sharma'),
+  ('SK VERMA', 'SK Verma'),
+  ('kvs rao', 'KVS Rao'),
+  ('APJ Abdul Kalam', 'APJ Abdul Kalam'),
+  ('SA Khan', 'SA Khan'),
+  ('asha r', 'Asha R'),
+  ('OM PRAKASH', 'Om Prakash'),
+  ('OM Prakash', 'Om Prakash'),
+  ('RAM Kumar', 'Ram Kumar'),
+  ('D''SOUZA MARIA', 'D''Souza Maria'),
+  ('maria d’souza', 'Maria D''Souza'),
+  ('MARIA DSOUZA', 'Maria DSouza'),
+  ('DMITRI', 'Dmitri'),
+  ('o''brien', 'O''Brien'),
+  ('RONALD MCDONALD', 'Ronald McDonald'),
+  ('Ronald McDonald', 'Ronald McDonald'),
+  ('ANNE-MARIE ROY', 'Anne-Marie Roy'),
+  ('Ludwig van Beethoven', 'Ludwig van Beethoven'),
+  ('SUSHIL DE', 'Sushil De'),
+  ('dr.asha verma', 'Dr. Asha Verma'),
+  ('ca rohit shah', 'CA Rohit Shah'),
+  ('ROHIT SHAH, CA', 'Rohit Shah, CA'),
+  ('MD IRFAN', 'Md Irfan'),
+  ('MD. IRFAN', 'Md. Irfan'),
+  ('JOHN SMITH JR.', 'John Smith Jr.'),
+  ('john smith iii', 'John Smith III'),
+  ('BANSAL, SHASHWAT', 'Shashwat Bansal'),
+  ('rohit.kumar', 'Rohit Kumar'),
+  ('rohit_kumar', 'Rohit Kumar'),
+  ('asha verma (hr)', 'Asha Verma (HR)'),
+  ('आशा वर्मा', 'आशा वर्मा'),
+  ('ÉLODIE DUPONT', 'Élodie Dupont'),
+  ('-', '-');
+select pg_temp.expect(public.person_name(typed) = shown, 'the name "' || typed || '" shows as "' || shown || '"' || case when public.person_name(typed) = shown then '' else ', not "' || public.person_name(typed) || '"' end) from name_cases;
+select pg_temp.expect((select bool_and(public.person_name(shown) = shown) from name_cases), 'tidying a tidy name changes nothing');
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('11111111-0000-0000-0000-0000000000f1', 'caps.name@acuproconsulting.com', '{"full_name": "ASHA VERMA"}'),
+  ('11111111-0000-0000-0000-0000000000f2', 'no.name@acuproconsulting.com', '{}');
+select pg_temp.expect((select full_name = 'Asha Verma' from public.profiles where id = '11111111-0000-0000-0000-0000000000f1'), 'a name is tidied at first sign-in');
+select pg_temp.expect((select full_name = 'No Name' from public.profiles where id = '11111111-0000-0000-0000-0000000000f2'), 'with no name in the account, the email gives a tidy one');
+update public.profiles set full_name = 'asha VERMA' where id = '11111111-0000-0000-0000-0000000000f1';
+select pg_temp.expect((select full_name = 'Asha Verma' from public.profiles where id = '11111111-0000-0000-0000-0000000000f1'), 'a name changed later is tidied too');
+
 rollback;

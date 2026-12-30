@@ -9,7 +9,6 @@ export type M = { team_id: string; user_id: string };
 
 export const LEVELS: [Role, string][] = [["partner", "Partner"], ["admin", "Admin"], ["senior", "Senior"], ["member", "Team member"]];
 export const levelName = (r: Role | null) => LEVELS.find(([v]) => v === r)?.[1] ?? "";
-export const initials = (n: string) => n.split(" ").map((w) => w[0]).slice(0, 2).join("");
 
 // Admins are in every team; everyone else is in the teams they were put in, any number of them (2026-12-21).
 export const teamsOf = (p: P, teams: T[], members: M[]) =>

@@ -319,5 +319,6 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 ## Creating projects, project names, editing groups (2026-12-30)
 
 - **Only the admin creates or imports projects.** Partners and seniors see no Create project or Import projects button, and the database refuses them too. They still edit projects in their own teams; partners still import groups and subprojects.
+- **A person's name shows in the usual format**, however it was typed: SHASHWAT BANSAL becomes Shashwat Bansal, while initials (AK, S.K.), titles (CA, Dr.) and names like D'Souza and McDonald keep their own form. It comes from their Google account at first sign-in and is tidied as it is saved.
 - **A project's name starts with a capital letter and has no stray spaces**, however it is typed or imported. Only the first letter changes; the rest (GST, FY, a client's own spelling) stays as written.
 - **Every row of the Groups list has an Edit link**: the same pop-up as Edit group on the group's own page (name and client category).

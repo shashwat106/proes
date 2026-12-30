@@ -30,7 +30,15 @@ export const isArchived = (p: { status: string; closed_at?: string | null; close
 export const isLate = (s: { due: string; status: Status }) =>
   !["closed", "submitted"].includes(s.status) && s.due < todayIso();
 
-export const firstName = (n: string) => n.split(" ")[0];
+const TITLES = /^(CA|CS|CMA|Mr|Mrs|Ms|Dr|Er|Adv|Prof|Sh|Shri|Smt)\.?$/;
+const nameWords = (n: string) => { const w = n.split(" ").filter(Boolean), t = w.filter((x) => !TITLES.test(x)); return t.length ? t : w; };
+// The short form of a name: no title, and initials keep the word after them ("S.K. Sharma", "Md Irfan").
+export const firstName = (n: string) => {
+  const w = nameWords(n);
+  const end = w.findIndex((x) => !(x.endsWith(".") || /^(Md|Mohd)$/.test(x) || (x === x.toUpperCase() && x !== x.toLowerCase())));
+  return (end < 0 ? w : w.slice(0, end + 1)).join(" ");
+};
+export const initials = (n: string) => nameWords(n).map((w) => w[0]).slice(0, 2).join("");
 
 // Whole days from a to b (ISO dates).
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);

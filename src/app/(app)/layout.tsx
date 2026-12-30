@@ -7,6 +7,7 @@ import { signOut } from "@/features/authentication/auth.actions";
 import Nav from "@/components/layout/Nav";
 import LoadingBar from "@/components/layout/LoadingBar";
 import { HOME } from "@/config/application";
+import { initials } from "@/lib/utils/labels";
 import IdleLogout from "@/features/authentication/components/IdleLogout";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -42,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </Link>
         <Nav items={items} />
         <div className="me">
-          <span className="av" aria-hidden="true">{me.full_name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+          <span className="av" aria-hidden="true">{initials(me.full_name)}</span>
           <span className="who"><b>{me.full_name}</b><span className="role">{ROLE_LABEL[me.role]}{teamName ? `, ${teamName}` : ""}</span></span>
           <form action={signOut}>
             <button className="out" type="submit" aria-label="Sign out" title="Sign out">

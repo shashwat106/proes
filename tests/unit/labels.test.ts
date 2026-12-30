@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byCode, byDue, countProgress, fullDate, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso, money, projectNo } from "@/lib/utils/labels";
+import { firstName, initials, byCode, byDue, countProgress, fullDate, daysBetween, firmDate, fdy, groupNo, inr, isArchived, isOpenStatus, projectState, whenDue, isoInDays, todayIso, money, projectNo } from "@/lib/utils/labels";
 
 test("firmDate uses India time, not the server's UTC clock", () => {
   // 20:00 UTC on 16 Dec is 01:30 on 17 Dec in India.
@@ -95,4 +95,15 @@ test("fees show their currency, and old project numbers keep their letters", () 
   assert.equal(projectNo({ code: 2592, code_suffix: "R" }), "2592R");
   assert.equal(projectNo({ code: 2694, code_suffix: " old" }), "2694 old");
   assert.equal(projectNo({ code: 4001, code_suffix: "" }), "4001");
+});
+
+test("firstName leaves out titles and keeps initials with the next word", () => {
+  for (const [full, short] of [["Shashwat Bansal", "Shashwat"], ["S.K. Sharma", "S.K. Sharma"], ["AK Sharma", "AK Sharma"], ["CA Rohit Shah", "Rohit"],
+    ["Dr. Asha Verma", "Asha"], ["Md Irfan Khan", "Md Irfan"], ["Asha R", "Asha"], ["आशा वर्मा", "आशा"], ["", ""]]) assert.equal(firstName(full), short);
+});
+
+test("initials leave out titles", () => {
+  assert.equal(initials("CA Rohit Shah"), "RS");
+  assert.equal(initials("S.K. Sharma"), "SS");
+  assert.equal(initials("Asha"), "A");
 });

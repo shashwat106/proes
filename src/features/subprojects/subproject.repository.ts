@@ -4,6 +4,7 @@ import type { Person, Sub } from "@/types";
 import { allRows, inBatches } from "@/lib/database/paging";
 import { must } from "@/lib/database/read";
 import { UNFINISHED_STATUSES } from "@/config/statuses";
+import { firstName } from "@/lib/utils/labels";
 
 // How every list reads a subproject (the Sub type in @/types matches it).
 export const SUB_SELECT =
@@ -79,7 +80,7 @@ export async function sendBackNotes(inProgressIds: string[]): Promise<Map<string
   for (const a of parts.flatMap(([x]) => x)) if (a.subproject_id && !lastAct.has(a.subproject_id)) lastAct.set(a.subproject_id, a.action);
   for (const c of parts.flatMap(([, y]) => y)) {
     if (lastAct.get(c.subproject_id) === "subproject.send_back" && !notes.has(c.subproject_id)) {
-      notes.set(c.subproject_id, `${(c.author?.full_name ?? "").split(" ")[0]}: ${c.body}`);
+      notes.set(c.subproject_id, `${firstName(c.author?.full_name ?? "")}: ${c.body}`);
     }
   }
   return notes;

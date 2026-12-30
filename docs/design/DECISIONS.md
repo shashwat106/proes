@@ -269,3 +269,12 @@ The user asked for every cut-off list and similar bug to be found and fixed. Che
 - **Long names wrap anywhere.** Names from the old sheets are joined by underscores, so the browser sees one word and prints it over the next column.
 - **One filter menu** (`components/shared/FilterMenu.tsx`) for Subprojects and My work. It closes on a click elsewhere or Escape.
 - **An empty My work list offers "Show all".** The filter sits on the projects' bands, so with no project shown there was no way to change it.
+
+## 0035: People's names in the usual formats (30-12-2026)
+
+The user asked for names to show as "Shashwat Bansal" whatever the person typed in their Google account, then for all the general name formats to be covered.
+- **Tidied by a trigger on `profiles`** (`person_name()`), not on each screen, so lists, sorting, search and the activity log all agree.
+- **A name in both capitals and small letters keeps its properly written words**: its owner has shown what they mean. A name all in one case is worked out by rules.
+- **The rules are a best guess.** APJ ABDUL KALAM all in capitals gives "Apj", since three letters with a vowel are usually a name (RAM, DEV). Every rule has an example in `access_test.sql`; add one there before changing a rule.
+- **Short names on screens** (`firstName`) leave out titles and keep initials with the next word: "S.K. Sharma", not "S.K.".
+- **Past activity log lines are not rewritten.** The log is a record of what was written then.
