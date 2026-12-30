@@ -2,11 +2,12 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Person, Sub } from "@/types";
-import { firstName, NONE } from "@/lib/utils/labels";
+import { NONE } from "@/lib/utils/labels";
 import { reassignSubproject } from "@/features/subprojects/subproject.actions";
 import { doers, reviewers } from "@/lib/utils/positions";
 
-// "Riya → Arjun", changed in place: click to get two pickers; each pick saves at once.
+// "Riya Shah → Arjun Rao", changed in place: click to get two pickers; each pick saves at once. Full names, in the
+// row and in the pickers: several people share a first name (2026-12-30).
 // Enter, Esc or clicking away closes them. Anyone in the team can do this for open work.
 // The doer list is the team's members and seniors, the reviewer list its seniors and partners.
 export default function PeopleCell({ sub, people, canChange }: { sub: Sub; people: Person[]; canChange: boolean }) {
@@ -15,8 +16,8 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState("");
   const box = useRef<HTMLSpanElement>(null);
-  const name = (p: Person | null) => (p ? firstName(p.full_name) : NONE);
-  const text = <>{name(sub.doer)} <span aria-hidden="true" style={{ color: "var(--mut)" }}>→</span> {name(sub.reviewer)}</>;
+  const name = (p: Person | null) => (p ? p.full_name : NONE);
+  const text = <><span className="pn1">{name(sub.doer)}</span> <span className="pn1"><span aria-hidden="true" style={{ color: "var(--mut)" }}>→</span> {name(sub.reviewer)}</span></>;
 
   if (!canChange) return <span style={{ fontSize: 14 }}>{text}</span>;
   if (!editing) {
@@ -37,7 +38,7 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
   // The current doer or reviewer stays visible even when they cannot be picked (access off, leaving, another team).
   const doerList = doers(people), revList = reviewers(people);
   const opts = (cur: Person | null, list: Person[]) => cur && !list.some((p) => p.id === cur.id)
-    ? [<option key={cur.id} value={cur.id} disabled>{firstName(cur.full_name)} (can&apos;t be given work)</option>] : [];
+    ? [<option key={cur.id} value={cur.id} disabled>{cur.full_name} (can&apos;t be given work)</option>] : [];
 
   return (
     <span ref={box} style={{ display: "block" }}
@@ -47,13 +48,13 @@ export default function PeopleCell({ sub, people, canChange }: { sub: Sub; peopl
         <select aria-label="Doer" autoFocus disabled={busy} defaultValue={sub.doer?.id ?? ""} onChange={(e) => e.target.value && pick(e.target.value, null)}>
           {!sub.doer && <option value="">{NONE}</option>}
           {opts(sub.doer, doerList)}
-          {doerList.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
+          {doerList.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
         </select>
         <span aria-hidden="true">→</span>
         <select aria-label="Reviewer" disabled={busy} defaultValue={sub.reviewer?.id ?? ""} onChange={(e) => e.target.value && pick(null, e.target.value)}>
           {!sub.reviewer && <option value="">{NONE}</option>}
           {opts(sub.reviewer, revList)}
-          {revList.map((p) => <option key={p.id} value={p.id}>{firstName(p.full_name)}</option>)}
+          {revList.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
         </select>
       </span>
       {err && <span className="err" role="alert" style={{ display: "block", fontSize: 12 }}>{err}</span>}

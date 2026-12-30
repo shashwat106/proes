@@ -62,7 +62,7 @@ A subproject has exactly these four statuses. No others.
 - By default each project shows only **Not started** and **In progress**.
 - **Submitted** and **Reviewed and closed** appear through the **Filter** button. The filter also has **Only work I do or review** (both roles).
 - Rows: subcode only (the project number is already in the project's band), name, due, doer → reviewer, status, and **›** to open the work window.
-- **Click the name** to rename it in place (Enter saves, Esc cancels). **Click the due date** to get the calendar. **Click doer → reviewer** to get two pickers; each pick saves.
+- **Click the name** to rename it in place (Enter saves, Esc cancels). **Click the due date** to get the calendar. **Click doer → reviewer** to get two pickers; each pick saves. Doers and reviewers always show their **full name**, in the row and in every picker (2026-12-30: first names are not enough, several people share one).
 - **Selecting:** tick a box; **Shift-click** a box selects the range; **Ctrl/Cmd-click** a row adds or removes it. The bulk bar changes **doer, reviewer and due date** together.
 - A project's count shows only open work (Not started plus In progress), as "N open".
 

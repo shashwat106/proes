@@ -4,7 +4,7 @@ import { requireMe } from "@/lib/authentication/session";
 import { myWork, sendBackNotes, teamPeople } from "@/features/subprojects/subproject.repository";
 import { visibleTeams } from "@/features/teams/team.repository";
 import { type Sub } from "@/types";
-import { byCode, daysBetween, fd, firstName, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/utils/labels";
+import { byCode, daysBetween, fd, isoInDays, nearDate, todayIso, weekEndIso } from "@/lib/utils/labels";
 import WorkBoard, { type Card, type Column } from "@/features/subprojects/components/WorkBoard";
 import SubList from "@/features/subprojects/components/SubList";
 import ProjectBlock from "@/features/projects/components/ProjectBlock";
@@ -43,7 +43,7 @@ export default async function Work({ searchParams }: { searchParams: Promise<{ t
     const d = daysBetween(today, s.due);
     const extra = {
       note: backNote.get(s.id),
-      from: tab === "review" ? `from ${firstName(s.doer?.full_name ?? "")}` : undefined,
+      from: tab === "review" ? `from ${s.doer?.full_name ?? ""}` : undefined,
       far: s.status === "not_started" && s.due > later,
     };
     const open = s.status !== "submitted";
