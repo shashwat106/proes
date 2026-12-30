@@ -8,7 +8,7 @@ export const getMe = cache(async (): Promise<Me | null> => {
   const db = await supabaseServer();
   const { data: auth } = await db.auth.getUser();
   if (!auth.user) return null;
-  const { data } = await db.from("profiles").select("id,email,full_name,role,active,left_at").eq("id", auth.user.id).single();
+  const { data } = await db.from("profiles").select("id,email,full_name,role,active,left_at,developer").eq("id", auth.user.id).single();
   return (data as Me) ?? null;
 });
 

@@ -33,6 +33,9 @@ export const FILE_LINK_SECONDS = 300;
 // Largest proof file (the storage bucket refuses bigger ones too).
 export const MAX_FILE_MB = 25;
 
+// (db) Bug reports: screenshots each, the size of one, and letters of text.
+export const FEEDBACK_LIMITS = { files: 5, fileMb: 5, letters: 4000 } as const;
+
 // (db) A reviewer sending work back must give a reason at least this long (review P1-14; "AVG" was accepted before).
 export const SEND_BACK_MIN_CHARS = 15;
 

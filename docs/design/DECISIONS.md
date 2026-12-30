@@ -278,3 +278,13 @@ The user asked for names to show as "Shashwat Bansal" whatever the person typed 
 - **The rules are a best guess.** APJ ABDUL KALAM all in capitals gives "Apj", since three letters with a vowel are usually a name (RAM, DEV). Every rule has an example in `access_test.sql`; add one there before changing a rule.
 - **Short names on screens** (`firstName`) leave out titles and keep initials with the next word: "S.K. Sharma", not "S.K.".
 - **Past activity log lines are not rewritten.** The log is a record of what was written then.
+
+## 0036: Bug reports inside the app (30-12-2026)
+
+The user asked for a way for staff to report bugs in the app, instead of by screenshots and messages.
+- **A form over the page, not a page of its own**, so nobody loses their place and the page is known. What was typed stays if the form is closed by accident.
+- **One required box.** Staff often cannot say what a developer needs, so the app collects what it can.
+- **Our own table and bucket, not an outside service**: the screenshots show client data.
+- **Developers handle reports; the admin only reads them** (the user, same day, replacing a version where the admin did it). Feedback is last in the admin's top bar, without a count. A developer removes client details before a report goes into the fix file.
+- **The report button is only a small flag filled red**, without text or a box (the user: simple, minimal, in nobody's way). Its name shows on hover and is read by screen readers.
+- **Statuses are words, not coloured boxes**; the boxes stay for the four subproject statuses.

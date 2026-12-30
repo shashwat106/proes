@@ -2,7 +2,7 @@
 
 export type Currency = "INR" | "USD";
 export type Role = "partner" | "admin" | "senior" | "member";
-export type Me = { id: string; email: string; full_name: string; role: Role | null; active: boolean; left_at: string | null };
+export type Me = { id: string; email: string; full_name: string; role: Role | null; active: boolean; left_at: string | null; developer: boolean };
 
 export type Status = "not_started" | "in_progress" | "submitted" | "closed";
 export type Category = "statutory" | "non_statutory" | "meeting";

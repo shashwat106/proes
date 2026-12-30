@@ -9,6 +9,8 @@ export const FIRM_UTC_OFFSET = "+05:30";
 
 // Where proof files are stored (a private Supabase Storage bucket).
 export const PROOF_BUCKET = "proof";
+// Where screenshots sent with bug reports are stored (private too).
+export const FEEDBACK_BUCKET = "feedback";
 
 // Remembers which teams were last picked on the Teams page, on this computer, for a year.
 export const TEAMS_COOKIE = { name: "acupro_teams", maxAgeSeconds: 60 * 60 * 24 * 365 };

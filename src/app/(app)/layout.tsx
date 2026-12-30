@@ -8,13 +8,16 @@ import Nav from "@/components/layout/Nav";
 import LoadingBar from "@/components/layout/LoadingBar";
 import { HOME } from "@/config/application";
 import { initials } from "@/lib/utils/labels";
+import ReportButton from "@/features/feedback/components/ReportButton";
+import { newReports } from "@/features/feedback/feedback.repository";
 import IdleLogout from "@/features/authentication/components/IdleLogout";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe();
-  const [minutes, teamName] = await Promise.all([
+  const [minutes, teamName, reports] = await Promise.all([
     idleLogoutMinutes(),
     me.role !== "admin" ? myTeamNames(me.id) : Promise.resolve(""),
+    me.developer ? newReports() : Promise.resolve(0),
   ]);
 
   const items: [string, string, number?][] = [];
@@ -30,9 +33,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   // Under the name: the level, and the teams for everyone but the admin ("Team member, Team A").
 
-  // Activity log always comes last.
   if (me.role === "admin") items.push(["/admin", "People & teams"]);
   items.push(["/log", "Activity log"]);
+  // Feedback comes last. The admin only reads it; the developers handle it, so only they get the number of new ones.
+  if (me.role === "admin" || me.developer) items.push(["/feedback", "Feedback", reports]);
 
   return (
     <div className="wrap wide">
@@ -42,6 +46,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Image className="mk" src="/brand/acupro-mark.png" alt="" width={30} height={30} />
         </Link>
         <Nav items={items} />
+        <ReportButton className="rep">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 21V4h13l-3 4.5L18 13H5" /></svg>
+        </ReportButton>
         <div className="me">
           <span className="av" aria-hidden="true">{initials(me.full_name)}</span>
           <span className="who"><b>{me.full_name}</b><span className="role">{ROLE_LABEL[me.role]}{teamName ? `, ${teamName}` : ""}</span></span>
