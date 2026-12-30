@@ -310,3 +310,9 @@ The user: "Project closure request must have acknowledgement number. Project can
 - **The sender types the number**, like the Ack. no. on a subproject. After a send-back the last one is filled in again.
 - **The button says what is missing** (open work first, then the fee) instead of hiding.
 - **Projects already waiting stay waiting**, without a number, so nothing in progress is undone.
+
+## 0040: Pages left open during an update (30-12-2026)
+
+A senior and a partner could not send reports on live. Their pages were opened before an update went out, and the server no longer knew the "send" action behind the button. The form blamed their connection.
+- **Reports skip server actions** and go straight to the database function, which does the same checks.
+- **For all other changes the error screen says what happened**: the app was updated, the change was not saved, reload.
