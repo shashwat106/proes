@@ -298,6 +298,7 @@ The admin's pages use the same parts as My work and the team page, so moving bet
 ## IP addresses and the sign-in log (2026-12-29)
 
 - **Not shown on the Activity log** (2026-12-30, the user: "hide the IP addresses from the activity log too"). They are still recorded with every change; the admin's database function `change_ips()` reads them if they are ever needed.
+- **Not mentioned on the sign-in page** (2026-12-30, the user: "dont show this here the ip thing no need"). Sign-ins are still recorded.
 
 - **Every logged change keeps the IP address** it was made from, and **every sign-in, sign-out and idle sign-out** is a line in `sign_events` (time, person, address, device). Neither log can be edited or deleted.
 - **Only the admin sees addresses:** the sign-in list (no tab, the user did not want it shown on People & teams; open `/admin?tab=signins`). Seniors, partners and members read the log without them; the database refuses, not only the page.
