@@ -841,3 +841,21 @@ body{overflow-wrap:break-word}
 .frow .fst{font-size:14px;text-align:right}
 @media(max-width:640px){.frow{grid-template-columns:minmax(0,1fr) auto;padding:12px 14px}.frow .ft{grid-column:1/-1;grid-row:2}}
 @media(hover:none){.shots>.sm{display:none}}
+
+/* ---- Page outlines while loading (decision 0042): still grey shapes in the real pages' boxes. ---- */
+.skp{animation:m-fade var(--t-enter) var(--ease-out)}
+.sk{display:block;flex:none;max-width:100%;border-radius:6px;background:var(--line)}
+.skp .card .sk,.skp .proj .sk,.skp .cnt .sk,.skp .bcard .sk{background:var(--soft)}
+.skp .pband .sk{background:var(--edge)}
+.skt{height:46px;display:flex;align-items:center}
+.skrow{display:flex;align-items:center;gap:20px;min-height:53px;padding:0 18px;border-top:1px solid var(--soft)}
+.skrows .skrow:first-child{border-top:0}
+.skm{flex:1}
+.skband.row{border-top:0;padding:13px 18px;min-height:62px;flex-wrap:nowrap}
+.skcard{display:flex;flex-direction:column;gap:9px}
+.board .bcard.skcard{gap:9px;cursor:default}
+.skh{padding:5px 4px 14px}
+.skfil .head.mb{margin-bottom:16px}
+.skwide{display:flex;justify-content:flex-end;margin:16px 0 12px}
+.skform{display:grid;gap:20px;padding:20px}
+@media(max-width:640px){.skrow{padding:0 14px;gap:14px}.skrow>.sk:last-child{display:none}}

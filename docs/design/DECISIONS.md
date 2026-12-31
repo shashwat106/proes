@@ -317,3 +317,17 @@ The user: "admin only has right to make new group no one else".
 - **Import goes with creating.** A file of groups makes new groups, so partners lose both the button and the Import page's Groups tab.
 - **Partners keep Edit, Deactivate and Reactivate.** The user spoke only of new groups.
 - **The database refuses** (`create_group`, `import_groups`), as well as the screens.
+
+## 0041: Pages left open during an update (30-12-2026)
+
+A senior and a partner could not send reports on live. Their pages were opened before an update went out, and the server no longer knew the "send" action behind the button. The form blamed their connection.
+- **Reports skip server actions** and go straight to the database function, which does the same checks.
+- **For all other changes the error screen says what happened**: the app was updated, the change was not saved, reload.
+
+## 0042: Page outlines while loading (31-12-2026)
+
+The user asked for skeleton loading screens, so the app feels quicker.
+- **They follow the click, not Next.js's `loading.tsx`**, which delayed every page to about 0.3 seconds.
+- **Still shapes, no shimmer**: nothing on screen moves to get attention (0024). They fade in once, like everything else that appears.
+- **In the real page's boxes**, so the list does not jump when it arrives. The admin and partners get the extra line of buttons they have on the page.
+- **The clicked tab is marked at once**, and the word "Loading…" is left to screen readers where an outline shows.

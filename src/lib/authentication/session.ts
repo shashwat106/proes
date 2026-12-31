@@ -6,9 +6,16 @@ import type { Me, Role } from "@/types";
 // Who is signed in, checked with the sign-in server. cache(): the layout and the page share one check per request.
 export const getMe = cache(async (): Promise<Me | null> => {
   const db = await supabaseServer();
-  const { data: auth } = await db.auth.getUser();
-  if (!auth.user) return null;
-  const { data } = await db.from("profiles").select("id,email,full_name,role,active,left_at,developer").eq("id", auth.user.id).single();
+  // Whose sign-in this claims to be, read from the token. Only used to ask for their profile while the sign-in server
+  // is still answering: nobody is let in until that answer is back and names the same person.
+  const { data: token } = await db.auth.getClaims();
+  const id = token?.claims.sub;
+  if (!id) return null;
+  const [{ data: auth }, { data }] = await Promise.all([
+    db.auth.getUser(),
+    db.from("profiles").select("id,email,full_name,role,active,left_at,developer").eq("id", id).single(),
+  ]);
+  if (!auth.user || auth.user.id !== id) return null;
   return (data as Me) ?? null;
 });
 

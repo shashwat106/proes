@@ -110,17 +110,19 @@ export default function SubDialog({
     start(async () => {
       if (!files?.length) return;
       setErr("");
-      const problem = await uploadProof(sub.id, Array.from(files));
-      if (problem) { setErr(problem); return; }
+      const picked = Array.from(files);
+      if (fileIn.current) fileIn.current.value = ""; // so the same file can be picked again after a problem
+      const { saved, error } = await uploadProof(sub.id, picked);
+      if (error) setErr(error);
+      if (!saved) return;
       // Uploading proof is the start of the work: Not started becomes In progress.
       if (isDoer && sub.status === "not_started") {
         const s2 = await actOnSubproject(sub.id, "start", ack, filed, "");
         if (s2.ok) router.refresh();
       }
       setDetail(await subprojectDetail(sub.id));
-      if (fileIn.current) fileIn.current.value = "";
       // Uploaded: the next Enter submits.
-      primaryBtn.current?.focus();
+      if (!error) primaryBtn.current?.focus();
     });
 
   const primary = editable ? "submit" : reviewing ? "approve" : null;

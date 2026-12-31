@@ -4,7 +4,7 @@ import { must } from "@/lib/database/read";
 import { allRows } from "@/lib/database/paging";
 import { isUuid } from "@/lib/validation/ids";
 import { firmDate, NO_PROGRESS, projectNo, type Progress } from "@/lib/utils/labels";
-import { pageFrom } from "@/lib/utils/page-number";
+import { pageAsked, pageFrom } from "@/lib/utils/page-number";
 import type { ProjectDetail, ProjectRow } from "./project.types";
 import type { Waiting } from "./components/CloseReview";
 
@@ -24,16 +24,20 @@ export async function projectPage(tab: ProjectTab, term: string, rawPage: string
   // Search text is matched as typed: % and _ are not wildcards.
   const like = term ? `%${term.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%` : "";
   const scoped = <Q extends { ilike: (c: string, v: string) => Q }>(q: Q) => (like ? q.ilike("search", like) : q);
-  const counts = Object.fromEntries(await Promise.all(PROJECT_TABS.map(async (t) => {
+  const read = (n: number) => must<Omit<RawRow, "progress">[]>(scoped(db.from("project_list")
+    .select("id, code, code_suffix, name, status, close_date, renewal_date, fee, fee_currency, close_requested_at, closed_at, client:client_groups(name), team:teams(name)")
+    .eq("tab", tab)).order("code", { ascending: false }).range((n - 1) * size, n * size - 1));
+  // The page asked for is read along with the counts, and again only when it is past the last one.
+  const asked = pageAsked(rawPage);
+  const [first, ...counted] = await Promise.all([read(asked), ...PROJECT_TABS.map(async (t) => {
     const { count, error } = await scoped(db.from("project_list").select("id", { count: "exact", head: true }).eq("tab", t));
     if (error) throw new Error(error.message);
     return [t, count ?? 0] as const;
-  }))) as Record<ProjectTab, number>;
+  })]);
+  const counts = Object.fromEntries(counted) as Record<ProjectTab, number>;
   const total = counts[tab];
   const at = pageFrom(rawPage, total, size);
-  const rows = total === 0 ? [] : await must<Omit<RawRow, "progress">[]>(scoped(db.from("project_list")
-    .select("id, code, code_suffix, name, status, close_date, renewal_date, fee, fee_currency, close_requested_at, closed_at, client:client_groups(name), team:teams(name)")
-    .eq("tab", tab)).order("code", { ascending: false }).range((at - 1) * size, at * size - 1));
+  const rows = at === asked ? first : await read(at);
   const progress = rows.length
     ? await must<(Progress & { project_id: string })[]>(db.from("project_progress").select("project_id, live, closed").in("project_id", rows.map((r) => r.id)))
     : [];

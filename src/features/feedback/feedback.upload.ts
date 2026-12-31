@@ -1,7 +1,8 @@
 "use client";
 import { supabaseBrowser } from "@/lib/database/client";
 import { FEEDBACK_BUCKET } from "@/config/application";
-import { FEEDBACK_LIMITS, FILE_LINK_SECONDS } from "@/config/business-rules";
+import { FEEDBACK_LIMITS, FILE_LINK_SECONDS, FILES_AT_ONCE } from "@/config/business-rules";
+import { atOnce } from "@/lib/utils/at-once";
 
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 export const PICTURE_TYPES = Object.keys(TYPES).join(",");
@@ -18,13 +19,15 @@ export async function uploadShots(files: File[]): Promise<{ ok: true; paths: str
   const db = supabaseBrowser();
   const { data } = await db.auth.getSession();
   if (!data.session) return { ok: false, error: "You are signed out. Sign in again and retry." };
-  const paths: string[] = [];
-  for (const f of files) {
-    const path = `${data.session.user.id}/${newName()}.${TYPES[f.type]}`;
+  const own = data.session.user.id;
+  // All at the same time; the paths keep the order the screenshots were added in.
+  const sent = await atOnce(files, FILES_AT_ONCE, async (f) => {
+    const path = `${own}/${newName()}.${TYPES[f.type]}`;
     const { error } = await db.storage.from(FEEDBACK_BUCKET).upload(path, f, { contentType: f.type });
-    if (error) { await removeShots(paths); return { ok: false, error: "A screenshot could not be uploaded. Try again." }; }
-    paths.push(path);
-  }
+    return error ? null : path;
+  });
+  const paths = sent.filter((p) => p !== null);
+  if (paths.length < files.length) { await removeShots(paths); return { ok: false, error: "A screenshot could not be uploaded. Try again." }; }
   return { ok: true, paths };
 }
 

@@ -16,7 +16,7 @@ through real page requests and the same database calls the buttons make. Local S
 
 ## Run it
 
-1. Back up your local data first (the load goes into the app's own database, because sign-in only works there):
+1. Back up your local data first, and check the dump file exists before loading (in Git Bash on Windows, set `MSYS_NO_PATHCONV=1` or the path is changed and the dump fails) (the load goes into the app's own database, because sign-in only works there):
    `docker exec supabase_db_acupro-practice pg_dump -U supabase_admin -d postgres -Fc -f /tmp/before_load.dump`
 2. Load: `node scripts/load/volume.mjs postgres` (about 40 s; refuses to run twice).
 3. Build and start the production server (development mode is much slower and not representative):
@@ -91,5 +91,6 @@ Each simulated person now signs in and out, has an address of their own, and has
 | Team list and filter menu fixes (2026-12-30), 300 people at a real pace | 1,746 | 0 | 0.08 s | 0.35 s |
 | Top bar and loading sign (2026-12-30), 300 people at a real pace, a shorter run | 1,243 | 0 | 0.04 s | 0.29 s |
 | Partner doers, USD fees, old numbers (2026-12-30), 300 people at a real pace | 1,257 | 0 | 0.02 s | 0.13 s |
+| Faster pages and proof file rules (2026-12-31), 300 people at a real pace, a shorter run | 1,270 | 0 | 0.05 s | 0.28 s |
 
 All 582 changes in the real-pace run were logged with an address.

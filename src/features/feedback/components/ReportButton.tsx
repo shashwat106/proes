@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { FEEDBACK_LIMITS } from "@/config/business-rules";
 import { IMPACT, reportNo, type Impact, type Kind } from "../feedback.model";
-import { sendFeedback } from "../feedback.actions";
+import { sendFeedback } from "../feedback.send";
 import { PICTURE_TYPES, pictureProblem, removeShots, uploadShots } from "../feedback.upload";
 
 type Shot = { file: File; url: string };
@@ -12,6 +13,7 @@ type Shot = { file: File; url: string };
 // "Report a problem", in the top bar of every page and on the "could not load" screen. The form opens over the page,
 // so the page goes with the report. What was typed stays if the form is closed by accident; sending clears it.
 export default function ReportButton({ errorRef = null, className, children }: { errorRef?: string | null; className: string; children: React.ReactNode }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<Kind>("problem");
   const [body, setBody] = useState("");
@@ -24,7 +26,8 @@ export default function ReportButton({ errorRef = null, className, children }: {
   const opener = useRef<HTMLButtonElement>(null);
   const words = useRef<HTMLTextAreaElement>(null);
 
-  const close = () => { setOpen(false); setErr(""); setSent(null); opener.current?.focus(); };
+  // After sending, the lists behind the form are read again, but only once the number has been seen.
+  const close = () => { if (sent) router.refresh(); setOpen(false); setErr(""); setSent(null); opener.current?.focus(); };
   const add = (files: Iterable<File>) => {
     setErr("");
     const next = [...shots];
