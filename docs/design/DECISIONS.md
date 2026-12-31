@@ -331,3 +331,11 @@ The user asked for skeleton loading screens, so the app feels quicker.
 - **Still shapes, no shimmer**: nothing on screen moves to get attention (0024). They fade in once, like everything else that appears.
 - **In the real page's boxes**, so the list does not jump when it arrives. The admin and partners get the extra line of buttons they have on the page.
 - **The clicked tab is marked at once**, and the word "Loading…" is left to screen readers where an outline shows.
+
+## 0043: Sign-in page (31-12-2026)
+
+The user picked a mix of two drawn options: the form centred on plain white with an outlined Google button, above one long shelf with someone at work on a stack of registers.
+- **The shelf is drawn in code** (`Shelf.tsx`), in the app's own colours, so there is no picture to load or license. Screen readers skip it.
+- **Red appears once**, for the register being sat on, after the tip of the firm's pyramid. It has its own token, `--brand-red`, because `--red` means late or destructive.
+- **The form and the shelf never overlap.** A long message or a short window makes the page scroll instead.
+- **Nothing moves**, and how sign-in works is unchanged.

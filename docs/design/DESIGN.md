@@ -26,6 +26,7 @@ The old token names are kept so existing screens keep working; their values chan
 | `--blue2` | `#15203A` | Accent hover |
 | `--pick` | `#E2E7EF` | Selected or current fill |
 | `--red` | `#B3261E` | Late, errors, destructive |
+| `--brand-red` | `#B5202A` | The logo's red, in the sign-in drawing only |
 
 Supporting tokens:
 

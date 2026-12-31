@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { signInWithGoogle } from "@/features/authentication/auth.actions";
 import TestLogin from "@/features/authentication/components/TestLogin";
+import Shelf from "@/features/authentication/components/Shelf";
 import { testLoginsAllowed } from "@/config/environment";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ no_access?: string; error?: string }> }) {
@@ -8,14 +9,12 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const tests = testLoginsAllowed();
   return (
     <main className="login">
-      <div className="card">
-        <div className="brand" style={{ marginBottom: 22 }}>
-          <Image src="/brand/acupro-consulting-logo.png" alt="Acupro Consulting" width={150} height={66} priority />
-        </div>
-        <h1 style={{ fontSize: 24 }}>Sign in</h1>
-        <p className="meta" style={{ margin: "8px 0 22px" }}>Use your firm Google account.</p>
-        {sp.no_access && <p className="err" style={{ marginBottom: 14 }}>Your account has no access yet. Ask an admin to give you a level.</p>}
-        {sp.error && <p className="err" style={{ marginBottom: 14 }}>Sign-in didn&apos;t work. Only firm accounts can sign in.</p>}
+      <div className="signin">
+        <Image className="logo" src="/brand/acupro-consulting-logo.png" alt="Acupro Consulting" width={176} height={78} priority />
+        <h1>Sign in</h1>
+        <p className="meta">Use your firm Google account.</p>
+        {sp.no_access && <p className="err" role="alert">Your account has no access yet. Ask an admin to give you a level.</p>}
+        {sp.error && <p className="err" role="alert">Sign-in didn&apos;t work. Only firm accounts can sign in.</p>}
         <form action={signInWithGoogle}>
           <button className="btn gbtn" type="submit">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
@@ -29,6 +28,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         </form>
         {tests && <TestLogin />}
       </div>
+      <Shelf />
     </main>
   );
 }

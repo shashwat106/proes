@@ -1,4 +1,4 @@
-:root,:root[data-theme]{color-scheme:light;--bg:#F3F4F6;--ink:#212529;--mut:#5C636B;--line:#DEE2E6;--soft:#ECEEF1;--blue:#1F2E4A;--blue2:#15203A;--red:#B3261E;--pick:#E2E7EF;--linen:#E9ECEF;--card:#FFFFFF;--on:#FFFFFF;--tint:#F8F9FA;--hover:#EEF0F3;--band-hover:#DFE3E8;--tag-bg:#ECEEF1;--ink2:#495057;--faint:#687079;--faint2:#9AA1A9;--edge:#CED4DA;--edge-soft:#CED4DA;--edge-strong:#8A929B;--check:#8A929B;--acc-mid:#4A5A78;--acc-tint:#EEF1F5;--acc-tint2:#E9EDF3;--ok-bg:#E4EFE3;--ok-ink:#2F5A36;--ok-edge:#C5DCC4;--warn-bg:#F7EDD9;--warn-ink:#7A5518;--warn-edge:#EBD8B2;--info-bg:#E5EBF1;--info-ink:#38567A;--info-edge:#CCD8E5;--bad-bg:#FBEDEB;--bad-bg2:#FDEEEC;--bad-edge:#EFCFCB;--shade-rgb:33,37,41;--acc-rgb:31,46,74;--card-rgb:255,255,255;--ease-out:cubic-bezier(.23,1,.32,1);--t-hover:110ms;--t-pop:140ms;--t-enter:170ms;--rise:6px}
+:root,:root[data-theme]{color-scheme:light;--bg:#F3F4F6;--ink:#212529;--mut:#5C636B;--line:#DEE2E6;--soft:#ECEEF1;--blue:#1F2E4A;--blue2:#15203A;--red:#B3261E;--brand-red:#B5202A;--pick:#E2E7EF;--linen:#E9ECEF;--card:#FFFFFF;--on:#FFFFFF;--tint:#F8F9FA;--hover:#EEF0F3;--band-hover:#DFE3E8;--tag-bg:#ECEEF1;--ink2:#495057;--faint:#687079;--faint2:#9AA1A9;--edge:#CED4DA;--edge-soft:#CED4DA;--edge-strong:#8A929B;--check:#8A929B;--acc-mid:#4A5A78;--acc-tint:#EEF1F5;--acc-tint2:#E9EDF3;--ok-bg:#E4EFE3;--ok-ink:#2F5A36;--ok-edge:#C5DCC4;--warn-bg:#F7EDD9;--warn-ink:#7A5518;--warn-edge:#EBD8B2;--info-bg:#E5EBF1;--info-ink:#38567A;--info-edge:#CCD8E5;--bad-bg:#FBEDEB;--bad-bg2:#FDEEEC;--bad-edge:#EFCFCB;--shade-rgb:33,37,41;--acc-rgb:31,46,74;--card-rgb:255,255,255;--ease-out:cubic-bezier(.23,1,.32,1);--t-hover:110ms;--t-pop:140ms;--t-enter:170ms;--rise:6px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-ui),system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 a{color:var(--blue);text-decoration:none}a:where(:hover){color:var(--blue2)} /* :where keeps this weaker than any class, so a link styled as a button keeps its own colours on hover */
@@ -155,8 +155,23 @@ select.in{height:44px}
 .pending{font-size:12px;color:var(--warn-ink);background:var(--warn-bg);border-radius:999px;padding:3px 9px}
 .lnkrow{border:0;background:none;padding:0;cursor:pointer;text-align:left;font:inherit;color:var(--ink);font-weight:600}
 .lnkrow:hover{color:var(--blue)}
-.login{min-height:100vh;display:grid;place-items:center;padding:20px}
-.login .card{width:min(400px,100%);padding:28px}
+/* Sign-in: the form centred on white above a drawn shelf. Both are in the page's flow, so the form never covers the shelf, however long a message or how short the window. */
+body:has(.login){background:var(--card)} /* also colours the space kept for the scrollbar */
+.login{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--card)}
+.signin{flex:1;display:flex;flex-direction:column;justify-content:center;width:min(360px,100% - 48px);margin:0 auto;padding:36px 0 28px;text-align:center}
+.signin .logo{display:block;width:176px;height:auto;margin:0 auto 44px}
+.signin h1{margin:0}
+.signin .meta{margin:8px 0 24px;font-size:15px}
+.signin .err{margin:0 0 16px;font-size:14px}
+.signin .btn{justify-content:center}
+.signin .gbtn{height:48px;font-size:15px;gap:10px}
+.shelf{flex:none;height:290px;overflow:hidden;pointer-events:none}
+.shelf svg{display:block;width:3840px;height:250px;margin-left:calc(50% - 1920px)}
+.shelf .o{stroke:var(--blue);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.shelf .f0{fill:var(--card)}.shelf .f1{fill:var(--pick)}.shelf .f2{fill:var(--blue)}.shelf .f3{fill:var(--brand-red)}
+.shelf .l{fill:none;stroke:var(--blue);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.shelf .l.w{stroke:var(--card)}
+.shelf .limb{fill:none;stroke-linecap:round;stroke-linejoin:round}.shelf .limb.k{stroke:var(--blue)}.shelf .limb.w{stroke:var(--card)}
+@media(max-width:900px){.signin .logo{margin-bottom:32px}.shelf svg{margin-left:calc(50% - 1617px)}} /* the person in the middle, not cut off at the edge */
 .gbtn{width:100%;justify-content:center;background:var(--card);color:var(--ink);border:1px solid var(--edge)}
 .gbtn:hover{background:var(--soft)}
 .or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:18px 0}
