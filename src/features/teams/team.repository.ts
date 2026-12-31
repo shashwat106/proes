@@ -9,12 +9,10 @@ export type TeamRow = { id: string; name: string };
 // (partners too, since 2026-12-21). The database allows the same reads.
 export async function visibleTeams(me: Pick<Me, "id"> & { role: Role }): Promise<TeamRow[]> {
   const db = await supabaseServer();
-  let q = db.from("teams").select("id, name").order("name");
-  if (me.role !== "admin") {
-    const joined = (await must<{ team_id: string }[]>(db.from("team_members").select("team_id").eq("user_id", me.id))).map((m) => m.team_id);
-    q = q.in("id", joined);
-  }
-  return must<TeamRow[]>(q);
+  if (me.role === "admin") return must<TeamRow[]>(db.from("teams").select("id, name").order("name"));
+  // Only teams with a membership row for this person (!inner), in one request.
+  const rows = await must<TeamRow[]>(db.from("teams").select("id, name, team_members!inner(user_id)").eq("team_members.user_id", me.id).order("name"));
+  return rows.map(({ id, name }) => ({ id, name }));
 }
 
 // The teams someone may create projects in: every team for the admin, their own teams for a senior or partner.

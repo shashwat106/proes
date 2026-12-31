@@ -4,7 +4,7 @@ import { daysBetween, fd, nearDate, NONE, todayIso, money } from "@/lib/utils/la
 import StatusTag from "@/components/ui/StatusTag";
 import { LIST_PAGE_SIZE, OVERVIEW_WINDOWS } from "@/config/business-rules";
 import Pager from "@/components/shared/Pager";
-import { pageFrom } from "@/lib/utils/page-number";
+import { pageAsked, pageFrom } from "@/lib/utils/page-number";
 import { OVERVIEW_KINDS, overviewCounts, overviewProjects, overviewSubs, type OverviewKind as Key, type OverviewSub as S } from "@/features/overview/overview.repository";
 
 const COUNTS: [Key, string][] = [
@@ -18,14 +18,16 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const show: Key = sp.show && (OVERVIEW_KINDS as readonly string[]).includes(sp.show) ? (sp.show as Key) : "late";
   const isProjects = show === "fee" || show === "renew";
-  // Counts first: they say how many pages the open list has, and the database reads only the page shown.
-  const counts = await overviewCounts();
+  // The database reads only the page shown. The counts say how many pages there are; the list is read along with them,
+  // and again only when the address asked for a page past the last one.
+  const read = async (n: number) => {
+    const from = (n - 1) * LIST_PAGE_SIZE, to = n * LIST_PAGE_SIZE - 1;
+    return { subs: isProjects ? [] : await overviewSubs(show, from, to), projects: isProjects ? await overviewProjects(show, from, to) : [] };
+  };
+  const asked = pageAsked(sp.p);
+  const [counts, first] = await Promise.all([overviewCounts(), read(asked)]);
   const page = pageFrom(sp.p, counts[show], LIST_PAGE_SIZE);
-  const from = (page - 1) * LIST_PAGE_SIZE, to = page * LIST_PAGE_SIZE - 1;
-  const [subs, projects] = await Promise.all([
-    isProjects ? Promise.resolve([]) : overviewSubs(show, from, to),
-    isProjects ? overviewProjects(show, from, to) : Promise.resolve([]),
-  ]);
+  const { subs, projects } = page === asked ? first : await read(page);
   const pageHref = (n: number) => `/overview?${new URLSearchParams({ ...(show !== "late" ? { show } : {}), ...(n > 1 ? { p: String(n) } : {}) })}`;
   const today = todayIso();
   const open = (s: S) => s.status === "not_started" || s.status === "in_progress";

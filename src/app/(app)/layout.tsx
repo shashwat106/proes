@@ -5,6 +5,7 @@ import { idleLogoutMinutes } from "@/lib/database/settings";
 import { myTeamNames } from "@/features/teams/team.repository";
 import { signOut } from "@/features/authentication/auth.actions";
 import Nav from "@/components/layout/Nav";
+import PageArea from "@/components/layout/PageArea";
 import LoadingBar from "@/components/layout/LoadingBar";
 import { HOME } from "@/config/application";
 import { initials } from "@/lib/utils/labels";
@@ -62,7 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <LoadingBar />
       </header>
-      {children}
+      <PageArea firm={me.role === "admin" || me.role === "partner"}>{children}</PageArea>
       <IdleLogout minutes={minutes} />
     </div>
   );

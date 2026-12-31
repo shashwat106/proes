@@ -981,6 +981,58 @@ select pg_temp.expect((select count(*) from public.attachments where storage_pat
 select pg_temp.expect((select count(*) from public.activity_log where subproject_id = (select sub from up) and action = 'subproject.attach'
     and at > now() - interval '1 minute') = 1,
   'and logs it once');
+-- Who may open and upload proof files (the rules find the file's one subproject by its id, 2026-12-31).
+-- Everyone's answer must match whether they may see the subproject itself.
+reset role;
+create temp table proof_people on commit drop as
+  select id, email, role::text as role from public.profiles where email like '%@acupro.in' and role is not null;
+grant select on proof_people to authenticated;
+create function pg_temp.proof_matches(_path text, _sub uuid) returns text language plpgsql as $f$
+declare p record; file_seen boolean; sub_seen boolean; yes int := 0; no int := 0;
+begin
+  for p in select * from proof_people loop
+    perform pg_temp.as_user(p.email);
+    file_seen := exists (select 1 from storage.objects where bucket_id = 'proof' and name = _path);
+    sub_seen := exists (select 1 from public.subprojects where id = _sub);
+    reset role;
+    if file_seen <> sub_seen then return p.email || ' sees one but not the other'; end if;
+    if file_seen then yes := yes + 1; else no := no + 1; end if;
+  end loop;
+  return case when yes > 0 and no > 0 then 'ok' else 'the test needs people on both sides: ' || yes || ' and ' || no end;
+end $f$;
+select pg_temp.expect(pg_temp.proof_matches((select kept from up), (select sub from up)) = 'ok',
+  'a proof file opens for exactly the people who can see its subproject');
+reset role;
+insert into storage.objects (bucket_id, name, owner_id) select 'proof', x, null from up,
+  unnest(array[upper(sub::text) || '/upper.pdf', 'not-an-id/x.pdf', 'nofolder.pdf', 'x/' || sub || '/second.pdf', gen_random_uuid() || '/nobody.pdf']) x;
+select pg_temp.as_user('neha@acupro.in');
+select pg_temp.expect((select count(*) from storage.objects where bucket_id = 'proof' and (name like '%/upper.pdf' or name like '%/x.pdf' or name = 'nofolder.pdf'
+    or name like '%/second.pdf' or name like '%/nobody.pdf')) = 0,
+  'a file whose folder is not a subproject opens for nobody, and the odd name is not an error');
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.blocked($$insert into storage.objects (bucket_id, name, owner_id) values ('proof', 'not-an-id/y.pdf', auth.uid()::text)$$,
+  'a file cannot be uploaded to a folder that is not a subproject');
+-- Someone outside the team, not doer or reviewer, can neither see nor upload.
+reset role;
+create temp table stranger on commit drop as
+  select p.email from proof_people p, up join public.subprojects s on s.id = up.sub join public.projects pr on pr.id = s.project_id
+  where p.role <> 'admin' and p.id not in (s.doer_id, s.reviewer_id)
+    and not exists (select 1 from public.team_members m where m.user_id = p.id and m.team_id = pr.team_id) limit 1;
+select pg_temp.expect((select count(*) from stranger) = 1, 'test setup: someone outside the team');
+select pg_temp.as_user((select email from stranger));
+select pg_temp.blocked($$insert into storage.objects (bucket_id, name, owner_id) select 'proof', sub || '/stranger.pdf', auth.uid()::text from up$$,
+  'someone outside the team cannot upload proof to its work');
+-- Losing access closes the files at once.
+reset role;
+update public.profiles set active = false where email = 'riya@acupro.in';
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(not exists (select 1 from storage.objects where bucket_id = 'proof'), 'someone switched off opens no proof files, not even their own work''s');
+reset role;
+update public.profiles set active = true, left_at = now() - interval '1 minute' where email = 'riya@acupro.in';
+select pg_temp.as_user('riya@acupro.in');
+select pg_temp.expect(not exists (select 1 from storage.objects where bucket_id = 'proof'), 'someone who has left opens no proof files');
+reset role;
+update public.profiles set left_at = null where email = 'riya@acupro.in';
 -- Someone else cannot remove Riya's file, recorded or not (the storage API sets this flag before a delete).
 select pg_temp.as_user('kabir@acupro.in');
 select set_config('storage.allow_delete_query', 'true', true);

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isUuid } from "@/lib/validation/ids";
 import { requireMe } from "@/lib/authentication/session";
 import { projectSubprojects, teamPeople } from "@/features/subprojects/subproject.repository";
 import { projectById } from "@/features/projects/project.repository";
@@ -17,9 +18,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const me = await requireMe();
   const { id } = await params;
   // Set by Create project when the project was made but its subprojects file was refused.
-  const p = await projectById(id);
+  if (!isUuid(id)) notFound();
+  // Read together: the database gives each person only what they may see, whether or not the project itself comes back.
+  const [p, subs] = await Promise.all([projectById(id), projectSubprojects(id)]);
   if (!p) notFound();
-  const [subs, teamPpl] = await Promise.all([projectSubprojects(p.id), teamPeople([p.team_id])]);
+  const closed = p.status === "closed";
+  // Who might edit: the lists for Edit project are read along with the team, and used only if canEdit below says so.
+  const mightEdit = me.role !== "member" && !closed && !p.close_requested_at;
+  const [teamPpl, groupList, teamList] = await Promise.all([
+    teamPeople([p.team_id]), mightEdit ? groupOptions() : [], mightEdit ? teamsForNewProject(me) : [],
+  ]);
   // A senior or partner in the project's team can do what a team's manager could (reopen, mark not applicable).
   const inTeam = (teamPpl[p.team_id] ?? []).some((x) => x.id === me.id);
   const boss = (me.role === "senior" || me.role === "partner") && inTeam;
@@ -28,11 +36,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const allClosed = subs.length > 0 && done === subs.length;
   // Anyone in the project's team can send it to the admin to close (not the admin).
   const canSend = me.role !== "admin" && inTeam;
-  const closed = p.status === "closed";
   // Edit project: whoever may create it (the admin, or a senior or partner in its team), while it is active.
   const canEdit = (me.role === "admin" || boss) && !closed && !p.close_requested_at;
   // Teams it can move to: every team for the admin, the senior's or partner's own teams.
-  const [groups, teams] = canEdit ? await Promise.all([groupOptions(), teamsForNewProject(me)]) : [[], []];
+  const [groups, teams] = canEdit ? [groupList, teamList] : [[], []];
 
   const st = projectState(p, countProgress(subs));
   const back = me.role === "admin" ? ["/projects", "Projects"] : me.role === "partner" ? ["/teams", "Teams"] : ["/teams", "My teams"];

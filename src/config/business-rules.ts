@@ -32,6 +32,8 @@ export const FILE_LINK_SECONDS = 300;
 
 // Largest proof file (the storage bucket refuses bigger ones too).
 export const MAX_FILE_MB = 25;
+// How many files the browser sends at the same time when several are attached.
+export const FILES_AT_ONCE = 6;
 
 // (db) Bug reports: screenshots each, the size of one, and letters of text.
 export const FEEDBACK_LIMITS = { files: 5, fileMb: 5, letters: 4000 } as const;
