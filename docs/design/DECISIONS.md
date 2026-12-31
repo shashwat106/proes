@@ -311,7 +311,14 @@ The user: "Project closure request must have acknowledgement number. Project can
 - **The button says what is missing** (open work first, then the fee) instead of hiding.
 - **Projects already waiting stay waiting**, without a number, so nothing in progress is undone.
 
-## 0040: Pages left open during an update (30-12-2026)
+## 0040: Only the admin creates client groups (30-12-2026)
+
+The user: "admin only has right to make new group no one else".
+- **Import goes with creating.** A file of groups makes new groups, so partners lose both the button and the Import page's Groups tab.
+- **Partners keep Edit, Deactivate and Reactivate.** The user spoke only of new groups.
+- **The database refuses** (`create_group`, `import_groups`), as well as the screens.
+
+## 0041: Pages left open during an update (30-12-2026)
 
 A senior and a partner could not send reports on live. Their pages were opened before an update went out, and the server no longer knew the "send" action behind the button. The form blamed their connection.
 - **Reports skip server actions** and go straight to the database function, which does the same checks.

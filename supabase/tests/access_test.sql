@@ -575,11 +575,12 @@ select pg_temp.expect((public.create_project('Number test 2', '33333333-0000-000
 select pg_temp.expect(not has_function_privilege('authenticated', 'public.next_project_code()', 'execute'), 'nobody runs the number counter by hand');
 
 -- ------------------------------------------------------------ client groups: edit, deactivate, new categories (P1-05, P1-05A)
-select pg_temp.as_user('vikram@acupro.in');
+select pg_temp.as_user('neha@acupro.in');
 select pg_temp.blocked($$select public.create_group('Old style group', 'LLP')$$, 'a new group cannot use an old legal-form category');
 select pg_temp.blocked($$select public.create_group('No category group', '')$$, 'a new group needs a category');
 select public.create_group('Cat ' || c, c) from unnest(array['Multinational Corporation', 'Start-up', 'Domestic Company', 'Individual', 'Internal']) c;
-select pg_temp.expect((select count(*) = 5 from public.client_groups where name like 'Cat %'), 'a partner creates groups in each of the five new categories');
+select pg_temp.expect((select count(*) = 5 from public.client_groups where name like 'Cat %'), 'the admin creates groups in each of the five new categories');
+select pg_temp.as_user('vikram@acupro.in');
 select set_config('test.cg', (select id::text from public.client_groups where name = 'Cat Multinational Corporation'), true);
 select set_config('test.cgcode', (select code::text from public.client_groups where name = 'Cat Multinational Corporation'), true);
 select public.edit_group(current_setting('test.cg')::uuid, 'Cat Renamed', 'Start-up');
@@ -1170,7 +1171,17 @@ select pg_temp.blocked($$select public.import_groups('[{"name":" ","category":"I
 select pg_temp.blocked($$select public.import_groups('[{"name":"Maybe","category":"Individual","active":"maybe"}]')$$, 'active must be yes or no');
 select pg_temp.blocked($$select public.import_groups('[]')$$, 'an empty file is refused');
 select pg_temp.as_user('vikram@acupro.in');
-select pg_temp.expect(public.import_groups('[{"name":"Partner Import","category":"Internal","code":"98767"}]') = 1, 'a partner can import groups');
+-- Only the admin makes groups (2026-12-30); partners still edit and deactivate them.
+select pg_temp.blocked($$select public.import_groups('[{"name":"Partner Import","category":"Internal","code":"98767"}]')$$, 'a partner cannot import groups');
+select pg_temp.blocked($$select public.create_group('Partner group', 'Internal')$$, 'a partner cannot create a group');
+select public.edit_group((select id from public.client_groups where name = 'Import One'), 'Import One B', 'Start-up');
+select pg_temp.expect(exists (select 1 from public.client_groups where name = 'Import One B'), 'a partner still edits a group');
+select public.set_group_active((select id from public.client_groups where name = 'Import One B'), false);
+select pg_temp.expect((select not active from public.client_groups where name = 'Import One B'), 'a partner still deactivates a group');
+select public.set_group_active((select id from public.client_groups where name = 'Import One B'), true);
+select pg_temp.as_user('arjun@acupro.in');
+select pg_temp.blocked($$select public.create_group('Senior group', 'Internal')$$, 'a senior cannot create a group');
+select pg_temp.expect(not exists (select 1 from public.client_groups where name in ('Partner Import', 'Partner group', 'Senior group')), 'no refused group was left behind');
 
 create function pg_temp.prow(_name text, _code text) returns jsonb language sql as $f$
   select jsonb_build_object('group', '33333333-0000-0000-0000-000000000001', 'name', _name, 'team', '22222222-0000-0000-0000-00000000000a',

@@ -14,11 +14,12 @@ const OLD = "Not set or old";
 // Client groups: number, name, category and project counts, in the same list style as Projects.
 // Active and Inactive tabs (a deactivated group takes no new projects); a category filter; search by name,
 // number or category. Each name opens the group's projects.
-// The admin and partners manage groups here; a senior sees the active ones and changes nothing (2026-12-30).
+// Only the admin creates or imports groups (2026-12-30). Partners edit and deactivate them; a senior sees the active ones and changes nothing.
 // Everyone but the admin counts only the projects they can see (their teams', or with their own work): the database gives them no others.
 export default async function Groups({ searchParams }: { searchParams: Promise<{ q?: string; view?: string; cat?: string }> }) {
   const me = await requireMe(["admin", "partner", "senior"]);
   const manages = me.role !== "senior";
+  const creates = me.role === "admin";
   const sp = await searchParams;
   const all = (await listGroups()).filter((g) => manages || g.active);
   const inactive = manages && sp.view === "inactive";
@@ -38,8 +39,8 @@ export default async function Groups({ searchParams }: { searchParams: Promise<{
       <div className="head mb">
         <h1 className="sr">Groups</h1>
         <div className="bar tl">
-          {manages && <NewGroupButton />}
-          {manages && <Link href="/projects/import?what=groups" className="btn o">Import</Link>}
+          {creates && <NewGroupButton />}
+          {creates && <Link href="/projects/import?what=groups" className="btn o">Import</Link>}
         </div>
         <div className="bar tr">
           {all.length > 0 && <ParamSelect name="cat" label="Client category" all="Every category" options={[...CLIENT_CATEGORIES, OLD]} />}
@@ -57,7 +58,7 @@ export default async function Groups({ searchParams }: { searchParams: Promise<{
         {me.role !== "admin" && <span className="sm">Counts include only the projects you can see.</span>}
       </div>
       <div className="card">
-        {all.length === 0 ? <div className="empty">{manages ? "No groups yet. Create one to start adding projects." : "No active groups."}</div>
+        {all.length === 0 ? <div className="empty">{creates ? "No groups yet. Create one to start adding projects." : manages ? "No groups yet." : "No active groups."}</div>
           : groups.length === 0 ? <div className="empty">{term || cat ? "No group matches." : inactive ? "No deactivated groups." : "No active groups."}</div> : (
             <div className="tblwrap">
               <table className="tbl">
